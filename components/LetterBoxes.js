@@ -223,7 +223,12 @@ export default function LetterBoxes({ answer, value, locked, onChange, disabled,
       enterKeyHint="done"
       data-idx={idx}
       aria-label={`${idx + 1}. betű`}
-      autoComplete="off"
+      // Nem felismert autocomplete-érték: a Chrome így biztosan nem ajánl fel névjegyet/címet
+      // (az "off"-ot a címkitöltésnél figyelmen kívül hagyja); a name sem hasonlít névre.
+      autoComplete="titkos-betu"
+      name={`tb-${idx}`}
+      data-lpignore="true"
+      data-form-type="other"
       autoCorrect="off"
       autoCapitalize="characters"
       spellCheck={false}

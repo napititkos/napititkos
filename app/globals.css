@@ -1195,7 +1195,7 @@ button.tutorial-tile-head:disabled{ cursor: default; opacity: 1; }
 .coach-actions{ display: flex; justify-content: center; margin-top: 10px; }
 .coach-list{ margin: 6px 0 0; padding-left: 18px; }
 .coach-list li{ margin-bottom: 4px; }
-.coach-target{ position: relative; z-index: 301; box-shadow: 0 0 0 3px var(--accent2), 0 0 0 7px rgba(169, 140, 186, 0.35); border-radius: 12px; }
+.coach-target{ position: relative; z-index: 301; box-shadow: 0 0 0 3px var(--accent2), 0 0 0 7px rgba(169, 140, 186, 0.35); }
 /* Villogó gomb: ezt kell megnyomni. */
 .coach-blink{ animation: coach-blink 1s ease-in-out infinite; position: relative; z-index: 301; }
 @keyframes coach-blink{ 0%, 100%{ box-shadow: 0 0 0 0 rgba(185, 112, 163, 0.75); } 50%{ box-shadow: 0 0 0 9px rgba(185, 112, 163, 0); transform: scale(1.06); } }
@@ -2332,7 +2332,7 @@ button.szl-key.wide{ flex: 0 0 54px; }
    tolja lejjebb a szem előtt. */
 .card.szl-loading{ min-height: 560px; }
 @media (max-width: 700px){ .card.szl-loading{ min-height: 626px; } }
-.wrap{ min-height: calc(100vh - 40px); }
+.wrap:has(> .game-bar){ min-height: calc(100vh - 40px); }
 /* Korábbi és Közösségi: a Játék gomb mindig jobbra áll (már betöltés közben is, nem ugrik át balról). */
 .kisokos-tabrow.sel-row .back-pill{ order: 0; margin-left: auto; }
 /* Legördülő választó (PrettySelect): buborék gomb, lekerekített lista – az oldal stílusában. */
@@ -2447,3 +2447,18 @@ html.xmas a.pill.game-tile-check-label{ background: #8E2433 !important; color: #
 html.xmas{ --paper: #F3F6F2; background: #F3F6F2; }
 @media (prefers-color-scheme: dark){ html.xmas{ --paper: #131A16; background: #131A16; } }
 @media (prefers-color-scheme: dark){ html.xmas{ --card: #1B2520; } }
+
+/* Szólánc mobilon: a billentyűzet a képernyő aljához tapad, de rövid oldalon közvetlenül a célszó
+   alatt marad (nincs üres hézag); a helyét nem kell külön kitölteni. */
+@media (max-width: 700px){
+  .szl-keys.fixed{ position: sticky; left: auto; transform: none; bottom: 0; width: auto; margin: 10px -12px 0; }
+}
+.szl-keys-spacer{ display: none; }
+/* Szöveget csak a rejtvény tényleges szövegében lehessen kijelölni (és a beviteli mezőkben); a játék
+   felületei (betűk, gombok, csillagok) nem jelölhetők ki. Az admin felületen minden kijelölhető. */
+body{ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.clue-text, .clue-text *, .community-clue, .community-clue *, .mini-cluebar-text, .mini-cluebar-text *,
+input, textarea, [contenteditable="true"], [data-admin], [data-admin] *{ -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+button.stars-locked{ background: none; border: 0; padding: 0; margin: 0; display: inline-flex; cursor: pointer; box-shadow: none; }
+button.stars-locked:hover{ transform: none; }
+a.lb-name-link{ color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--accent2); }

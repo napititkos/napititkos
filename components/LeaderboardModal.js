@@ -242,7 +242,14 @@ export default function LeaderboardModal() {
                       `${i + 1}.`
                     )}
                   </span>
-                  <span className="lb-name">{e.name}</span>
+                  {/* A saját név: a profilhoz visz (vendégként a bejelentkezéshez / regisztrációhoz). */}
+                  {mine ? (
+                    <a className="lb-name lb-name-link" href={session?.user ? '/account' : '/login?callbackUrl=/account'} title={session?.user ? 'A profilod' : 'Bejelentkezés vagy regisztráció'}>
+                      {e.name}
+                    </a>
+                  ) : (
+                    <span className="lb-name">{e.name}</span>
+                  )}
                 </span>
                 <span className="lb-entry-res">
                   {tab === 'mini' || tab === 'sudoku' ? formatTime(e.elapsed) : tab === 'szo' ? `${e.points} pont · ${formatTime(e.elapsed)}` : tab === 'szolanc' ? `${e.steps} lépés · ${formatTime(e.elapsed)}` : `${e.hintsUsed} tipp · ${formatTime(e.elapsed)}`}

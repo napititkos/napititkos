@@ -2,6 +2,8 @@
 import BackButton from '../../components/BackButton';
 import AuthPrompt from '../../components/AuthPrompt';
 import PrettySelect from '../../components/PrettySelect';
+import CopyResultButton from '../../components/CopyResultButton';
+import TodayButton from '../../components/TodayButton';
 import SolvedMark from '../../components/SolvedMark';
 import ResendVerification from '../../components/ResendVerification';
 import { useEffect, useMemo, useState } from 'react';
@@ -329,6 +331,13 @@ export default function ArchivePage() {
                                             onSolved={() => handleSolved(it.id, it.shownDate)}
                                             onGaveUp={() => setGaveUpIds((prev) => [...prev, it.id])}
                                           />
+                                          {/* Megfejtés után: megosztás és a mai titkosírás. */}
+                                          {solved && (
+                                            <div className="result-actions game-result-actions">
+                                              <CopyResultButton round text={`🔐 Titkosírás – ${formatDay(it.shownDate)}\nMegfejtettem egy korábbi titkosírást!\nnapititkos.hu/titkosiras`} />
+                                              <TodayButton href="/titkosiras" label="Mai titkosírás" />
+                                            </div>
+                                          )}
                                           {/* Kinagyítva látszanak a reakciók; reagálni megfejtés után lehet. */}
                                           <DailyReactions date={it.shownDate} interactive={solved} initial={presets && it.reactions ? { presets, ...it.reactions } : null}
                                             onChange={(r) => setItems((prev) => prev.map((x) => (x.shownDate === it.shownDate ? { ...x, reactions: r } : x)))}

@@ -11,6 +11,7 @@ import ReactionBar, { applyReaction } from './ReactionBar';
 // Egy közösségi titkosírás megnyitva: megoldó felület (tippekkel), értékelés, reakciók, és
 // adminnak a beemelés / törlés.
 export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote = '' }) {
+  const [rateHint, setRateHint] = useState(false);
   const { data: session } = useSession();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -200,12 +201,19 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
           {/* Egy sorban (mobilon tördelődhet): "Értékelés: ★★★★½ (4,5 átlag, 2 értékelés)" */}
           <div className="rate-line">
             <span className="community-rate-title">Értékelés:</span>
-            <Stars value={data.avg || 0} size={20} />
+            {/* Megfejtés előtt a csillagra nyomva figyelmeztetés jön (értékelni csak megfejtés után lehet). */}
+            <button type="button" className="stars-locked" aria-label="Értékelés (csak megfejtés után)" onClick={() => setRateHint(true)}>
+              <Stars value={data.avg || 0} size={20} />
+            </button>
             <span className="community-rate-sum">
               {data.avg != null ? `(${data.avg.toLocaleString('hu-HU')} átlag, ${data.ratingCount} értékelés)` : '(még nincs értékelése)'}
             </span>
           </div>
-          <p className="community-rate-note">Megoldás után értékelheted, és reakciót is adhatsz rá.</p>
+          {rateHint && (
+            <p className="community-rate-note" role="status">
+              Fejtsd meg előbb, hogy értékelhesd a rejtvényt!
+            </p>
+          )}
         </div>
       )}
       {mine.solved && (
