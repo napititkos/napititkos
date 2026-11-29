@@ -1,6 +1,8 @@
 'use client';
 import { applyArchiveFilter, filterEmptyText } from '../lib/archiveFilter';
 import SolvedMark from './SolvedMark';
+import CopyResultButton from './CopyResultButton';
+import TodayButton from './TodayButton';
 import { useEffect, useState } from 'react';
 import MiniPlayer from './MiniPlayer';
 import MiniThumb from './MiniThumb';
@@ -59,6 +61,13 @@ export default function MiniArchive({ status = 'all' }) {
             {open && (
               <div className="mini-list-body">
                 <MiniPlayer key={it.id} rows={it.rows} entries={it.entries} solvedTime={it.solvedMs} onSolved={(t) => solved(it, t)} />
+                {/* Megfejtés után: megosztás és a mai (heti) mini. */}
+                {it.solvedMs != null && (
+                  <div className="result-actions game-result-actions">
+                    <CopyResultButton round text={`🧩 Heti mini (${it.week})\nMegfejtettem ${Math.floor(it.solvedMs / 60000)}:${String(Math.floor(it.solvedMs / 1000) % 60).padStart(2, '0')} alatt!\nnapititkos.hu/mini`} />
+                    <TodayButton href="/mini" label="Mai mini" />
+                  </div>
+                )}
               </div>
             )}
           </div>

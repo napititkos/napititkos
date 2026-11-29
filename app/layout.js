@@ -10,6 +10,7 @@ import { Analytics } from '@vercel/analytics/next';
 // Valós felhasználói sebességmérés (Core Web Vitals) oldalanként; csak a Vercelen élesben gyűjt.
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import ViewportVars from '../components/ViewportVars';
+import FocusGuard from '../components/FocusGuard';
 import AchievementToasts from '../components/AchievementToasts';
 import AchievementCheck from '../components/AchievementCheck';
 import localFont from 'next/font/local';
@@ -92,6 +93,7 @@ export default function RootLayout({ children }) {
         </AuthProvider>
         <AchievementToasts />
         <ViewportVars />
+        <FocusGuard />
         <Analytics />
         <SpeedInsights />
       </body>

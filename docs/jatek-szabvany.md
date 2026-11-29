@@ -105,3 +105,7 @@ léteznek, újra kell használni őket, nem újat írni.
   mindig `themeFor(platform, jelzőkulcs)` (`lib/social.js`), és a kép címe kapja meg (`&t=`).
 - **Facebook:** naponta két poszt (titkosírás; szókereső + szólánc egymás mellett), a sorrendjük
   naponta cserélődik; hetente a heti mini. **Instagram:** naponta a titkosírás, hetente a heti mini.
+- **Kijelölés:** a játék felülete (betűk, csempék, gombok, csillagok) nem jelölhető ki; szöveget csak a
+  rejtvény tényleges szövegében lehet kijelölni (`.clue-text`, `.community-clue`, `.mini-cluebar-text`).
+- **Billentyűzet:** felugró ablak vagy a Kisokos blokkoló lépése alatt a beviteli mezők nem kapnak
+  fókuszt (FocusGuard), így a telefon billentyűzete sem nyílik fel idő előtt.

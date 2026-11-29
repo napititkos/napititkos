@@ -87,7 +87,7 @@ export default function KezdetekExample({ progress, onProgress }) {
 
       {step === 0 && (
         <RamCoach target=".kezdetek-player .puzzle-player" place="above" onOk={() => setStep(1)}>
-          Üdvözöllek a Kisokosban! Először is nézzük a rejtvény két részét: a <b>szöveget</b> és a{' '}
+          Üdv a Titkosírás Kisokosban! Először is nézzük a rejtvény két részét: a <b>szöveget</b> és a{' '}
           <b>megoldást</b>. A megoldás ablakba tudsz írni.
         </RamCoach>
       )}

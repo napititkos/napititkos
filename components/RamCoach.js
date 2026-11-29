@@ -21,7 +21,8 @@ function holePath(r, vw, vh) {
   const y = Math.round(r.top - pad);
   const w = Math.round(r.width + 2 * pad);
   const h = Math.round(r.height + 2 * pad);
-  const k = Math.min(20, h / 2, w / 2);
+  // a lyuk sarka a kiemelt elem saját lekerekítéséhez igazodik (buborék alakú gombnál teljesen kerek)
+  const k = Math.min(h / 2, w / 2, (r.radius || 12) + pad);
   const hole = `M${x + k} ${y}H${x + w - k}A${k} ${k} 0 0 1 ${x + w} ${y + k}V${y + h - k}A${k} ${k} 0 0 1 ${x + w - k} ${y + h}H${x + k}A${k} ${k} 0 0 1 ${x} ${y + h - k}V${y + k}A${k} ${k} 0 0 1 ${x + k} ${y}Z`;
   return `path(evenodd, "M0 0H${vw}V${vh}H0Z ${hole}")`;
 }
@@ -61,7 +62,7 @@ export default function RamCoach({ target, place = 'below', children, okLabel = 
       if (el) {
         el.classList.add('coach-target');
         const r = el.getBoundingClientRect();
-        setRect({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, blink: !!(blink && el.matches(blink)) || el.classList.contains('coach-blink') });
+        setRect({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, blink: !!(blink && el.matches(blink)) || el.classList.contains('coach-blink'), radius: Math.min(r.height / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) });
       } else setRect(null);
       if (blink) document.querySelectorAll(blink).forEach((x) => x.classList.add('coach-blink'));
     };

@@ -1,10 +1,12 @@
 'use client';
+import { huCompare } from '../lib/huSort';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deviceId } from '../lib/device';
 import { getIdentity } from '../lib/identity';
 import { fireConfetti } from './Confetti';
 import { recordSzoFull, recordSzoWord } from '../lib/gameProgress';
 import CopyResultButton from './CopyResultButton';
+import TodayButton from './TodayButton';
 import NextGameButton from './NextGameButton';
 import { openLeaderboardIfTop } from '../lib/autoLeaderboard';
 import FramedModal from './FramedModal';
@@ -452,7 +454,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
             {groups.map(([L, words]) => {
               const got = words.filter((w) => found.includes(w));
               const rest = words.filter((w) => !found.includes(w));
-              const items = abc ? words.slice().sort((a, b) => a.localeCompare(b, 'hu')) : [...got.sort((a, b) => a.localeCompare(b, 'hu')), ...rest];
+              const items = abc ? words.slice().sort(huCompare) : [...got.sort(huCompare), ...rest];
               return (
                 <div key={L} className="szo-group">
                   <h3 className="szo-group-title">
@@ -478,7 +480,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
               <div className="szo-group">
                 <h3 className="szo-group-title">Bónuszszavak <span>({foundBonus.length})</span></h3>
                 <ul>
-                  {foundBonus.sort((a, b) => a.localeCompare(b, 'hu')).map((w) => (
+                  {foundBonus.sort(huCompare).map((w) => (
                     <li key={w} className="got bonus">{w.toUpperCase()}</li>
                   ))}
                 </ul>
@@ -547,6 +549,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
           <CopyResultButton round text={shareText()} />
           {/* A napi szókeresőnél fejtés közben is ott van (mint a másolás). */}
           {!compact && <NextGameButton current="szo" />}
+          {compact && <TodayButton href="/szokereso" />}
         </div>
       )}
     </div>

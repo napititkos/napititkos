@@ -4,6 +4,7 @@ import { conflicts } from '../lib/sudokuGen';
 import { deviceId } from '../lib/device';
 import { fireConfetti } from './Confetti';
 import CopyResultButton from './CopyResultButton';
+import TodayButton from './TodayButton';
 import NextGameButton from './NextGameButton';
 import { openLeaderboardIfTop } from '../lib/autoLeaderboard';
 import GameHead from './GameHead';
@@ -455,6 +456,8 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
           />
           {/* A napi sudokunál: a következő még nem teljesített napi játék (a másik méret is ide tartozik). */}
           {!compact && <NextGameButton current={N === 9 ? 'sudoku9' : 'sudoku6'} />}
+          {/* Korábbi sudokunál: a mai sudoku. */}
+          {compact && <TodayButton href={N === 9 ? '/sudoku?m=9' : '/sudoku'} />}
         </div>
       )}
     </div>

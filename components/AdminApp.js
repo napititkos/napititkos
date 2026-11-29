@@ -823,7 +823,7 @@ export default function AdminApp({ section = 'home' }) {
 
   if (access !== 'ok' || !authed) {
     return (
-      <div className="wrap">
+      <div className="wrap" data-admin="">
         <h1 className="page-title">{(ADMIN_SECTIONS[section] || ADMIN_SECTIONS.home).title}</h1>
         <div className="card">
           {access === 'loading' && <p style={{ margin: 0 }}>Jogosultság ellenőrzése…</p>}
@@ -878,7 +878,7 @@ export default function AdminApp({ section = 'home' }) {
   }
 
   return (
-    <div className="wrap">
+    <div className="wrap" data-admin="">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <h1 className="page-title">{(ADMIN_SECTIONS[section] || ADMIN_SECTIONS.home).title}</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

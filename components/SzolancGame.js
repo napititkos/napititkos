@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GameHead from './GameHead';
 import CopyResultButton from './CopyResultButton';
+import TodayButton from './TodayButton';
 import NextGameButton from './NextGameButton';
 import { deviceId } from '../lib/device';
 import { fireConfetti } from './Confetti';
@@ -315,12 +316,10 @@ export default function SzolancGame({ data, preview = false, compact = false, on
           {showBest && bestPath && <p className="szl-best">Egy legrövidebb út: {bestPath.map((w) => w.toUpperCase()).join(' → ')}</p>}
           {!preview && (
             <div className="result-actions game-result-actions szl-actions">
-              {!compact && (
-                <CopyResultButton
+              <CopyResultButton
                 round
-                text={[`Napi Szólánc #${number} – ${dayLabel}`, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, 'napititkos.hu/szolanc'].join('\n')}
-                />
-              )}
+                text={[`${compact ? 'Szólánc' : 'Napi Szólánc'} #${number} – ${dayLabel}`, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, 'napititkos.hu/szolanc'].join('\n')}
+              />
               {/* Újrapróbálás (gyakorlásként) és – ha nem a legrövidebb úton jutott célba – egy legrövidebb út. */}
               <div className="result-action">
                 <button type="button" className="primary round-btn" onClick={retry} aria-label="Újrapróbálom">
@@ -341,6 +340,7 @@ export default function SzolancGame({ data, preview = false, compact = false, on
                 </div>
               )}
               {!compact && <NextGameButton current="szolanc" />}
+              {compact && <TodayButton href="/szolanc" />}
             </div>
           )}
         </>
