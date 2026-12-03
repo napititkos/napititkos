@@ -1,0 +1,29 @@
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+import { cronAuthorized } from '../../../../lib/social';
+import { getSiteUrl } from '../../../../lib/siteUrl';
+import { markReelPosted, reelData } from '../../../../lib/reel';
+
+// A heti összesítő videó (Reels) adatai a GitHub Actions renderelőjének (scripts/reel/post.mjs).
+// Csak a CRON_SECRET-tel ("Authorization: Bearer ...") érhető el, mert a megfejtéseket is tartalmazza.
+// GET ?from=YYYY-MM-DD (hétfő, opcionális; alapból az előző teljes hét) &dry=1 (a témát nem osztja ki)
+// POST { from, platform: 'fb' | 'ig', id } – a kiment poszt azonosítójának rögzítése.
+const noStore = { 'Cache-Control': 'no-store' };
+
+export async function GET(req) {
+  if (!process.env.CRON_SECRET) return Response.json({ error: 'not-configured' }, { status: 503 });
+  if (!cronAuthorized(req)) return Response.json({ error: 'unauthorized' }, { status: 401 });
+  const q = new URL(req.url).searchParams;
+  const data = await reelData({ siteUrl: getSiteUrl(), from: q.get('from') || '', dry: q.get('dry') === '1' });
+  if (data.error) return Response.json(data, { status: 400, headers: noStore });
+  return Response.json(data, { headers: noStore });
+}
+
+export async function POST(req) {
+  if (!process.env.CRON_SECRET) return Response.json({ error: 'not-configured' }, { status: 503 });
+  if (!cronAuthorized(req)) return Response.json({ error: 'unauthorized' }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  const ok = await markReelPosted({ from: body?.from, platform: body?.platform, id: body?.id });
+  return Response.json({ ok }, { status: ok ? 200 : 400, headers: noStore });
+}
