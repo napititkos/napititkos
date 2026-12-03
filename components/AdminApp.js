@@ -6,6 +6,7 @@ import AdminMini from './AdminMini';
 import AdminSzo from './AdminSzo';
 import AdminSudoku from './AdminSudoku';
 import AdminSzolanc from './AdminSzolanc';
+import AdminTiktok from './AdminTiktok';
 import PrettySelect from './PrettySelect';
 
 const HINT_TYPES = [
@@ -196,6 +197,7 @@ export const ADMIN_SECTIONS = {
   sudoku: { path: '/admin/sudoku', title: 'Napi sudoku', icon: '🔢', desc: 'A mai és a következő 7 nap rejtvénye, kipróbálás, csere' },
   szolanc: { path: '/admin/szolanc', title: 'Napi szólánc', icon: '🔗', desc: 'Kézi válogatás: javaslatok a következő napra, beemelés, a következő 3 hét' },
   mini: { path: '/admin/mini', title: 'Mini keresztrejtvény', icon: '🧩', desc: 'Generálás, kérdések, szóbank és a heti várólista' },
+  tiktok: { path: '/admin/tiktok', title: 'TikTok', icon: '🎬', desc: 'A fiók összekapcsolása és a heti videó szövege' },
 };
 
 export default function AdminApp({ section = 'home' }) {
@@ -899,7 +901,7 @@ export default function AdminApp({ section = 'home' }) {
 
       {section === 'home' && (
         <div className="admin-tiles">
-          {['puzzles', 'users', 'notifications', 'archive', 'mini', 'szo', 'szolanc', 'sudoku'].map((k) => {
+          {['puzzles', 'users', 'notifications', 'archive', 'mini', 'szo', 'szolanc', 'sudoku', 'tiktok'].map((k) => {
             const sec = ADMIN_SECTIONS[k];
             const count =
               k === 'puzzles'
@@ -929,6 +931,7 @@ export default function AdminApp({ section = 'home' }) {
       {section === 'szo' && <AdminSzo />}
       {section === 'sudoku' && <AdminSudoku />}
       {section === 'szolanc' && <AdminSzolanc />}
+      {section === 'tiktok' && <AdminTiktok />}
 
       {section === 'puzzles' && (
       <div className="card">

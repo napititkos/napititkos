@@ -1,8 +1,9 @@
-// Közösségi oldalak (a Kapcsolat és az Adatvédelem mellett). Az Instagram-cím feltételezett
-// (napititkos); ha más, itt kell átírni.
+// Közösségi oldalak (a Kapcsolat és az Adatvédelem mellett). Az Instagram- és a TikTok-cím
+// feltételezett (napititkos); ha más, itt kell átírni.
 const SOCIAL = [
   ['Facebook', 'https://www.facebook.com/profile.php?id=61596235281584'],
   ['Instagram', 'https://www.instagram.com/napititkos'],
+  ['TikTok', 'https://www.tiktok.com/@napititkos'],
   ['Reddit', 'https://www.reddit.com/r/napititkos/'],
 ];
 
@@ -15,6 +16,8 @@ export default function Footer() {
         <a href="/contact">Kapcsolat</a>
         <span className="dot">·</span>
         <a href="/privacy">Adatvédelem</a>
+        <span className="dot">·</span>
+        <a href="/terms">Feltételek</a>
         {SOCIAL.map(([label, href]) => (
           <span key={label} className="site-footer-social">
             <span className="dot">·</span>

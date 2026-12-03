@@ -74,6 +74,10 @@ try {
       FB_PAGE_TOKEN: 'helyi-oldal-token',
       IG_USER_ID: '178',
       META_GRAPH_BASE: 'http://127.0.0.1:3199',
+      // TikTok összekapcsolás: a smoke2 hamis TikTok szervere (3198) válaszol.
+      TIKTOK_CLIENT_KEY: 'tk-kulcs',
+      TIKTOK_CLIENT_SECRET: 'tk-titok',
+      TIKTOK_API_BASE: 'http://127.0.0.1:3198',
       SOCIAL_POLL_MS: '10',
       MINI_START: '2020-01-06',
       NEXT_TELEMETRY_DISABLED: '1',

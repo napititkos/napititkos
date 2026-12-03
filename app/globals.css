@@ -388,6 +388,8 @@ h1.page-title{ font-family:var(--font-baloo), 'Baloo 2', sans-serif; font-size: 
 .help-block{ margin-bottom: 18px; }
 .help-block h3{ font-family:var(--font-baloo), 'Baloo 2', sans-serif; font-size: 17px; margin: 0 0 6px; color: var(--accent-text); letter-spacing: 0.015em; }
 .help-block p{ font-size: 14.5px; line-height:1.6; color: var(--ink); margin:0; }
+.help-block ul{ font-size: 14.5px; line-height: 1.6; color: var(--ink); margin: 4px 0 8px; padding-left: 22px; }
+.help-block ul + p{ margin-top: 6px; }
 label.field-label{ font-size: 13px; color: var(--ink-soft); display:block; margin: 12px 0 6px; }
 .checkbox-row{ display:flex; align-items:center; gap:8px; margin: 8px 0; font-size: 14px; }
 .puzzle-editor{ border: 2px dashed var(--line); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
@@ -463,6 +465,15 @@ button.comment-del{ margin-left:auto; border:none; padding: 2px 6px; font-size: 
 .result-action{ display:flex; flex-direction:column; align-items:center; gap:4px; }
 .result-action span{ font-size: 12.5px; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
 button.round-btn{ width:44px; height:44px; border-radius:50%; padding:0; }
+/* A „Mai …” kerek gomb link (<a>): ugyanúgy néz ki és mozog, mint a mellette lévő kerek gombok. */
+a.round-btn{
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  border: 2px solid var(--ink); background: transparent; color: var(--ink); text-decoration: none; cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease; box-sizing: border-box;
+}
+a.round-btn.primary{ background: var(--btn-primary); color: #fff; border-color: var(--btn-primary); }
+a.round-btn:hover{ transform: translateY(-1px) scale(1.03); }
+a.round-btn:active{ transform: translateY(0) scale(0.98); }
 
 /* Új, még meg nem nézett kommentek jelzése a gomb felirata mellett. */
 .result-action span.has-new{ color: var(--accent-text); }
@@ -2461,4 +2472,7 @@ body{ -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 input, textarea, [contenteditable="true"], [data-admin], [data-admin] *{ -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button.stars-locked{ background: none; border: 0; padding: 0; margin: 0; display: inline-flex; cursor: pointer; box-shadow: none; }
 button.stars-locked:hover{ transform: none; }
-a.lb-name-link{ color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--accent2); }
+/* A saját név a ranglistán: link aláhúzás nélkül (a sor kiemelése jelzi); asztali gépen rámutatva a betűszín változik. */
+a.lb-name-link{ color: inherit; text-decoration: none; }
+@media (hover: hover){ a.lb-name-link:hover{ color: var(--accent-text); } }
+a.lb-name-link:focus-visible{ outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
