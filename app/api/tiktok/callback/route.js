@@ -10,7 +10,7 @@ import { completeAuthorize, takeState } from '../../../../lib/tiktok';
 // és ennek a fióknak most is bejelentkezve, admin joggal kell lennie.
 export async function GET(req) {
   const siteUrl = getSiteUrl();
-  const back = (q) => Response.redirect(`${siteUrl}/admin/tiktok?${q}`, 303);
+  const back = (q) => Response.redirect(`${siteUrl}/admin/videok?${q}`, 303);
   const url = new URL(req.url);
   const st = await takeState(url.searchParams.get('state'));
   if (!st) return back('hiba=allapot');

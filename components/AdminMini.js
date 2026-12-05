@@ -104,7 +104,7 @@ export default function AdminMini() {
     load();
   }
 
-  // Várólista: sorrend (↑ ↓), ütemezett hét és készítő – mint a titkosírásoknál.
+  // Várólista: sorrend (↑ ↓), ütemezett hét és készítő - mint a titkosírásoknál.
   async function moveQueued(id, to) {
     await api({ action: 'moveQueued', id, to });
     load();
@@ -260,7 +260,7 @@ export default function AdminMini() {
                   {q.scheduledWeek && <span className="mini-sched-badge" title="Erre a hétre ütemezve">ütemezve</span>}
                   <br />
                   <span className="mini-muted">
-                    Megjelenik: {state.scheduled?.[i] ? `${weekLabel(state.scheduled[i])} (${new Date(`${state.scheduled[i]}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}, hétfő)` : '–'}
+                    Megjelenik: {state.scheduled?.[i] ? `${weekLabel(state.scheduled[i])} (${new Date(`${state.scheduled[i]}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}, hétfő)` : '-'}
                   </span>
                   <span className="mini-queue-ctrl">
                     <button className="ghost small" aria-label="Feljebb" disabled={i === 0} onClick={() => moveQueued(q.id, i - 1)}>
@@ -273,7 +273,7 @@ export default function AdminMini() {
                       <option value="">Automatikus (sorban)</option>
                       {weekOptions.map((w) => (
                         <option key={w} value={w}>
-                          {weekLabel(w)} – {new Date(`${w}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}
+                          {weekLabel(w)} - {new Date(`${w}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}
                         </option>
                       ))}
                       {q.scheduledWeek && !weekOptions.includes(q.scheduledWeek) && <option value={q.scheduledWeek}>{weekLabel(q.scheduledWeek)} (elmúlt)</option>}

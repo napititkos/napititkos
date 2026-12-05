@@ -2,3 +2,7 @@ node_modules
 .next
 .env.local
 .vercel
+
+# Heti videó: a letöltött zene és a renderelt videók nem kerülhetnek a repóba (a zene licence miatt sem)
+*.audio
+/reel-out/

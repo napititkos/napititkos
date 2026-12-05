@@ -86,7 +86,7 @@ export default function MiniPlayer({ rows, entries, onSolved, solvedTime = null,
       setMsg(solvedMsg ? { ok: true, text: `Megfejtetted! Időd: ${fmt(t)}` } : null);
       onSolved && onSolved(t);
     } else {
-      setMsg({ ok: false, text: 'Majdnem! Valahol még hiba van – az Ellenőrzés megmutatja, hol.' });
+      setMsg({ ok: false, text: 'Majdnem! Valahol még hiba van - az Ellenőrzés megmutatja, hol.' });
     }
   }
 

@@ -3,26 +3,11 @@ import { useEffect, useState } from 'react';
 import PuzzlePlayer from './PuzzlePlayer';
 import RamCoach from './RamCoach';
 import { HINT_HELP } from '../lib/puzzleLogic';
+import { KEZDETEK_PUZZLE } from '../lib/kisokosDemos';
 import { loadTutorialProgress, saveTutorialProgress } from '../lib/tutorial';
 
 // Kezdetek: kötött, lépésenkénti bemutató a kos üzeneteivel, majd a kezdő rejtvény megfejtése.
-const PUZZLE = {
-  id: 'tutorial-kezdetek',
-  clue: 'Erős lett ez a fordulatos mozi!',
-  answer: 'IZOM',
-  answerWords: ['IZOM'],
-  hints: {
-    definicio: { enabled: true, text: 'Erős, egy erős dolgot keresünk.', words: [0] },
-    fodder: { enabled: true, text: 'Mozi, ezt a szót kell formálni a megfejtéssé.', words: [5] },
-    indikator: {
-      enabled: true,
-      text: 'Mutató szavunk a fordulatos, ami egy úgynevezett megfordító mutató, a készlet szavat fordítja meg, felfedve a megfejtést.',
-      words: [4],
-    },
-    alternativ: { enabled: false, text: '' },
-    betu: { enabled: true },
-  },
-};
+const PUZZLE = KEZDETEK_PUZZLE;
 
 const TIP_BTN = '.kezdetek-player .pa-right button.play-btn';
 

@@ -78,7 +78,7 @@ export default function AdminSudoku() {
               </span>
               <div className="admin-szo-up-meta">
                 <b>
-                  {i === 0 ? 'Ma – ' : ''}
+                  {i === 0 ? 'Ma - ' : ''}
                   {dayLabel(u.date)}
                 </b>
                 <span>

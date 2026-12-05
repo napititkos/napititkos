@@ -16,7 +16,7 @@ export function useMiniLive() {
   return live;
 }
 
-// ready: a fül az URL-ből már kiolvasva – addig a fülhöz tartozó tartalom nem jelenik meg, így
+// ready: a fül az URL-ből már kiolvasva - addig a fülhöz tartozó tartalom nem jelenik meg, így
 // a ?tab=mini linkről érkezve sem villan fel előbb a titkosírások listája.
 export function useRejtvenyTab() {
   const [tab, setTab] = useState('titkos');
@@ -41,7 +41,7 @@ export function useRejtvenyTab() {
   return [tab, choose, ready];
 }
 
-// asSelect: fülek helyett legördülő választó (mint a trófeáknál) – a Korábbi és a Közösségi oldalon.
+// asSelect: fülek helyett legördülő választó (mint a trófeáknál) - a Korábbi és a Közösségi oldalon.
 export default function RejtvenyTabs({ tab, onChange, labels = { titkos: 'Titkosírások', mini: 'Minik' }, withSzo = false, withSudoku = false, withSzolanc = false, asSelect = false }) {
   const opts = [
     ['titkos', labels.titkos],

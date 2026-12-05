@@ -1,10 +1,13 @@
-// Közösségi oldalak (a Kapcsolat és az Adatvédelem mellett). Az Instagram- és a TikTok-cím
-// feltételezett (napititkos); ha más, itt kell átírni.
+import SocialIcon from './SocialIcon';
+
+// Közösségi oldalak: egyszínű logók külön sorban (a Kapcsolat, Adatvédelem, Feltételek alatt).
+// Az Instagram-, a TikTok- és a YouTube-cím feltételezett (napititkos); ha más, itt kell átírni.
 const SOCIAL = [
-  ['Facebook', 'https://www.facebook.com/profile.php?id=61596235281584'],
-  ['Instagram', 'https://www.instagram.com/napititkos'],
-  ['TikTok', 'https://www.tiktok.com/@napititkos'],
-  ['Reddit', 'https://www.reddit.com/r/napititkos/'],
+  ['facebook', 'Facebook', 'https://www.facebook.com/profile.php?id=61596235281584'],
+  ['instagram', 'Instagram', 'https://www.instagram.com/napititkos'],
+  ['tiktok', 'TikTok', 'https://www.tiktok.com/@napititkos'],
+  ['youtube', 'YouTube', 'https://www.youtube.com/@napititkos'],
+  ['reddit', 'Reddit', 'https://www.reddit.com/r/napititkos/'],
 ];
 
 export default function Footer() {
@@ -18,13 +21,12 @@ export default function Footer() {
         <a href="/privacy">Adatvédelem</a>
         <span className="dot">·</span>
         <a href="/terms">Feltételek</a>
-        {SOCIAL.map(([label, href]) => (
-          <span key={label} className="site-footer-social">
-            <span className="dot">·</span>
-            <a href={href} target="_blank" rel="noopener noreferrer">
-              {label}
-            </a>
-          </span>
+      </div>
+      <div className="site-footer-icons">
+        {SOCIAL.map(([icon, label, href]) => (
+          <a key={icon} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+            <SocialIcon name={icon} />
+          </a>
         ))}
       </div>
       <div className="site-footer-copy">Titkosírás · napititkos.hu</div>

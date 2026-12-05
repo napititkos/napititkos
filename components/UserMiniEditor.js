@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { afterType, arrowStep, backspaceStep, clickCell, jumpWord, navModel, wordOf } from '../lib/miniNav';
 
-// Saját mini keresztrejtvény készítése (Közösségi rejtvények – Minik). Ugyanaz a kezelés, mint a
+// Saját mini keresztrejtvény készítése (Közösségi rejtvények - Minik). Ugyanaz a kezelés, mint a
 // játékban és az admin szerkesztőben (lib/miniNav.js), de generálás, automatikus kitöltés és
 // kérdésbank-javaslat nélkül: mindent a játékos ír. Fekete négyzet: # vagy . billentyű, vagy a gomb.
 const N = 5;

@@ -1,0 +1,169 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+// Admin - Videók: a heti összefoglaló videó egy helyen.
+// - TikTok és YouTube összekapcsolása (a videót a GitHub Actions tölti fel; TikTokra piszkozatként).
+// - A legutóbbi heti videó állapota platformonként, linkekkel.
+// - A TikTokon közzétételkor bemásolandó szöveg (a zene kötelező forrásmegjelölésével).
+const TT_ERRORS = {
+  'nincs-beallitva': 'A TikTok-alkalmazás adatai (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET) nincsenek beállítva a Vercelen.',
+  allapot: 'Az összekapcsolás lejárt vagy érvénytelen. Indítsd újra.',
+  jogosultsag: 'Az összekapcsolást ugyanazzal a bejelentkezett admin fiókkal kell befejezni, amelyikkel elindítottad.',
+  elutasitva: 'A hozzáférést nem engedélyezted.',
+  kod: 'Nem érkezett érvényes kód.',
+  token: 'Nem érkezett token. Nézd meg, hogy az alkalmazás adatai és az átirányítási cím helyesek-e.',
+  'jogosultsag-feltoltes': 'A videófeltöltési jogosultságot nem kapta meg az alkalmazás.',
+  frissito: 'A Google nem adott tartós hozzáférést. Próbáld újra (a belépésnél fogadd el a hozzáférést).',
+};
+const NAMES = { fb: 'Facebook', ig: 'Instagram', tt: 'TikTok', yt: 'YouTube' };
+const huDateTime = (s) => (s ? new Date(s).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' }) : '');
+const huDay = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) : '');
+const dot = (d) => `${d.replace(/-/g, '.')}.`;
+
+function CopyBox({ text, label }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <textarea readOnly aria-label={label} value={text} rows={3} style={{ width: '100%', fontSize: 14 }} />
+      <div style={{ marginTop: 6 }}>
+        <button
+          type="button"
+          className="primary small"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {}
+          }}
+        >
+          {copied ? 'Kimásolva' : 'Szöveg másolása'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function PlatformList({ status }) {
+  return (
+    <ul style={{ margin: '6px 0 10px', paddingLeft: 20, fontSize: 14, lineHeight: 1.7 }}>
+      {Object.entries(NAMES).map(([p, name]) => {
+        const s = status?.[p];
+        return (
+          <li key={p}>
+            <b>{name}:</b>{' '}
+            {s?.id ? (
+              <>
+                {p === 'tt' ? 'piszkozat feltöltve' : 'kiment'} ({huDateTime(s.postedAt)})
+                {s.url && (
+                  <>
+                    {' · '}
+                    <a className="mail-link" href={s.url} target="_blank" rel="noopener noreferrer">
+                      megnyitás
+                    </a>
+                  </>
+                )}
+              </>
+            ) : (
+              <span className="mini-muted">még nem</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Connection({ title, st, connectHref, onDisconnect, busy, note, children }) {
+  return (
+    <div className="card">
+      <b>{title}</b>
+      {!st.configured ? (
+        <p className="mini-muted" style={{ fontSize: 14 }}>
+          Még nincs beállítva. Átirányítási cím: <code>{st.redirectUri}</code>
+        </p>
+      ) : st.connected ? (
+        <>
+          <p style={{ margin: '6px 0' }}>
+            Összekapcsolva{st.displayName ? <>: <b>{st.displayName}</b></> : ''} · {huDateTime(st.connectedAt)}
+          </p>
+          {note && <p className="mini-muted" style={{ fontSize: 13, margin: '0 0 10px' }}>{note}</p>}
+          {st.lastError && <div className="feedback hint" style={{ marginLeft: 0, marginBottom: 10 }}>Utolsó hiba: {st.lastError}. Ha ismétlődik, kapcsold össze újra.</div>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="ghost small" onClick={() => (window.location.href = connectHref)}>Újra összekapcsolás</button>
+            <button type="button" className="ghost small" disabled={busy} onClick={onDisconnect}>Leválasztás</button>
+          </div>
+        </>
+      ) : (
+        <>
+          {children}
+          <button type="button" className="primary small" onClick={() => (window.location.href = connectHref)}>{title} összekapcsolása</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function AdminVideos() {
+  const [state, setState] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = () =>
+    fetch('/api/admin/videos', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setState(d))
+      .catch(() => {});
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('ok')) setMsg({ ok: true, text: 'A TikTok-fiók össze van kapcsolva.' });
+    else if (q.get('hiba')) setMsg({ ok: false, text: `TikTok: ${TT_ERRORS[q.get('hiba')] || 'Az összekapcsolás nem sikerült.'}` });
+    else if (q.get('yt_ok')) setMsg({ ok: true, text: 'A YouTube-csatorna össze van kapcsolva.' });
+    else if (q.get('yt_hiba')) setMsg({ ok: false, text: `YouTube: ${TT_ERRORS[q.get('yt_hiba')] || 'Az összekapcsolás nem sikerült.'}` });
+    if (q.toString()) window.history.replaceState(null, '', window.location.pathname);
+    load();
+  }, []);
+
+  async function disconnectPlatform(platform) {
+    if (!confirm(`Biztosan leválasztod: ${NAMES[platform]}? A videók ezután nem kerülnek fel oda.`)) return;
+    setBusy(true);
+    const r = await fetch('/api/admin/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'disconnect', platform }) });
+    setBusy(false);
+    setMsg(r.ok ? { ok: true, text: `${NAMES[platform]} leválasztva.` } : { ok: false, text: 'Nem sikerült leválasztani.' });
+    load();
+  }
+
+  if (!state) return <div className="card">Betöltés…</div>;
+  const { week } = state;
+  return (
+    <>
+      {msg && <div className={`feedback ${msg.ok ? 'good' : 'hint'}`} style={{ marginLeft: 0, marginBottom: 10 }}>{msg.text}</div>}
+      <Connection title="TikTok" st={state.tiktok} connectHref="/api/admin/tiktok/connect" busy={busy} onDisconnect={() => disconnectPlatform('tt')}>
+        <p className="mini-muted" style={{ fontSize: 14, margin: '6px 0 10px' }}>
+          A videók piszkozatként érkeznek a fiók TikTok-postafiókjába; a közzététel az alkalmazásban történik.
+        </p>
+      </Connection>
+      <Connection
+        title="YouTube"
+        st={state.youtube}
+        connectHref="/api/admin/youtube/connect"
+        busy={busy}
+        onDisconnect={() => disconnectPlatform('yt')}
+        note="Amíg a Google API-projekt nem megy át a YouTube auditon, a feltöltött videók privátok; a YouTube Studióban nyilvánossá teheted őket."
+      >
+        <p className="mini-muted" style={{ fontSize: 14, margin: '6px 0 10px' }}>
+          A videók Shortsként kerülnek fel. Amíg a Google API-projekt nem megy át a YouTube auditon, a feltöltött videók privátok maradnak.
+        </p>
+      </Connection>
+
+      <div className="card">
+        <b>Heti összefoglaló ({dot(week.from)}-{dot(week.to)})</b>
+        <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Minden hétfőn délután készül.{week.music ? ` Zene: ${week.music}` : ''}</p>
+        <PlatformList status={week.status} />
+        {week.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
+        <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
+      </div>
+
+    </>
+  );
+}

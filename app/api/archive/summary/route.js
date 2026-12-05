@@ -18,7 +18,7 @@ export async function GET() {
     byYear[y][m] = (byYear[y][m] || 0) + 1;
   }
   const total = Object.values(byYear).reduce((a, months) => a + Object.values(months).reduce((x, n) => x + n, 0), 0);
-  // Az összes játék korábbi rejtvényei együtt (titkosírás, szókereső, sudoku, heti mini) – a
+  // Az összes játék korábbi rejtvényei együtt (titkosírás, szókereső, sudoku, heti mini) - a
   // vendégeknek szóló előzeteshez.
   let all = total;
   try {

@@ -434,7 +434,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
       <div className="mini-editor-head">
         <b>{meta.id ? 'Piszkozat szerkesztése' : 'Új tábla'}</b>
         <span className={`mini-save-state${dirty ? ' dirty' : ''}`} role="status">
-          {dirty ? 'Nem mentett változtatások' : meta.id ? `Mentve${meta.updatedBy ? ` – ${meta.updatedBy.name}, ${when(meta.updatedAt)}` : ''}` : 'Még nincs elmentve'}
+          {dirty ? 'Nem mentett változtatások' : meta.id ? `Mentve${meta.updatedBy ? ` - ${meta.updatedBy.name}, ${when(meta.updatedAt)}` : ''}` : 'Még nincs elmentve'}
         </span>
       </div>
 
@@ -468,7 +468,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
         </div>
         {!initial.fromMini?.week && (
           <div>
-            <label className="field-label" htmlFor="mini-sched">Ütemezve (opcionális – ha kiválasztod, pontosan azon a héten jelenik meg; üresen a várólista sorrendjében)</label>
+            <label className="field-label" htmlFor="mini-sched">Ütemezve (opcionális - ha kiválasztod, pontosan azon a héten jelenik meg; üresen a várólista sorrendjében)</label>
             <select
               id="mini-sched"
               className="pretty-select"
@@ -481,7 +481,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
               <option value="">Automatikus (a várólista sorrendjében)</option>
               {weekOptions.map((w) => (
                 <option key={w} value={w}>
-                  {weekLabel(w)} – {new Date(`${w}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}, hétfő
+                  {weekLabel(w)} - {new Date(`${w}T12:00:00Z`).toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })}, hétfő
                 </option>
               ))}
               {schedWeek && !weekOptions.includes(schedWeek) && <option value={schedWeek}>{weekLabel(schedWeek)} (elmúlt hét)</option>}

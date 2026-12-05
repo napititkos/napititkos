@@ -3,7 +3,8 @@
 // Használat: node scripts/reel/render.mjs <adat.json> <kimenet.mp4> [light|dark] [xmas: 0|1]
 // Zene: alapból Mozart: Rondo alla Turca, saját szintetizált előadásban (scripts/reel/zene.m4a, a
 // közkincs Mutopia-kottából: make-music.py). Másik (licencelt!) zene:
-// REEL_MUSIC=<fájl>, REEL_MUSIC_START=<kezdőpont másodpercben vagy pp:mm>. A zene a videó elejétől
+// REEL_MUSIC=<fájl>, REEL_MUSIC_START=<kezdőpont másodpercben vagy pp:mm, vagy auto: ahol a basszus
+// belép>. A letöltött lofi számok mindig auto kezdőponttal szólnak. A zene a videó elejétől
 // szól, a végén elhalkul (REEL_FADE_OUT másodperc, alapból 3); REEL_MUSIC=none esetén néma.
 // Az adat a /api/social/reel válasza (vagy annak puzzles/from/to része).
 // Függőségek: puppeteer-core (REEL_DEPS mappából vagy a projektből), Chrome (CHROME_PATH), ffmpeg.
@@ -13,6 +14,8 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildHtml, FPS, W, H } from './template.mjs';
+import { buildTutorialHtml } from './tutorialTemplate.mjs';
+import { analyzeBeats, findMusicStart } from './music.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -30,6 +33,11 @@ function loadPuppeteer() {
 export function musicSettings(env = process.env) {
   const file = env.REEL_MUSIC === 'none' ? null : env.REEL_MUSIC || path.join(here, 'zene.m4a');
   const raw = String(env.REEL_MUSIC_START || '0').trim();
+  const fade0 = env.REEL_FADE_OUT == null || env.REEL_FADE_OUT === '' ? 3 : Math.max(0, Number(env.REEL_FADE_OUT) || 0);
+  if (raw === 'auto') {
+    if (file && !fs.existsSync(file)) throw new Error(`A zenefájl nem található: ${file}`);
+    return { file, start: 'auto', fade: fade0 };
+  }
   const m = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(raw);
   if (!m) throw new Error(`Hibás REEL_MUSIC_START: ${raw}`);
   const start = (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]);
@@ -51,17 +59,48 @@ export function audioArgs({ file, start, fade }, duration) {
 
 const dot = (d) => `${String(d).replace(/-/g, '.')}.`;
 
-// music: a musicSettings() eredménye; { file: null } esetén néma (pl. a TikTok-piszkozatnál, ahol a
-// zenét a TikTok saját zenetárából választjuk).
-export async function renderReel({ data, out, theme = 'dark', xmas = false, music, log = () => {} }) {
-  if (!data?.puzzles?.length) throw new Error('Nincs rejtvény a videóhoz.');
+// A videó HTML-je: kind = 'week' (heti összefoglaló) vagy 'tutorial' (Kisokos-epizód).
+function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
   const fonts = {
     fredoka: fs.readFileSync(path.join(root, 'app/fonts/fredoka.woff2')).toString('base64'),
     nunito: fs.readFileSync(path.join(root, 'app/fonts/nunito.woff2')).toString('base64'),
   };
   const logoFile = xmas ? 'public/logo-xmas-384.png' : 'public/logo-384.png';
   const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: xmas ? 424 / 384 : 1 };
-  const html = buildHtml({ data: { ...data, rangeText: `${dot(data.from)} – ${dot(data.to)}` }, theme, xmas, fonts, logo });
+  if (kind === 'tutorial') return buildTutorialHtml({ data, theme, xmas, fonts, logo, grid });
+  return buildHtml({ data: { ...data, rangeText: `${dot(data.from)} - ${dot(data.to)}` }, theme, xmas, fonts, logo, grid });
+}
+
+// music: a musicSettings() eredménye; { file: null } esetén néma (pl. a TikTok-piszkozatnál, ahol a
+// zenét a TikTok saját zenetárából választjuk).
+export async function renderReel({ data, out, theme = 'dark', xmas = false, music, kind = 'week', log = () => {} }) {
+  if (kind === 'week' && !data?.puzzles?.length) throw new Error('Nincs rejtvény a videóhoz.');
+  if (kind === 'tutorial' && !data?.beats?.length) throw new Error('Üres tutorial-epizód.');
+  // Ütemre igazítás: ha van zene, megmérjük a tempóját (REEL_SYNC=0 kikapcsolja).
+  let mus = music || musicSettings();
+  // 'auto': a zene ott indul, ahol már szól a basszus (a belépési ütemnél).
+  if (mus.start === 'auto') {
+    let start = 0;
+    if (mus.file) {
+      try {
+        start = await findMusicStart(mus.file);
+      } catch (err) {
+        log(`A basszus belépése nem mérhető (${err.message}): a zene az elejéről szól.`);
+      }
+      log(`Zene kezdete: ${start.toFixed(2)} mp (basszus belépése)`);
+    }
+    mus = { ...mus, start };
+  }
+  let grid = null;
+  if (mus.file && process.env.REEL_SYNC !== '0') {
+    try {
+      grid = await analyzeBeats(mus.file, { start: mus.start });
+    } catch (err) {
+      log(`Tempómérés nem sikerült: ${err.message}`);
+    }
+    log(grid ? `Zene tempója: ${grid.bpm} BPM, első ütem: ${grid.offset.toFixed(2)} mp` : 'A zene tempója bizonytalan: ütemrács nélkül.');
+  }
+  const html = pageHtml({ data, theme, xmas, kind, grid });
 
   const puppeteer = loadPuppeteer();
   const browser = await puppeteer.launch({
@@ -78,7 +117,7 @@ export async function renderReel({ data, out, theme = 'dark', xmas = false, musi
     const frames = Math.ceil(duration * FPS);
     log(`Időtartam: ${duration.toFixed(1)} s, ${frames} kocka`);
 
-    const audio = audioArgs(music || musicSettings(), frames / FPS);
+    const audio = audioArgs(mus, frames / FPS);
     ff = spawn('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
@@ -98,7 +137,7 @@ export async function renderReel({ data, out, theme = 'dark', xmas = false, musi
     }
     ff.stdin.end();
     await done;
-    return { duration, frames };
+    return { duration, frames, grid };
   } finally {
     await browser.close();
     if (ff && ff.exitCode == null && !ff.stdin.writableEnded) ff.stdin.end();
@@ -106,36 +145,43 @@ export async function renderReel({ data, out, theme = 'dark', xmas = false, musi
 }
 
 // Egy kocka állóképként (ellenőrzéshez): node render.mjs <adat.json> --still <t> <kimenet.png> [téma] [xmas]
-export async function renderStill({ data, t, out, theme = 'dark', xmas = false }) {
-  const fonts = {
-    fredoka: fs.readFileSync(path.join(root, 'app/fonts/fredoka.woff2')).toString('base64'),
-    nunito: fs.readFileSync(path.join(root, 'app/fonts/nunito.woff2')).toString('base64'),
-  };
-  const logoFile = xmas ? 'public/logo-xmas-384.png' : 'public/logo-384.png';
-  const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: xmas ? 424 / 384 : 1 };
-  const html = buildHtml({ data: { ...data, rangeText: `${dot(data.from)} – ${dot(data.to)}` }, theme, xmas, fonts, logo });
+export async function renderStill({ data, t, out, theme = 'dark', xmas = false, kind = 'week' }) {
+  const html = pageHtml({ data, theme, xmas, kind });
   const browser = await loadPuppeteer().launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => window.READY);
-    await page.evaluate((x) => window.seek(x), t);
-    await page.screenshot({ path: out, type: 'png' });
+    // t lehet egy szám, vagy időpontok listája (ilyenkor out-ban a {n} a sorszám helye)
+    const times = Array.isArray(t) ? t : [t];
+    for (let k = 0; k < times.length; k++) {
+      await page.evaluate((x) => window.seek(x), times[k]);
+      await page.screenshot({ path: out.replace('{n}', String(k)), type: 'png' });
+    }
   } finally {
     await browser.close();
   }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [file, ...rest] = process.argv.slice(2);
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (rest[0] === '--still') {
-    const [, t, out, theme, x] = rest;
-    await renderStill({ data, t: Number(t), out, theme, xmas: x === '1' });
+  // node render.mjs <adat.json | --tutorial N> <kimenet.mp4> [téma] [xmas]
+  // node render.mjs <adat.json | --tutorial N> --still <t> <kimenet.png> [téma] [xmas]
+  const args = process.argv.slice(2);
+  let data;
+  let kind = 'week';
+  if (args[0] === '--tutorial') {
+    const { tutorialEpisodeData } = await import('./tutorialData.mjs');
+    data = tutorialEpisodeData(Number(args[1]) || 0);
+    kind = 'tutorial';
+    args.splice(0, 2);
+  } else data = JSON.parse(fs.readFileSync(args.shift(), 'utf8'));
+  if (args[0] === '--still') {
+    const [, t, out, theme, x] = args;
+    await renderStill({ data, t: String(t).includes(',') ? String(t).split(',').map(Number) : Number(t), out, theme, xmas: x === '1', kind });
   } else {
-    const [out, theme, x] = rest;
-    const r = await renderReel({ data, out, theme, xmas: x === '1', log: console.log });
+    const [out, theme, x] = args;
+    const r = await renderReel({ data, out, theme, xmas: x === '1', kind, log: console.log });
     console.log(`Kész: ${out} (${r.duration.toFixed(1)} s)`);
   }
 }

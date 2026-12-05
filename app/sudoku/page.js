@@ -72,7 +72,7 @@ export default function SudokuPage() {
             </div>
             <h2 style={{ fontFamily: 'var(--font-baloo), Baloo 2, sans-serif', color: 'var(--accent-text)', marginTop: 0, letterSpacing: '0.015em', textAlign: 'center' }}>Üdv a Sudokuban!</h2>
             <p style={{ fontSize: 15, lineHeight: 1.6 }}>
-              Minden nap egy új 6×6-os és egy új 9×9-es sudokut oldhatsz meg (a kettő nehézsége azonos): minden sorba, oszlopba és dobozba az 1–6, illetve az 1–9 számok kerülnek, mindegyik egyszer. A kettő között a nehézség melletti 6×6 és 9×9 gombokkal válthatsz. Hétfőn a legkönnyebb, vasárnap a legnehezebb. Ha még nem ismered, nézd át a Kisokost!
+              Minden nap egy új 6×6-os és egy új 9×9-es sudokut oldhatsz meg (a kettő nehézsége azonos): minden sorba, oszlopba és dobozba az 1-6, illetve az 1-9 számok kerülnek, mindegyik egyszer. A kettő között a nehézség melletti 6×6 és 9×9 gombokkal válthatsz. Hétfőn a legkönnyebb, vasárnap a legnehezebb. Ha még nem ismered, nézd át a Kisokost!
             </p>
             <div className="intro-actions">
               <button className="ghost" onClick={dismissIntro}>

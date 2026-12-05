@@ -11,12 +11,12 @@ import GameHead from './GameHead';
 import { diagFromBottomLeft, useWinWave } from '../lib/winWave';
 import { getIdentity } from '../lib/identity';
 
-// Napi sudoku (6x6 vagy 9x9, a rács hosszából). Saját számbillentyűzettel (1–6 / 1–9, Törlés, Vissza,
+// Napi sudoku (6x6 vagy 9x9, a rács hosszából). Saját számbillentyűzettel (1-6 / 1-9, Törlés, Vissza,
 // Jegyzet), hogy mobilon ne jöjjön fel a telefon billentyűzete; gépen a billentyűzet is működik (számok, Backspace/Delete,
 // nyilak, N = jegyzet, Ctrl+Z = vissza), és az egér alatti cella kijelölődik. A kijelölt cella
 // sora, oszlopa és doboza halványan, maga a cella erősebben ki van emelve. Az ütköző számok
 // pirosak. A rács kitöltésekor a szerver ellenőrzi a megoldást.
-//   preview: admin kipróbálás és Kisokos – semmi nem mentődik
+//   preview: admin kipróbálás és Kisokos - semmi nem mentődik
 //   compact: korábbi sudokuknál nincs sorszám, dátum és időzítő a rács fölött
 //   onSize: ha meg van adva, a nehézség sorában 6×6 / 9×9 váltó gombok jelennek meg (és megoldás után
 //           az „Eredmény másolása” mellett a másik méretre váltó gomb)
@@ -60,7 +60,7 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
   const saved = useMemo(() => (preview ? {} : loadAll(N)[date] || {}), [date, preview, N]);
   const alreadySolved = solvedTime != null || !!saved.solved;
   // Megoldott napnál, ha az eszközön nincs meg a kitöltés (pl. másik eszközön oldotta meg), a
-  // szervertől kapott megoldás látszik – így soha nem jelenik meg üresen a megoldott rács.
+  // szervertől kapott megoldás látszik - így soha nem jelenik meg üresen a megoldott rács.
   const [grid, setGrid] = useState(() => {
     const local = saved.grid?.length === NN ? saved.grid : null;
     if (alreadySolved && data.solution?.length === NN && !(local && local.every(Boolean))) return data.solution.slice();
@@ -135,7 +135,7 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
         if (r.ok) onSolved && onSolved(el, d.stats);
         else {
           setSolved(false);
-          setMsg(d.message || 'Valami nem stimmel – nézd át a számokat!');
+          setMsg(d.message || 'Valami nem stimmel - nézd át a számokat!');
         }
       })
       .catch(() => {
@@ -403,7 +403,7 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
       )}
       {!solved && (
         <div className={`sudoku-pad p${N}`} aria-label="Számbillentyűzet">
-          {/* 6x6: 1 2 3 Törlés / 4 5 6 Vissza / Jegyzet. 9x9: 1–5 Törlés / 6–9 Vissza / Jegyzet
+          {/* 6x6: 1 2 3 Törlés / 4 5 6 Vissza / Jegyzet. 9x9: 1-5 Törlés / 6-9 Vissza / Jegyzet
               (hat oszlop, hogy mobilon a rács alatt kiférjen). */}
           {(N === 9 ? [1, 2, 3, 4, 5] : [1, 2, 3]).map((d) => (
             <button key={d} type="button" className={`sudoku-key${complete.has(d) ? ' complete' : ''}`} onClick={() => put(d)} aria-label={complete.has(d) ? `${d} (mind beírva)` : undefined}>
@@ -448,7 +448,8 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
           <CopyResultButton
             round
             text={[
-              `Napi Sudoku ${N}×${N} #${number} – ${dayLabel}`,
+              `Napi Sudoku ${N}×${N} #${number}`,
+              dayLabel,
               `Nehézség: ${level}/5`,
               `Megoldva ${new Date(saved.completedAt || completedAt || Date.now()).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Budapest' })}-kor, ${fmt(elapsed)} alatt`,
               N === 9 ? 'napititkos.hu/sudoku?m=9' : 'napititkos.hu/sudoku',

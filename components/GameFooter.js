@@ -26,7 +26,7 @@ const CheckMark = () => (
 export function GameTile({ game, isNew = false, big = false, done = false, href = null, checks = null }) {
   const g = GAMES[game];
   const tile = (
-    <a className={`card game-tile game-tile-${game}${big ? ' game-tile-big' : ''}`} href={href || g.href} aria-label={`${g.title} – ${g.sub}`}>
+    <a className={`card game-tile game-tile-${game}${big ? ' game-tile-big' : ''}`} href={href || g.href} aria-label={`${g.title} - ${g.sub}`}>
       {/* A logók betűrácsai és a díszfeliratok ne kerüljenek a keresők találati szövegébe. */}
       <span className="game-tile-icon" data-nosnippet="">{game === 'titkos' ? <Logo size={null} className="game-tile-logo" /> : game === 'szo' ? <SzoIcon size={null} /> : game === 'sudoku' ? <SudokuIcon size={null} /> : game === 'szolanc' ? <SzolancIcon size={null} /> : <MiniIcon size={null} />}</span>
       {/* Főoldalon: lekerekített sarkú fekete négyzet a csempe jobb szélén; teljesítéskor benne a pipa. */}

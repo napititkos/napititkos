@@ -160,9 +160,8 @@ export default function ArchivePage() {
     return (
       <div className="wrap">
         <h1 className="sr-only">Korábbi rejtvények</h1>
-        <div className="kisokos-tabrow sel-row">
-          <BackButton pill className="kisokos-back" label="Mai rejtvény" />
-        </div>
+        {/* Ugyanaz a hosszú gomb, mint bejelentkezve: betöltés közben ne villanjon fel egy másik gomb. */}
+        <BackButton pill className="kisokos-back back-long" label="Vissza a mai rejtvényhez" />
         <div className="card">
           {/* Amíg a bejelentkezés állapota vagy a darabszám nem ismert, csak "Betöltés…" látszik,
               hogy ne villanjon fel egy másik szöveg. */}
@@ -321,7 +320,7 @@ export default function ArchivePage() {
                                             <span className="community-rating-row">
                                               <span>
                                                 {formatDay(it.shownDate)}
-                                                {it.totalSolvers != null && ` – ${it.totalSolvers} megfejtő`}
+                                                {it.totalSolvers != null && ` - ${it.totalSolvers} megfejtő`}
                                               </span>
                                             </span>
                                           </div>
@@ -334,7 +333,7 @@ export default function ArchivePage() {
                                           {/* Megfejtés után: megosztás és a mai titkosírás. */}
                                           {solved && (
                                             <div className="result-actions game-result-actions">
-                                              <CopyResultButton round text={`🔐 Titkosírás – ${formatDay(it.shownDate)}\nMegfejtettem egy korábbi titkosírást!\nnapititkos.hu/titkosiras`} />
+                                              <CopyResultButton round text={`🔐 Titkosírás\n${formatDay(it.shownDate)}\nMegfejtettem egy korábbi titkosírást!\nnapititkos.hu/titkosiras`} />
                                               <TodayButton href="/titkosiras" label="Mai titkosírás" />
                                             </div>
                                           )}

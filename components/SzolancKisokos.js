@@ -2,13 +2,14 @@
 import { useMemo, useState } from 'react';
 import SzolancGame from './SzolancGame';
 import RamCoach from './RamCoach';
+import { SZOLANC_DEMO } from '../lib/kisokosDemos';
 
-// Kisokos – Szólánc (prototípus): a kos néhány üzenetben bemutatja a játékot egy rövid, kétlépéses
+// Kisokos - Szólánc (prototípus): a kos néhány üzenetben bemutatja a játékot egy rövid, kétlépéses
 // gyakorló láncon (mentés nélkül). Két megoldás is jó: BOLT → BONT → FONT és BOLT → FOLT → FONT.
-const DEMO = { date: 'kisokos', number: 0, level: 1, start: 'bolt', end: 'font', par: 2, paths: 2 };
+const DEMO = SZOLANC_DEMO;
 const STEPS = [
   { target: '.szolanc-kisokos .szl-board', text: 'Üdv a Szólánc Kisokosban! Fent a KEZDŐ SZÓ, lent a CÉL SZÓ. Juss el az egyikből a másikba!' },
-  { target: '.szolanc-kisokos .szl-row.input', text: 'A kettő közötti üres sorba írd be a következő szót. Minden lépésben pontosan egy betű változhat (a helye marad), és létező szónak kell lennie – ragozott alak is jó.' },
+  { target: '.szolanc-kisokos .szl-row.input', text: 'A kettő közötti üres sorba írd be a következő szót. Minden lépésben pontosan egy betű változhat (a helye marad), és létező szónak kell lennie - ragozott alak is jó.' },
   { target: '.szolanc-kisokos .szl-keys', text: 'Írj a billentyűzeten (gépen a saját billentyűzeteden is). A ⌫ töröl egy betűt, a nyíl gomb beküldi a szót. Ha jó a szó, lenyílik egy új üres sor. Visszalépni úgy tudsz, hogy újra beírod az előző szót (ez is egy lépésnek számít).' },
   { target: '.szolanc-kisokos .szl-row.target', text: 'A célszó azon betűi, amelyek már a helyükön vannak, kiemelve látszanak. Próbáld ki: juss el BOLT-ból FONT-ba két lépésben!' },
 ];

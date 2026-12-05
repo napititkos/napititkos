@@ -7,7 +7,7 @@ import MiniThumb from './MiniThumb';
 import DailyReactions from './DailyReactions';
 import Icon from './Icon';
 
-// Közösségi rejtvények – Minik: a játékosok által készített mini keresztrejtvények. Megfejteni
+// Közösségi rejtvények - Minik: a játékosok által készített mini keresztrejtvények. Megfejteni
 // bejelentkezve lehet; megfejtés után kitöltött az előnézet, és reagálni is lehet. A beküldő és
 // az admin törölheti, az admin beemelheti a heti várólistára.
 function day(iso) {

@@ -1,77 +1,113 @@
-// A heti összesítő videó elkészítése és kiposztolása (GitHub Actions: .github/workflows/weekly-reel.yml).
+// A heti összefoglaló videó elkészítése és kiposztolása (GitHub Actions: .github/workflows/weekly-reel.yml).
 // 1. Az adatok lekérése az oldalról (/api/social/reel, CRON_SECRET-tel): a hét rejtvényei, a
 //    platformonkénti világos/sötét téma, a karácsonyi időszak, a feliratok, és hogy mi ment már ki.
-// 2. Renderelés témánként (render.mjs).
-// 3. Feltöltés Facebook és Instagram Reelsbe (meta.mjs), TikTokra piszkozatként (tiktok.mjs; csak
-//    ha a fiók az admin felületen össze van kapcsolva), majd a kiment poszt jelzése az oldalnak.
+// 2. Háttérzene: a scripts/reel/zenek.json listájából a hét alapján sorsolt lofi szám, a szerző
+//    letöltési linkjéről (nem kerül a repóba); a posztokba bekerül a kötelező forrásmegjelölés. Ha a
+//    letöltés nem sikerül, a beépített zene (Mozart, közkincs) szól.
+// 3. Renderelés témánként, az animációk a zene ütemére (render.mjs, music.mjs).
+// 4. Feltöltés: Facebook és Instagram Reels (meta.mjs), TikTok piszkozatként (tiktok.mjs), YouTube
+//    Shorts (youtube.mjs) - az utóbbi kettő csak, ha az admin felületen össze van kapcsolva -, majd a
+//    kiment poszt (azonosító, link, zene) jelzése az oldalnak.
 // Kapcsolók: --dry (csak renderel, nem posztol, a témát sem osztja ki), --out <mappa>.
-// Környezet: SITE_URL, CRON_SECRET, FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID, REEL_FROM (opcionális
-// hétfő, YYYY-MM-DD), META_GRAPH_BASE és TIKTOK_API_BASE (csak teszthez), REEL_POLL_MS (csak teszthez).
+// Környezet: SITE_URL, CRON_SECRET, FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID, REEL_FROM (hétfő);
+// REEL_ZENE_KULCS (a titkosított számok kulcsa), REEL_MUSIC (saját zenefájl a lista helyett), REEL_TIKTOK_NEMA=1 (a TikTok-piszkozat zene nélkül);
+// csak teszthez: META_GRAPH_BASE, TIKTOK_API_BASE, YT_API_BASE, REEL_POLL_MS, REEL_ZENEK (lista).
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderReel } from './render.mjs';
 import { metaClient } from './meta.mjs';
 import { tiktokClient } from './tiktok.mjs';
+import { youtubeClient } from './youtube.mjs';
+import { musicSettings } from './render.mjs';
+import { loadTracks, obtainTrack, pickTrack, trackKey } from './music.mjs';
 
-const MIN_PUZZLES = 3; // ennél kevesebb rejtvénnyel (pl. leállás után) nem posztolunk
+const MIN_PUZZLES = 3; // ennél kevesebb rejtvénnyel (pl. leállás után) nincs heti videó
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
 const outDir = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'reel-out';
 const site = (process.env.SITE_URL || 'https://www.napititkos.hu').replace(/\/+$/, '');
 const secret = process.env.CRON_SECRET || '';
-const from = process.env.REEL_FROM || '';
 const log = (...a) => console.log(...a);
-
-if (!secret) {
-  console.error('Hiányzik a CRON_SECRET.');
+const fail = (m) => {
+  console.error(m);
   process.exit(1);
-}
-if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) {
-  console.error('A REEL_FROM formátuma YYYY-MM-DD (egy hétfő).');
-  process.exit(1);
-}
+};
 
-const api = `${site}/api/social/reel`;
+if (!secret) fail('Hiányzik a CRON_SECRET.');
+const from = process.env.REEL_FROM || '';
+if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) fail('A REEL_FROM formátuma YYYY-MM-DD (egy hétfő).');
+
 const auth = { Authorization: `Bearer ${secret}` };
+const api = `${site}/api/social/reel`;
 const q = new URLSearchParams({ ...(from ? { from } : {}), ...(dry ? { dry: '1' } : {}) });
 const res = await fetch(`${api}?${q}`, { headers: auth, signal: AbortSignal.timeout(30000) });
 const data = await res.json().catch(() => ({}));
-if (!res.ok) {
-  console.error(`Az adatok lekérése nem sikerült: HTTP ${res.status} ${JSON.stringify(data)}`);
-  process.exit(1);
-}
-log(`Hét: ${data.from} – ${data.to}, ${data.puzzles.length} rejtvény, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
+if (!res.ok) fail(`Az adatok lekérése nem sikerült: HTTP ${res.status} ${JSON.stringify(data)}`);
+log(`Hét: ${data.from} - ${data.to}, ${data.puzzles.length} rejtvény, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
 if (data.puzzles.length < MIN_PUZZLES) {
   log(`Túl kevés rejtvény (${data.puzzles.length}), ezen a héten nincs videó.`);
   process.exit(0);
 }
+const baseName = `napititkos-heti-${data.from}`;
 
 const token = process.env.FB_PAGE_TOKEN || '';
 const want = {
   fb: !!(process.env.FB_PAGE_ID && token),
   ig: !!(process.env.IG_USER_ID && token),
   tt: !!data.configured?.tt,
+  yt: !!data.configured?.yt,
 };
-const platforms = ['fb', 'ig', 'tt'].filter((p) => (dry ? p !== 'tt' || want.tt : want[p] && !data.done[p]));
-for (const p of ['fb', 'ig', 'tt']) {
-  if (!dry && data.done[p]) log(`${p}: ezen a héten már kiment (${data.done[p]}).`);
+const ALL = ['fb', 'ig', 'tt', 'yt'];
+const platforms = ALL.filter((p) => (dry ? (p !== 'tt' && p !== 'yt') || want[p] : want[p] && !data.done?.[p]));
+for (const p of ALL) {
+  if (!dry && data.done?.[p]) log(`${p}: már kiment (${data.done[p]}).`);
   if (!dry && !want[p]) log(`${p}: nincs beállítva, kimarad.`);
 }
 if (!platforms.length) process.exit(0);
 
+// Háttérzene: a listából a hét alapján sorsolt szám (letöltve), vagy a beépített.
+let music = musicSettings();
+let credit = null;
+if (!process.env.REEL_MUSIC) {
+  let key = null;
+  try {
+    key = trackKey();
+  } catch (err) {
+    log(err.message);
+  }
+  if (!key) log('Nincs REEL_ZENE_KULCS: csak a letölthető számok közül választunk.');
+  const track = pickTrack(loadTracks(process.env.REEL_ZENEK || undefined, { key }), data.from);
+  if (track) {
+    try {
+      const file = await obtainTrack(track, path.join(outDir, 'zene'), { key });
+      music = { file, start: 'auto', fade: 3 };
+      credit = track.credit;
+      log(`Zene: ${track.credit}`);
+    } catch (err) {
+      log(`A zene letöltése nem sikerült (${err.message}), a beépített zene szól.`);
+    }
+  }
+}
+// A kötelező forrásmegjelölés a posztszövegekbe (a TikTok-szövegbe az admin felület teszi).
+if (credit) {
+  const line = `\n\n🎵 ${credit}`;
+  data.captions.fb += line;
+  data.captions.ig += line;
+  data.captions.ytDescription += line;
+}
+
 // Renderelés: platformonként a saját témájával (azonos témánál egyszer). A TikTok-piszkozat alapból
-// ugyanazzal a zenével megy, mint a többi; REEL_TIKTOK_NEMA=1 esetén néma (ha a zenét közzétételkor
-// a TikTok saját zenetárából választjuk).
+// ugyanazzal a zenével megy, mint a többi; REEL_TIKTOK_NEMA=1 esetén néma.
 fs.mkdirSync(outDir, { recursive: true });
 const files = {};
 for (const p of platforms) {
-  const theme = data.themes[p] === 'light' ? 'light' : 'dark';
+  const theme = data.themes?.[p] === 'light' ? 'light' : 'dark';
   const silent = p === 'tt' && process.env.REEL_TIKTOK_NEMA === '1';
-  const file = path.join(outDir, `napititkos-heti-${data.from}-${theme}${data.xmas ? '-karacsony' : ''}${silent ? '-nema' : ''}.mp4`);
+  const file = path.join(outDir, `${baseName}-${theme}${data.xmas ? '-karacsony' : ''}${silent ? '-nema' : ''}.mp4`);
   if (!fs.existsSync(file)) {
     log(`Renderelés (${theme}${silent ? ', zene nélkül' : ''})...`);
-    await renderReel({ data, out: file, theme, xmas: !!data.xmas, music: silent ? { file: null } : undefined, log });
+    await renderReel({ data, out: file, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
   }
   files[p] = file;
   log(`${p}: ${file}`);
@@ -83,16 +119,23 @@ if (dry) {
 
 const meta = metaClient({ token, graphBase: process.env.META_GRAPH_BASE });
 const pollMs = Number(process.env.REEL_POLL_MS) || undefined;
-const mark = async (platform, id) => {
-  const r = await fetch(api, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: data.from, platform, id }) });
+const mark = async (platform, id, url) => {
+  const body = { from: data.from, platform, id, url, ...(credit ? { music: credit } : {}) };
+  const r = await fetch(api, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) console.error(`Figyelem: a(z) ${platform} poszt jelzése nem sikerült (HTTP ${r.status}).`);
+};
+const tokenFrom = async (what) => {
+  const r = await fetch(`${site}/api/social/reel/${what}`, { headers: auth, signal: AbortSignal.timeout(40000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.accessToken) throw new Error(`token: HTTP ${r.status} ${j.message || j.error || ''}`.trim());
+  return j.accessToken;
 };
 
 let failed = false;
 if (files.fb) {
   try {
     const id = await meta.facebookReel({ pageId: process.env.FB_PAGE_ID, file: files.fb, description: data.captions.fb });
-    await mark('fb', id);
+    await mark('fb', id, `https://www.facebook.com/reel/${id}`);
     log(`Facebook Reels: kiment (${id}).`);
     // A link hozzászólásban (a feldolgozás alatt még elutasíthatja; ez nem hiba).
     try {
@@ -109,7 +152,7 @@ if (files.fb) {
 if (files.ig) {
   try {
     const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, pollMs });
-    await mark('ig', id);
+    await mark('ig', id, (await meta.permalink(id)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
   } catch (err) {
     failed = true;
@@ -118,16 +161,24 @@ if (files.ig) {
 }
 if (files.tt) {
   try {
-    const r = await fetch(`${api}/tiktok`, { headers: auth, signal: AbortSignal.timeout(40000) });
-    const tok = await r.json().catch(() => ({}));
-    if (!r.ok || !tok.accessToken) throw new Error(`token: HTTP ${r.status} ${tok.message || tok.error || ''}`.trim());
-    const tt = tiktokClient({ token: tok.accessToken, apiBase: process.env.TIKTOK_API_BASE });
+    const tt = tiktokClient({ token: await tokenFrom('tiktok'), apiBase: process.env.TIKTOK_API_BASE });
     const id = await tt.inboxUpload({ file: files.tt, pollMs });
     await mark('tt', id);
-    log(`TikTok: piszkozat feltöltve (${id}). Közzététel a TikTok alkalmazásban, a szöveg az admin felület TikTok oldalán.`);
+    log(`TikTok: piszkozat feltöltve (${id}). Közzététel a TikTok alkalmazásban, a szöveg az admin felület Videók oldalán.`);
   } catch (err) {
     failed = true;
     console.error(`TikTok hiba: ${err.message}`);
+  }
+}
+if (files.yt) {
+  try {
+    const yt = youtubeClient({ token: await tokenFrom('youtube'), apiBase: process.env.YT_API_BASE });
+    const r = await yt.upload({ file: files.yt, title: data.captions.ytTitle, description: data.captions.ytDescription, tags: ['napititkos', 'rejtvény', 'fejtörő'] });
+    await mark('yt', r.id, r.url);
+    log(`YouTube Shorts: feltöltve (${r.id}, ${r.privacy || 'ismeretlen láthatóság'}).`);
+  } catch (err) {
+    failed = true;
+    console.error(`YouTube hiba: ${err.message}`);
   }
 }
 process.exit(failed ? 1 : 0);

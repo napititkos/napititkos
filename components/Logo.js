@@ -16,7 +16,7 @@ export default function Logo({ size = 32, className = '', style }) {
         alt=""
         draggable={false}
       />
-      {/* December 1–25.: a sapkás kos (a sapka a kör fölé nyúlik; a CSS váltja a kettőt). */}
+      {/* December 1-25.: a sapkás kos (a sapka a kör fölé nyúlik; a CSS váltja a kettőt). */}
       <img
         className="site-logo-xmas"
         src="/logo-xmas-96.png"

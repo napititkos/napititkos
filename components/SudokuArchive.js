@@ -6,7 +6,7 @@ import SudokuGame from './SudokuGame';
 import { recordSudoku } from '../lib/gameProgress';
 import { deviceId } from '../lib/device';
 
-// Korábbi rejtvények – Sudokuk (a szókeresők mintájára): a korábbi napok szókeresői, a saját eredménnyel; rányomva
+// Korábbi rejtvények - Sudokuk (a szókeresők mintájára): a korábbi napok szókeresői, a saját eredménnyel; rányomva
 // lenyílik és tovább játszható (a ranglistára már nem kerül fel).
 function day(d) {
   try {
@@ -16,7 +16,7 @@ function day(d) {
   }
 }
 
-// size: 6 vagy 9 – a két méretnek külön archívuma van (a választó a játékválasztó alatt).
+// size: 6 vagy 9 - a két méretnek külön archívuma van (a választó a játékválasztó alatt).
 export default function SudokuArchive({ size = 6, status = 'all', level = 'all' }) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
@@ -51,7 +51,7 @@ export default function SudokuArchive({ size = 6, status = 'all', level = 'all' 
   }
   if (error) return <p>{error} <a href="/login?callbackUrl=/archive?tab=sudoku">Bejelentkezés</a></p>;
   if (!items) return <p>Betöltés…</p>;
-  if (!items.length) return <p className="mini-muted">Még nincs korábbi sudoku – a mai holnaptól kerül ide.</p>;
+  if (!items.length) return <p className="mini-muted">Még nincs korábbi sudoku - a mai holnaptól kerül ide.</p>;
   // Év és hónap szerinti bontás (mint a korábbi titkosírásoknál): a legutóbbi hónap nyitva.
   const shown = applyArchiveFilter(items, { status, level }, { isSolved: (it) => !!it.solvedMs, levelOf: (it) => it.level });
   if (!shown.length) return <p className="mini-muted">{filterEmptyText(status, level)}</p>;

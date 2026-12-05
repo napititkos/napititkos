@@ -318,9 +318,9 @@ export default function SzolancGame({ data, preview = false, compact = false, on
             <div className="result-actions game-result-actions szl-actions">
               <CopyResultButton
                 round
-                text={[`${compact ? 'Szólánc' : 'Napi Szólánc'} #${number} – ${dayLabel}`, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, 'napititkos.hu/szolanc'].join('\n')}
+                text={[`${compact ? 'Szólánc' : 'Napi Szólánc'} #${number}`, dayLabel, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, 'napititkos.hu/szolanc'].filter(Boolean).join('\n')}
               />
-              {/* Újrapróbálás (gyakorlásként) és – ha nem a legrövidebb úton jutott célba – egy legrövidebb út. */}
+              {/* Újrapróbálás (gyakorlásként) és - ha nem a legrövidebb úton jutott célba - egy legrövidebb út. */}
               <div className="result-action">
                 <button type="button" className="primary round-btn" onClick={retry} aria-label="Újrapróbálom">
                   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">

@@ -18,7 +18,7 @@ import { recordMiniWeek } from '../../lib/gameProgress';
 // minden hetente indul újra. A megfejtés ténye és ideje ezen az eszközön megmarad a hét végéig.
 const KEY = 'titkositas_mini_v1';
 function fmt(ms) {
-  if (ms == null) return '–';
+  if (ms == null) return '-';
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
@@ -100,7 +100,7 @@ export default function MiniPage() {
             <div className="mini-stats" aria-label="Statisztika">
               <span className="pill">Időd: {fmt(myTime)}</span>
               <span className="pill">Átlagidő: {fmt(stats?.avg)}</span>
-              <span className="pill">Teljesítések: {stats?.count ?? '–'}</span>
+              <span className="pill">Teljesítések: {stats?.count ?? '-'}</span>
             </div>
             <DailyReactions date={data.week} scope="mini" interactive />
             {/* Mint a titkosírásnál: kerek „Eredmény másolása”, mellette a következő napi játék. */}
