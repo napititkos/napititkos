@@ -18,11 +18,12 @@ export function youtubeClient({ token, apiBase, fetchImpl = fetch } = {}) {
     }
   }
 
-  async function upload({ file, title, description, tags = [] }) {
+  // privacy: 'public' (élesben) vagy 'private' (próbafuttatásnál).
+  async function upload({ file, title, description, tags = [], privacy = 'public' }) {
     const data = fs.readFileSync(file);
     const meta = {
       snippet: { title: String(title).slice(0, 100), description: String(description).slice(0, 4900), tags, categoryId: '24', defaultLanguage: 'hu' },
-      status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, embeddable: true },
+      status: { privacyStatus: privacy === 'private' ? 'private' : 'public', selfDeclaredMadeForKids: false, embeddable: true },
     };
     const init = await fetchImpl(`${base}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`, {
       method: 'POST',

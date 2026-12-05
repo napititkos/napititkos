@@ -274,6 +274,9 @@ test('YouTube: folytatható feltöltés (metaadat, majd a videó a kapott címre
     assert.equal(init.json.status.privacyStatus, 'public');
     assert.equal(init.json.status.selfDeclaredMadeForKids, false);
     assert.equal(log[1].size, 2500);
+    // próbafuttatásnál privát
+    await yt.upload({ file, title: '[TESZT] Cím', description: 'Leírás', privacy: 'private' });
+    assert.equal(log[2].json.status.privacyStatus, 'private');
     assert.ok(yt.uploadAllowed('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1'));
     assert.ok(!yt.uploadAllowed('https://evil.example.com/x'));
     assert.ok(!yt.uploadAllowed('https://googleapis.com.evil.example/x'));
@@ -373,7 +376,7 @@ test('zene: a repóbeli számok titkosítva vannak, a kulccsal visszafejthetők,
   const enc = encryptTrack(audio, key);
   assert.ok(!enc.includes(audio.subarray(0, 64)));
   assert.ok(decryptTrack(enc, key).equals(audio));
-  assert.throws(() => decryptTrack(enc, crypto.randomBytes(32)));
+  assert.throws(() => decryptTrack(enc, crypto.randomBytes(32)), /nem az a kulcs/);
   assert.throws(() => decryptTrack(audio, key), /Nem titkosított/);
   assert.equal(trackKey({}), null);
   assert.equal(trackKey({ REEL_ZENE_KULCS: ` ${key.toString('base64')}\n` }).length, 32);

@@ -47,7 +47,11 @@ export function decryptTrack(buf, key) {
   if (buf.length < 32 || !buf.subarray(0, 4).equals(MAGIC)) throw new Error('Nem titkosított zenefájl.');
   const d = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(4, 16));
   d.setAuthTag(buf.subarray(16, 32));
-  return Buffer.concat([d.update(buf.subarray(32)), d.final()]);
+  try {
+    return Buffer.concat([d.update(buf.subarray(32)), d.final()]);
+  } catch {
+    throw new Error('A REEL_ZENE_KULCS nem az a kulcs, amivel a számok titkosítva vannak (rossz kulcs a GitHub-titokban).');
+  }
 }
 
 // A szám előkészítése a rendereléshez: a repóbeli titkosított fájl visszafejtése, vagy letöltés.

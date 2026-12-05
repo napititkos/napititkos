@@ -1,7 +1,8 @@
 // A heti összesítő videó renderelése: a sablont (template.mjs) fej nélküli Chrome-ban kockánként
 // léptetjük (window.seek), a képeket ffmpeg fűzi MP4-be (H.264, 1080×1920, 30 fps, néma hangsáv).
 // Használat: node scripts/reel/render.mjs <adat.json> <kimenet.mp4> [light|dark] [xmas: 0|1]
-// Zene: alapból Mozart: Rondo alla Turca, saját szintetizált előadásban (scripts/reel/zene.m4a, a
+// Zene (ha a hívó nem ad meg mást; a heti videó a lofi listából választ, lásd post.mjs): tartalékként
+// Mozart: Rondo alla Turca, saját szintetizált előadásban (scripts/reel/zene.m4a, a
 // közkincs Mutopia-kottából: make-music.py). Másik (licencelt!) zene:
 // REEL_MUSIC=<fájl>, REEL_MUSIC_START=<kezdőpont másodpercben vagy pp:mm, vagy auto: ahol a basszus
 // belép>. A letöltött lofi számok mindig auto kezdőponttal szólnak. A zene a videó elejétől

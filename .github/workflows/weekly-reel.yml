@@ -4,13 +4,17 @@ name: Heti összesítő videó (Reels)
 # titkosírásaiból a videót, kiposztolja Facebook és Instagram Reelsbe, és ha az admin felület
 # Videók oldalán (/admin/videok) össze vannak kapcsolva, a TikTokra piszkozatként, a YouTube-ra
 # Shortsként is feltölti (ehhez itt nem kell titok: a tokenek az oldalon vannak, a CRON_SECRET-tel
-# kérjük le őket). A tutorial-videók (kéthetente csütörtök): tutorial-reel.yml.
-# Kézi indítás (Actions → Run workflow): alapból próbafuttatás, csak renderel, a videó letölthető
-# az Artifacts közül; a "dry_run" kikapcsolásával posztol is. A "from" egy korábbi hét hétfője.
+# kérjük le őket). A tutorial-videók kézzel mennek ki (scripts/reel/tutorials.mjs).
+# Kézi indítás (Actions → Run workflow): alapból próbafuttatás: renderel (a videó letölthető az
+# Artifacts közül), és ha a YouTube össze van kapcsolva, oda privát [TESZT] videót tölt fel (a heti
+# posztot nem jelöli kiadottnak); a "dry_run" kikapcsolásával posztol is. A "from" egy korábbi hét hétfője.
 # Szükséges titkok (Settings → Secrets and variables → Actions): CRON_SECRET, FB_PAGE_ID,
-# FB_PAGE_TOKEN, IG_USER_ID (ugyanazok, mint a Vercelen). Opcionális változók: SITE_URL, és a
-# zenéhez REEL_MUSIC (a repóban lévő fájl útvonala), REEL_MUSIC_START (pl. 0:33), REEL_FADE_OUT.
-# Alapból Mozart Rondo alla Turcája szól (közkincs kottából szintetizálva: scripts/reel/zene.m4a).
+# FB_PAGE_TOKEN, IG_USER_ID (ugyanazok, mint a Vercelen), és REEL_ZENE_KULCS (a repóban titkosítva
+# tárolt lofi számok kulcsa).
+# Zene: alapból a scripts/reel/zenek.json lofi számai közül szól egy (hetente másik, a basszus
+# belépésétől); a Mozart (scripts/reel/zene.m4a) csak tartalék, ha egyik szám sem érhető el.
+# Opcionális változók: SITE_URL; REEL_MUSIC (egy saját zenefájl útvonala a lista helyett: ha be
+# van állítva, a lofi lista NEM szól), REEL_MUSIC_START, REEL_FADE_OUT.
 
 on:
   schedule:
@@ -18,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Próbafuttatás (csak renderel, nem posztol)'
+        description: 'Próbafuttatás (renderel; csak a YouTube-ra tölt fel privát tesztvideót)'
         type: boolean
         default: true
       from:
