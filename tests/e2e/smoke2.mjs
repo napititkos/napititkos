@@ -2271,6 +2271,14 @@ section('YouTube-összekapcsolás (hamis Google OAuth), linkek és a zene forrá
   ytSrv.close();
 }
 
+section('Adatvédelem és feltételek: a YouTube API Szolgáltatások kötelező tájékoztatása');
+{
+  const pv = await (await fetch(BASE + '/privacy')).text();
+  check('adatvédelem: YouTube API Szolgáltatások, YouTube ÁSZF, Google adatvédelem, visszavonás linkje', pv.includes('id="youtube"') && pv.includes('https://www.youtube.com/t/terms') && pv.includes('https://policies.google.com/privacy') && pv.includes('https://myaccount.google.com/connections') && pv.includes('YouTube API Services'));
+  const tm = await (await fetch(BASE + '/terms')).text();
+  check('feltételek: YouTube ÁSZF és hivatkozás az adatvédelemre', tm.includes('https://www.youtube.com/t/terms') && tm.includes('/privacy#youtube'));
+}
+
 console.log(`\nÖsszesen: ${pass} sikeres, ${fail} hibás`);
 await redis.quit();
 process.exit(fail ? 1 : 0);

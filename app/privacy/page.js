@@ -149,6 +149,54 @@ export default function PrivacyPage() {
             ezért a látogatók IP-címe emiatt nem kerül a Google-hoz.
           </p>
         </div>
+        <div className="help-block" id="youtube">
+          <h3>YouTube API Szolgáltatások és közösségi oldalak</h3>
+          <p>
+            A heti összefoglaló videót egy automatizmus tölti fel az oldal saját közösségi
+            fiókjaiba (Facebook, Instagram, TikTok, YouTube). A YouTube-ra a feltöltés a{' '}
+            <a className="text-link" href="https://developers.google.com/youtube" target="_blank" rel="noopener noreferrer">
+              YouTube API Szolgáltatásokon
+            </a>{' '}
+            keresztül történik. Ehhez az oldal üzemeltetője egyszer engedélyt adott a saját
+            YouTube-csatornájához (csak videófeltöltési jogosultság); a hozzáférési kulcsot a
+            szerverünkön, titkosított kapcsolaton át elérhető tárolóban őrizzük, és kizárólag a
+            saját videóink feltöltésére használjuk. A látogatók és a játékosok adatai nem
+            kerülnek a YouTube-hoz, és a YouTube API Szolgáltatásokon keresztül sem gyűjtünk,
+            tárolunk vagy osztunk meg semmilyen adatot rólad.
+          </p>
+          <p>
+            A YouTube használatára a{' '}
+            <a className="text-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+              YouTube Általános Szerződési Feltételei
+            </a>
+            , az adatkezelésre a{' '}
+            <a className="text-link" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+              Google Adatvédelmi irányelvei
+            </a>{' '}
+            vonatkoznak. A YouTube-hozzáférés bármikor visszavonható a{' '}
+            <a className="text-link" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">
+              Google-fiók biztonsági beállításaiban
+            </a>
+            ; ilyenkor a tárolt kulcsot is töröljük.
+          </p>
+          <p lang="en">
+            In English: napititkos.hu uses YouTube API Services only to upload its own weekly
+            summary video to its own YouTube channel. We do not collect, store or share any user
+            data through YouTube API Services. See the{' '}
+            <a className="text-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+              YouTube Terms of Service
+            </a>{' '}
+            and the{' '}
+            <a className="text-link" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+              Google Privacy Policy
+            </a>
+            . Access can be revoked at any time in the{' '}
+            <a className="text-link" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">
+              Google Account security settings
+            </a>
+            .
+          </p>
+        </div>
         <div className="help-block">
           <h3>Meddig őrizzük az adatokat?</h3>
           <p>

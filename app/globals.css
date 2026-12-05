@@ -393,6 +393,8 @@ h1.page-title{ font-family:var(--font-baloo), 'Baloo 2', sans-serif; font-size: 
 .help-block p{ font-size: 14.5px; line-height:1.6; color: var(--ink); margin:0; }
 .help-block ul{ font-size: 14.5px; line-height: 1.6; color: var(--ink); margin: 4px 0 8px; padding-left: 22px; }
 .help-block ul + p{ margin-top: 6px; }
+.help-block p + p{ margin-top: 8px; }
+.text-link{ color: var(--accent-text); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 label.field-label{ font-size: 13px; color: var(--ink-soft); display:block; margin: 12px 0 6px; }
 .checkbox-row{ display:flex; align-items:center; gap:8px; margin: 8px 0; font-size: 14px; }
 .puzzle-editor{ border: 2px dashed var(--line); border-radius: 14px; padding: 14px; margin-bottom: 16px; }

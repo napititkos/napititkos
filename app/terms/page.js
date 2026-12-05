@@ -74,9 +74,19 @@ export default function TermsPage() {
         <div className="help-block">
           <h3>Közösségi oldalak</h3>
           <p>
-            Az oldal a Facebookon, az Instagramon, a TikTokon és a Redditen is jelen van, ahol
-            rendszeresen megosztjuk a rejtvényeket és a heti összefoglaló videót. Ezeken a
-            felületeken a saját felhasználási feltételeik és adatvédelmi szabályaik érvényesek.
+            Az oldal a Facebookon, az Instagramon, a TikTokon, a YouTube-on és a Redditen is jelen
+            van, ahol rendszeresen megosztjuk a rejtvényeket és a heti összefoglaló videót. Ezeken
+            a felületeken a saját felhasználási feltételeik és adatvédelmi szabályaik érvényesek.
+            A videókat a YouTube-ra a YouTube API Szolgáltatásokon keresztül töltjük fel; a
+            YouTube-videóink megtekintésével elfogadod a{' '}
+            <a className="text-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">
+              YouTube Általános Szerződési Feltételeit
+            </a>
+            . Az adatkezelésről a{' '}
+            <a className="text-link" href="/privacy#youtube">
+              Adatvédelem
+            </a>{' '}
+            oldalon olvashatsz.
           </p>
         </div>
         <div className="help-block">
