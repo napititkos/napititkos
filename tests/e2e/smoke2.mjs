@@ -70,7 +70,13 @@ check("CSP: frame-ancestors 'none', object-src 'none', worker-src blob, nincs k�
 check('nincs X-Powered-By', !h('x-powered-by'));
 const html = await r.text();
 check('lábléc: Felhasználási feltételek link', html.includes('<a href="/terms">Feltételek</a>'));
-check('lábléc: TikTok-link a közösségi oldalak között (új lapon)', /<a href="https:\/\/www\.tiktok\.com\/@napititkos" target="_blank" rel="noopener noreferrer">TikTok<\/a>/.test(html));
+{
+  // A közösségi oldalak egyszínű logókként (felirattal a felolvasóknak), új lapon; a YouTube is.
+  const icons = html.match(/<div class="site-footer-icons">([\s\S]*?)<\/div>/)?.[1] || '';
+  const links = [...icons.matchAll(/<a href="([^"]+)" target="_blank" rel="noopener noreferrer" aria-label="([^"]+)" title="[^"]+"><svg[^>]*aria-hidden="true"/g)].map((m) => [m[2], m[1]]);
+  check('lábléc: Facebook, Instagram, TikTok, YouTube, Reddit logóként, akadálymentes felirattal, új lapon', links.map((l) => l[0]).join(',') === 'Facebook,Instagram,TikTok,YouTube,Reddit' && links.every(([, h]) => h.startsWith('https://')), JSON.stringify(links));
+  check('lábléc: a közösségi oldalak nem szövegként szerepelnek', !/>TikTok<\/a>|>Facebook<\/a>/.test(html) && /fill="currentColor"/.test(icons));
+}
 check('az oldal nem tölt külső (Google) betűtípust', !html.includes('fonts.googleapis.com') && !html.includes('fonts.gstatic.com'));
 r = await fetch(BASE + '/terms'); { const t = await r.text(); check('/terms: a felhasználási feltételek oldal betölt (kapcsolattal, adatvédelmi linkkel)', r.status === 200 && t.includes('Felhasználási feltételek') && t.includes('napititkos@gmail.com') && t.includes('href="/privacy"') && !t.includes('\u2014')); }
 r = await fetch(BASE + '/admin'); check('/admin: X-Robots-Tag noindex', /noindex/.test(h('x-robots-tag')));
@@ -892,7 +898,7 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   const photo = posts().find((g) => g.path === '/111/photos' && /\/api\/social\/card/.test(g.body.url));
   const combo = posts().find((g) => g.path === '/111/photos' && /\/api\/social\/combo-card/.test(g.body.url));
   const tOf = (u) => (String(u).match(/[?&]t=(light|dark)/) || [])[1];
-  check('Facebook: naponta két poszt – titkosírás és szókereső + szólánc –, a kettő témája eltér', j.fbCombo?.status === 'ok' && combo && /^Mai szókereső és szólánc – /.test(combo.body.caption) && tOf(photo?.body.url) && tOf(combo.body.url) && tOf(photo.body.url) !== tOf(combo.body.url), JSON.stringify({ j, c: combo?.body }));
+  check('Facebook: naponta két poszt – titkosírás és szókereső + szólánc –, a kettő témája eltér', j.fbCombo?.status === 'ok' && combo && /^Mai szókereső és szólánc - /.test(combo.body.caption) && tOf(photo?.body.url) && tOf(combo.body.url) && tOf(photo.body.url) !== tOf(combo.body.url), JSON.stringify({ j, c: combo?.body }));
   check('a két facebookos poszt sorrendje a nap sorszámától függ (naponta cserélődik)', Array.isArray(j.fbOrder) && j.fbOrder.length === 2 && new Set(j.fbOrder).size === 2);
   {
     const cms = posts().filter((g) => /\/comments$/.test(g.path)).map((g) => g.body.message);
@@ -956,7 +962,7 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   const media2 = posts().slice(before3).find((g) => g.path === '/178/media');
   check('módosítás után: a szövegben az új rejtvény és a beküldő', r.status === 200 && photo2?.body.caption.includes('„Javított szöveg posztolás előtt.”') && /\nBeküldte: Beküldő Béla\n/.test(photo2.body.caption) && /Beküldte: Beküldő Béla/.test(media2?.body.caption || ''), photo2?.body.caption);
   check('módosítás után: új képcím (más lenyomat)', photo2 && photo2.body.url !== oldUrl);
-  check('a poszt "Mai rejtvényünk" sorral, dátummal kezdődik, és benne a nehézség', /^Mai rejtvényünk – \d{4}\. [a-zé]+ \d{1,2}\.\n/.test(photo2?.body.caption || '') && /\nNehézség: 4\/5\n/.test(photo2.body.caption) && /\nNehézség: 4\/5\n/.test(media2?.body.caption || ''), photo2?.body.caption);
+  check('a poszt "Mai rejtvényünk" sorral, dátummal kezdődik, és benne a nehézség', /^Mai rejtvényünk - \d{4}\. [a-zé]+ \d{1,2}\.\n/.test(photo2?.body.caption || '') && /\nNehézség: 4\/5\n/.test(photo2.body.caption) && /\nNehézség: 4\/5\n/.test(media2?.body.caption || ''), photo2?.body.caption);
   const live = await getPuzzle();
   check('a napi rejtvény API-ja a nehézséget is adja', live.puzzle.difficulty === 4, String(live.puzzle.difficulty));
   const newPng = Buffer.from(await (await fetch(photo2.body.url)).arrayBuffer());
@@ -1668,6 +1674,16 @@ section('Szókereső admin: a következő 7 nap, csere');
   r = await post('/api/admin/szo', { action: 'regenerate', date: (await (await fetch(BASE + '/api/szo')).json()).date }, adm); check('a mai rács nem cserélhető: 400', r.status === 400);
   r = await post('/api/admin/szo', { action: 'regenerate', date: '2099-01-01' }, adm); check('7 napon túli: 400', r.status === 400);
   r = await post('/api/admin/szo', { action: 'regenerate', date: old.date }); check('csere adminság nélkül: 401', r.status === 401);
+  // a 9 betűs napi szó tiltása: tiltás + új rács egyben
+  j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
+  const day = j.upcoming[4];
+  r = await post('/api/admin/szo', { action: 'banDaily', date: day.date }, adm); const bd = await r.json();
+  check('napi szó tiltása: 200, tiltva, új napi szó', r.status === 200 && bd.banned === day.word && bd.word && bd.word !== day.word, JSON.stringify(bd));
+  j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
+  check('a nap új rácsot kapott, a régi napi szó a tiltottak között', j.upcoming.find((u) => u.date === day.date).word === bd.word && j.banned.includes(day.word));
+  r = await post('/api/admin/szo', { action: 'banDaily', date: j.today.date }, adm); check('a mai napi szó így nem tiltható: 400', r.status === 400);
+  r = await post('/api/admin/szo', { action: 'banDaily', date: day.date }); check('napi szó tiltása adminság nélkül: 401', r.status === 401);
+  await post('/api/admin/szo', { action: 'unban', word: day.word }, adm);
 }
 
 section('Mini admin: várólistás rejtvény szerkesztése a helyén, készítő, tervezett hét');
@@ -2092,12 +2108,14 @@ section('TikTok: fiók összekapcsolása (hamis TikTok API), token a renderelőn
   const CRON = { authorization: 'Bearer helyi-cron-titok' };
   const loc = (r) => r.headers.get('location') || '';
 
-  let rr = await fetch(BASE + '/api/admin/tiktok');
-  check('TikTok admin állapot admin nélkül: 401', rr.status === 401);
-  rr = await fetch(BASE + '/api/admin/tiktok', { headers: adm }); let j = await rr.json();
-  check('TikTok admin állapot: beállítva, még nincs összekapcsolva, az átirányítási cím a saját oldal', rr.status === 200 && j.configured && !j.connected && j.redirectUri === `${BASE}/api/tiktok/callback` && /^\d{4}-\d{2}-\d{2}$/.test(j.week.from) && j.week.caption.includes(BASE.replace(/^https?:\/\//, '')), JSON.stringify(j));
-  check('a TikTok admin válaszában nincs token', !JSON.stringify(j).includes('act.') && !JSON.stringify(j).includes('rft.'));
-  rr = await fetch(BASE + '/admin/tiktok'); check('/admin/tiktok oldal betölt (noindex)', rr.status === 200 && /noindex/.test(rr.headers.get('x-robots-tag') || ''));
+  const vids = async () => (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
+  let rr = await fetch(BASE + '/api/admin/videos');
+  check('Videók admin állapot admin nélkül: 401', rr.status === 401);
+  rr = await fetch(BASE + '/api/admin/videos', { headers: adm }); let j0 = await rr.json(); let j = j0.tiktok;
+  check('Videók admin: a TikTok beállítva, még nincs összekapcsolva, az átirányítási cím a saját oldal', rr.status === 200 && j.configured && !j.connected && j.redirectUri === `${BASE}/api/tiktok/callback` && /^\d{4}-\d{2}-\d{2}$/.test(j0.week.from) && j0.week.caption.includes(BASE.replace(/^https?:\/\//, '')), JSON.stringify(j0));
+  check('a Videók admin válaszában nincs token', !JSON.stringify(j0).includes('act.') && !JSON.stringify(j0).includes('rft.'));
+  rr = await fetch(BASE + '/admin/videok'); check('/admin/videok oldal betölt (noindex)', rr.status === 200 && /noindex/.test(rr.headers.get('x-robots-tag') || ''));
+  rr = await fetch(BASE + '/admin/tiktok', { redirect: 'manual' }); check('a régi /admin/tiktok cím a Videók oldalra visz', [307, 308].includes(rr.status) && /\/admin\/videok$/.test(rr.headers.get('location') || ''), String(rr.status));
 
   rr = await fetch(BASE + '/api/admin/tiktok/connect', { redirect: 'manual' });
   check('összekapcsolás indítása admin nélkül: 401', rr.status === 401);
@@ -2108,7 +2126,7 @@ section('TikTok: fiók összekapcsolása (hamis TikTok API), token a renderelőn
   check('az átirányítás nem tartalmazza a titkot', !loc(rr).includes('tk-titok'));
 
   const cb = (q, headers = {}) => fetch(`${BASE}/api/tiktok/callback?${q}`, { headers, redirect: 'manual' });
-  rr = await cb('code=jo-kod&state=hamis-allapot-kod-123456789'); check('visszatérés ismeretlen állapotkóddal: hiba', /\/admin\/tiktok\?hiba=allapot$/.test(loc(rr)));
+  rr = await cb('code=jo-kod&state=hamis-allapot-kod-123456789'); check('visszatérés ismeretlen állapotkóddal: hiba', /\/admin\/videok\?hiba=allapot$/.test(loc(rr)));
   rr = await cb(`code=jo-kod&state=${state}`); check('visszatérés bejelentkezés nélkül: hiba (az állapotkód elhasználódik)', /hiba=jogosultsag$/.test(loc(rr)));
   rr = await cb(`code=jo-kod&state=${state}`, adm); check('az elhasznált állapotkód nem használható újra', /hiba=allapot$/.test(loc(rr)));
   rr = await fetch(BASE + '/api/admin/tiktok/connect', { headers: adm, redirect: 'manual' });
@@ -2121,10 +2139,10 @@ section('TikTok: fiók összekapcsolása (hamis TikTok API), token a renderelőn
   st2 = new URL(loc(rr)).searchParams.get('state');
   rr = await cb(`code=jo-kod&state=${st2}`, adm);
   const saved = JSON.parse((await redis.get('tiktok:auth')) || '{}');
-  check('sikeres összekapcsolás: ok=1, a tokenek a szerveren', /\/admin\/tiktok\?ok=1$/.test(loc(rr)) && saved.accessToken === 'act.elso' && saved.refreshToken === 'rft.elso' && saved.openId === 'oid1' && saved.displayName === 'napititkos', JSON.stringify(saved));
+  check('sikeres összekapcsolás: ok=1, a tokenek a szerveren', /\/admin\/videok\?ok=1$/.test(loc(rr)) && saved.accessToken === 'act.elso' && saved.refreshToken === 'rft.elso' && saved.openId === 'oid1' && saved.displayName === 'napititkos', JSON.stringify(saved));
   const tokReq = ttLog.find((l) => l.form.grant_type === 'authorization_code' && l.form.code === 'jo-kod');
   check('a kódcsere a regisztrált visszatérési címmel történt', tokReq?.form.redirect_uri === `${BASE}/api/tiktok/callback`);
-  j = await (await fetch(BASE + '/api/admin/tiktok', { headers: adm })).json();
+  j = (await vids()).tiktok;
   check('admin állapot: összekapcsolva, a fiók nevével', j.connected && j.displayName === 'napititkos' && j.refreshExpiresAt);
 
   const tok = () => fetch(BASE + '/api/social/reel/tiktok', { headers: CRON });
@@ -2141,23 +2159,116 @@ section('TikTok: fiók összekapcsolása (hamis TikTok API), token a renderelőn
   check('heti videó adatai: a TikTok be van kapcsolva, saját témával és szöveggel', reel.configured?.tt === true && ['light', 'dark'].includes(reel.themes.tt) && reel.captions.tt.includes(BASE.replace(/^https?:\/\//, '')) && reel.done.tt === null, JSON.stringify({ c: reel.configured, t: reel.themes }));
   rr = await fetch(`${BASE}/api/social/reel`, { method: 'POST', headers: { ...CRON, 'content-type': 'application/json' }, body: JSON.stringify({ from: reel.from, platform: 'tt', id: 'v_inbox_file~v2.7654321' }) });
   check('TikTok piszkozat jelzése (a publish_id-ban ~ és . is lehet)', rr.status === 200);
-  j = await (await fetch(BASE + '/api/admin/tiktok', { headers: adm })).json();
-  check('admin: a heti videó feltöltve jelzés látszik', j.week.publishId === 'v_inbox_file~v2.7654321' && !!j.week.uploadedAt);
+  j = await vids();
+  check('admin: a heti videó feltöltve jelzés látszik (TikTok)', j.week.status.tt.id === 'v_inbox_file~v2.7654321' && !!j.week.status.tt.postedAt);
   await redis.del(`social:reeltt:${reel.from}`);
 
   failRefresh = true;
   await redis.set('tiktok:auth', JSON.stringify({ ...after, expiresAt: Date.now() - 1000 }));
   rr = await tok(); j = await rr.json();
-  check('sikertelen frissítés: 502, a hiba az admin felületen látszik', rr.status === 502 && (await (await fetch(BASE + '/api/admin/tiktok', { headers: adm })).json()).lastError?.includes('lejárt'), JSON.stringify(j));
+  check('sikertelen frissítés: 502, a hiba az admin felületen látszik', rr.status === 502 && (await vids()).tiktok.lastError?.includes('lejárt'), JSON.stringify(j));
   failRefresh = false;
 
-  rr = await post('/api/admin/tiktok', { action: 'disconnect' }); check('leválasztás admin nélkül: 401', rr.status === 401);
-  rr = await post('/api/admin/tiktok', { action: 'valami' }, adm); check('ismeretlen művelet: 400', rr.status === 400);
-  rr = await post('/api/admin/tiktok', { action: 'disconnect' }, adm); j = await rr.json();
+  rr = await post('/api/admin/videos', { action: 'disconnect', platform: 'tt' }); check('leválasztás admin nélkül: 401', rr.status === 401);
+  rr = await post('/api/admin/videos', { action: 'valami', platform: 'tt' }, adm); check('ismeretlen művelet: 400', rr.status === 400);
+  rr = await post('/api/admin/videos', { action: 'disconnect', platform: 'xx' }, adm); check('ismeretlen platform: 400', rr.status === 400);
+  rr = await post('/api/admin/videos', { action: 'disconnect', platform: 'tt' }, adm); j = (await rr.json()).tiktok;
   check('leválasztás: a token törölve, a TikTokon visszavonva', rr.status === 200 && !j.connected && !(await redis.get('tiktok:auth')) && ttLog.some((l) => l.path === '/v2/oauth/revoke/'));
   rr = await tok(); check('leválasztás után a renderelő nem kap tokent: 409', rr.status === 409);
 
   ttSrv.close();
+}
+
+section('Korábbi rejtvények: betöltés közben is a hosszú vissza gomb (ne villanjon fel a régi)');
+{
+  const r = await fetch(BASE + '/archive');
+  const h = await r.text();
+  check('/archive első HTML-je: a hosszú „Vissza a mai rejtvényhez” gomb, a régi rövid „Mai rejtvény” nélkül', r.status === 200 && h.includes('Vissza a mai rejtvényhez') && /back-long/.test(h) && !/bp-label">Mai rejtvény</.test(h));
+}
+
+section('YouTube-összekapcsolás (hamis Google OAuth), linkek és a zene forrásmegjelölése');
+{
+  const http = await import('node:http');
+  const ytLog = [];
+  let ytRefresh = 0;
+  const YT_SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
+  const ytSrv = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      const u = new URL(req.url, 'http://x');
+      const form = Object.fromEntries(new URLSearchParams(body));
+      ytLog.push({ path: u.pathname, form });
+      const send = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (u.pathname === '/token') {
+        if (form.client_id !== 'yt-kliens' || form.client_secret !== 'yt-titok') return send(401, { error: 'invalid_client' });
+        if (form.grant_type === 'authorization_code') {
+          if (form.code === 'yt-jo-kod') return send(200, { access_token: 'ya29.elso', expires_in: 3599, refresh_token: '1//rft-yt', scope: YT_SCOPE, token_type: 'Bearer' });
+          if (form.code === 'yt-szuk-kod') return send(200, { access_token: 'ya29.x', expires_in: 3599, refresh_token: '1//x', scope: 'openid', token_type: 'Bearer' });
+          return send(400, { error: 'invalid_grant' });
+        }
+        if (form.grant_type === 'refresh_token') { ytRefresh++; return send(200, { access_token: `ya29.uj${ytRefresh}`, expires_in: 3599, scope: YT_SCOPE, token_type: 'Bearer' }); }
+      }
+      if (u.pathname === '/revoke') return send(200, {});
+      send(404, { error: 'ismeretlen' });
+    });
+  });
+  await new Promise((ok) => ytSrv.listen(3197, '127.0.0.1', ok));
+  await redis.del('youtube:auth');
+  const CRON = { authorization: 'Bearer helyi-cron-titok' };
+  const loc = (r) => r.headers.get('location') || '';
+  const vids = async () => (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
+
+  let j = await vids();
+  check('Videók admin: a YouTube beállítva, nincs összekapcsolva, a visszatérési cím a saját oldal', j.youtube.configured && !j.youtube.connected && j.youtube.redirectUri === `${BASE}/api/youtube/callback`, JSON.stringify(j.youtube));
+  let rr = await fetch(BASE + '/api/admin/youtube/connect', { redirect: 'manual' });
+  check('YouTube összekapcsolás indítása admin nélkül: 401', rr.status === 401);
+  rr = await fetch(BASE + '/api/admin/youtube/connect', { headers: adm, redirect: 'manual' });
+  const gu = new URL(loc(rr));
+  check('YouTube: átirányítás a Google belépésre (kliens, csak feltöltési jogosultság, offline hozzáférés, visszatérési cím)', rr.status === 303 && gu.origin + gu.pathname === 'https://accounts.google.com/o/oauth2/v2/auth' && gu.searchParams.get('client_id') === 'yt-kliens' && gu.searchParams.get('scope') === YT_SCOPE && gu.searchParams.get('access_type') === 'offline' && gu.searchParams.get('redirect_uri') === `${BASE}/api/youtube/callback` && !loc(rr).includes('yt-titok'), loc(rr));
+  const ycb = (q, headers = {}) => fetch(`${BASE}/api/youtube/callback?${q}`, { headers, redirect: 'manual' });
+  rr = await ycb(`code=yt-jo-kod&state=${gu.searchParams.get('state')}`);
+  check('YouTube visszatérés bejelentkezés nélkül: hiba', /\/admin\/videok\?yt_hiba=jogosultsag$/.test(loc(rr)));
+  const ystate = async () => new URL(loc(await fetch(BASE + '/api/admin/youtube/connect', { headers: adm, redirect: 'manual' }))).searchParams.get('state');
+  rr = await ycb(`code=yt-szuk-kod&state=${await ystate()}`, adm);
+  check('YouTube: feltöltési jogosultság nélkül nem kapcsol össze', /yt_hiba=jogosultsag-feltoltes$/.test(loc(rr)) && !(await redis.get('youtube:auth')));
+  rr = await ycb(`code=yt-jo-kod&state=${await ystate()}`, adm);
+  const ysaved = JSON.parse((await redis.get('youtube:auth')) || '{}');
+  check('YouTube: sikeres összekapcsolás, a tokenek a szerveren', /\/admin\/videok\?yt_ok=1$/.test(loc(rr)) && ysaved.accessToken === 'ya29.elso' && ysaved.refreshToken === '1//rft-yt');
+  j = await vids();
+  check('Videók admin: YouTube összekapcsolva, token nélkül a válaszban', j.youtube.connected && !JSON.stringify(j).includes('ya29') && !JSON.stringify(j).includes('rft-yt'));
+  const ytok = () => fetch(BASE + '/api/social/reel/youtube', { headers: CRON });
+  rr = await fetch(BASE + '/api/social/reel/youtube'); check('YouTube feltöltő token hitelesítés nélkül: 401', rr.status === 401);
+  rr = await ytok(); let t = await rr.json();
+  check('YouTube feltöltő token: a még érvényes token, frissítés nélkül', rr.status === 200 && t.accessToken === 'ya29.elso' && ytRefresh === 0 && !JSON.stringify(t).includes('rft'));
+  await redis.set('youtube:auth', JSON.stringify({ ...ysaved, expiresAt: Date.now() + 1000 }));
+  rr = await ytok(); t = await rr.json();
+  const yafter = JSON.parse(await redis.get('youtube:auth'));
+  check('YouTube: lejáróban lévő token megújítva, a frissítő token megmarad', t.accessToken === 'ya29.uj1' && yafter.refreshToken === '1//rft-yt' && ytRefresh === 1);
+
+  // heti videó: a YouTube is bekerül, link a jelzésben
+  const reel = await (await fetch(`${BASE}/api/social/reel?dry=1`, { headers: CRON })).json();
+  check('heti videó: YouTube be van kapcsolva, saját témával és címmel', reel.configured?.yt === true && ['light', 'dark'].includes(reel.themes.yt) && /#Shorts/.test(reel.captions.ytTitle) && reel.captions.ytTitle.length <= 100 && reel.done.yt === null, JSON.stringify(reel.themes));
+  const markW = (body) => fetch(`${BASE}/api/social/reel`, { method: 'POST', headers: { ...CRON, 'content-type': 'application/json' }, body: JSON.stringify({ from: reel.from, ...body }) });
+  rr = await markW({ platform: 'yt', id: 'abcDEF12345', url: 'https://www.youtube.com/shorts/abcDEF12345' }); check('heti YouTube jelzés linkkel: 200', rr.status === 200);
+  rr = await markW({ platform: 'fb', id: '999', url: 'https://evil.example.com/x' }); check('idegen oldalra mutató link: 400', rr.status === 400);
+  rr = await markW({ platform: 'ig', id: '17900', url: 'https://www.instagram.com/reel/AbC/' }); check('Instagram jelzés linkkel: 200', rr.status === 200);
+  j = await vids();
+  check('Videók admin: a heti videó linkjei (YouTube, Instagram)', j.week.status.yt.url === 'https://www.youtube.com/shorts/abcDEF12345' && j.week.status.ig.url === 'https://www.instagram.com/reel/AbC/' && !j.week.status.fb.id);
+  await redis.del(`social:reelyt:${reel.from}`, `social:reelig:${reel.from}`);
+
+  // a zene forrásmegjelölése: a jelzésben tárolva, a TikTok-szövegbe az admin felület teszi
+  rr = await markW({ platform: 'tt', id: 'v_inbox~9', music: 'Chillpeach - In Dreamland : https://youtu.be/DSWYAclv2I8' }); check('TikTok jelzés a zene forrásmegjelölésével: 200', rr.status === 200);
+  rr = await markW({ platform: 'fb', id: '9', music: 'x\u0000y' }); check('vezérlőkaraktert tartalmazó zene-szöveg: 400', rr.status === 400);
+  j = await vids();
+  check('Videók admin: a TikTok-szöveg végén a zene kötelező forrásmegjelölése', j.week.music === 'Chillpeach - In Dreamland : https://youtu.be/DSWYAclv2I8' && j.week.caption.endsWith('🎵 Chillpeach - In Dreamland : https://youtu.be/DSWYAclv2I8') && !('tutorial' in j));
+  await redis.del(`social:reeltt:${reel.from}`);
+  rr = await fetch(`${BASE}/api/social/tutorial`, { headers: CRON }); check('a tutorial-végpont megszűnt (a tutorialok kézzel mennek ki)', rr.status === 404);
+
+  rr = await post('/api/admin/videos', { action: 'disconnect', platform: 'yt' }, adm); j = (await rr.json()).youtube;
+  check('YouTube leválasztás: a token törölve és visszavonva', rr.status === 200 && !j.connected && !(await redis.get('youtube:auth')) && ytLog.some((l) => l.path === '/revoke'));
+  rr = await ytok(); check('leválasztás után a feltöltő nem kap YouTube-tokent: 409', rr.status === 409);
+  ytSrv.close();
 }
 
 console.log(`\nÖsszesen: ${pass} sikeres, ${fail} hibás`);

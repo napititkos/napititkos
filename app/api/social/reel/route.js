@@ -8,7 +8,7 @@ import { markReelPosted, reelData } from '../../../../lib/reel';
 // A heti összesítő videó (Reels) adatai a GitHub Actions renderelőjének (scripts/reel/post.mjs).
 // Csak a CRON_SECRET-tel ("Authorization: Bearer ...") érhető el, mert a megfejtéseket is tartalmazza.
 // GET ?from=YYYY-MM-DD (hétfő, opcionális; alapból az előző teljes hét) &dry=1 (a témát nem osztja ki)
-// POST { from, platform: 'fb' | 'ig', id } – a kiment poszt azonosítójának rögzítése.
+// POST { from, platform: 'fb' | 'ig', id } - a kiment poszt azonosítójának rögzítése.
 const noStore = { 'Cache-Control': 'no-store' };
 
 export async function GET(req) {
@@ -24,6 +24,6 @@ export async function POST(req) {
   if (!process.env.CRON_SECRET) return Response.json({ error: 'not-configured' }, { status: 503 });
   if (!cronAuthorized(req)) return Response.json({ error: 'unauthorized' }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  const ok = await markReelPosted({ from: body?.from, platform: body?.platform, id: body?.id });
+  const ok = await markReelPosted({ from: body?.from, platform: body?.platform, id: body?.id, url: body?.url ?? undefined, music: body?.music ?? undefined });
   return Response.json({ ok }, { status: ok ? 200 : 400, headers: noStore });
 }

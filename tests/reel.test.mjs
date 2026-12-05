@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -52,10 +53,10 @@ test('heti videó: a hét napjai sorban, napi utolsó bejegyzés, élő javítá
 
 test('heti videó: feliratok a dátumtartománnyal, megfejtés és em-dash nélkül', () => {
   const c = reelCaptions({ from: '2026-11-30', to: '2026-12-06', siteUrl: 'https://www.napititkos.hu' });
-  assert.ok(c.fb.includes('2026.11.30.–2026.12.06.'));
+  assert.ok(c.fb.includes('2026.11.30.-2026.12.06.'));
   assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/titkosiras'));
   assert.ok(/profilban/.test(c.ig) && !c.ig.includes('https://'));
-  for (const s of Object.values(c)) assert.ok(!s.includes('—'));
+  for (const s of Object.values(c)) assert.ok(!s.includes('\u2014') && !s.includes('\u2013'));
 });
 
 // Hamis Graph szerver a feltöltésekhez.
@@ -137,6 +138,7 @@ test('heti videó zene: alapból a saját zene, kezdőpont mp-ben vagy pp:mm-ben
   assert.throws(() => musicSettings({ REEL_MUSIC_START: 'fél perc' }));
   assert.throws(() => musicSettings({ REEL_MUSIC: '/nincs/ilyen.mp3' }));
   assert.equal(musicSettings({ REEL_MUSIC: 'none' }).file, null);
+  assert.equal(musicSettings({ REEL_MUSIC_START: 'auto' }).start, 'auto');
   const a = audioArgs({ file: 'x.mp3', start: 33, fade: 3 }, 74);
   assert.deepEqual(a.input, ['-ss', '33', '-i', 'x.mp3']);
   assert.ok(a.filter[1].includes('atrim=0:74.00') && a.filter[1].includes('afade=t=out:st=71.00:d=3'));
@@ -189,4 +191,197 @@ test('TikTok: piszkozat-feltöltés (init, PUT Content-Range fejléccel, állapo
     srv.close();
     fs.rmSync(file, { force: true });
   }
+});
+
+test('tutorial: 8 epizód, a posztszövegekben a cím www nélkül, YouTube-cím legfeljebb 100 karakter', async () => {
+  const { TUTORIAL_EPISODES, tutorialCaptions } = await import('../lib/tutorialReel.js');
+  assert.equal(TUTORIAL_EPISODES.length, 8);
+  const c = tutorialCaptions(TUTORIAL_EPISODES[5], 'https://www.napititkos.hu');
+  assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/sudoku'));
+  assert.ok(c.ig.includes(' napititkos.hu oldalon') && !c.ig.includes('www.'));
+  assert.ok(c.ytDescription.startsWith('Kisokos: Sudoku - Így fejtsd meg! Próbáld ki'));
+  // csak egyszer szerepel az „Így fejtsd meg!”, és nincs „Így működik” / „Így játssz”
+  for (const ep of TUTORIAL_EPISODES) {
+    for (const s of Object.values(tutorialCaptions(ep, 'https://www.napititkos.hu'))) {
+      assert.ok(!/Így működik|Így játssz/.test(s), s);
+      assert.ok((s.match(/Így fejtsd meg!/g) || []).length <= 1, s);
+    }
+  }
+  assert.ok(c.ytTitle.length <= 100 && c.ytTitle.includes('#Shorts'));
+  for (const s of Object.values(c)) assert.ok(!s.includes('\u2013') && !s.includes('\u2014'));
+});
+
+test('tutorial: mind a 8 epizód forgatókönyve teljes (szövegek, tábla, megoldás)', async () => {
+  const { tutorialEpisodeData } = await import('../scripts/reel/tutorialData.mjs');
+  const kinds = [];
+  for (let i = 0; i < 8; i++) {
+    const d = tutorialEpisodeData(i);
+    kinds.push(d.kind);
+    assert.ok(d.beats.length >= 4, d.episode.id);
+    if (d.episode.id === 'kezdetek') {
+      // előbb a rejtvény három része, utána a rejtvény és a zárójeles szám
+      assert.deepEqual(d.beats.slice(0, 4).map((b) => b.comp), [0, 1, 2, 3]);
+      assert.ok(d.beats[5].enumFocus && d.beats[5].task === 0);
+    }
+    for (const b of d.beats) assert.ok(b.text.length > 10 && b.text.length < 200 && !/[–—]/.test(b.text), `${d.episode.id}: ${b.text}`);
+    if (d.kind === 'titkos') {
+      // minden feladatnak van definíciója és megoldás-lépése; a Kisokos összes példája benne van
+      d.tasks.forEach((t, k) => {
+        assert.ok(t.tokens.some((x) => x.m?.includes('definicio')), `${d.episode.id} ${k}`);
+        assert.ok(d.beats.some((b) => b.task === k && b.answer), `${d.episode.id} ${k}: nincs megoldás`);
+      });
+      const n = { kezdetek: 1, szojatek: 2, betujatek: 2, joker: 3 }[d.episode.id];
+      assert.equal(d.tasks.length, n, d.episode.id);
+    }
+    if (d.kind === 'szo') for (const b of d.beats.filter((x) => x.path)) assert.equal(b.path.length, Array.from(b.word).length);
+    if (d.kind === 'sudoku') {
+      const b = d.beats[1];
+      assert.ok(!d.givens[b.cell] && b.digit >= 1 && b.digit <= 6);
+      const c = d.beats[3];
+      assert.equal(d.givens[c.clashWith] || (c.clashWith === b.cell ? b.digit : 0), c.clashDigit);
+    }
+  }
+  assert.deepEqual(kinds, ['titkos', 'szo', 'titkos', 'szolanc', 'titkos', 'sudoku', 'titkos', 'mini']);
+  assert.equal(tutorialEpisodeData(8).episode.id, 'kezdetek');
+});
+
+test('YouTube: folytatható feltöltés (metaadat, majd a videó a kapott címre), a token csak Google-címre', async () => {
+  const { youtubeClient } = await import('../scripts/reel/youtube.mjs');
+  const log = [];
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (d) => chunks.push(d));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      log.push({ method: req.method, path: req.url, headers: req.headers, size: body.length, json: req.method === 'POST' ? JSON.parse(body.toString()) : null });
+      const base = `http://127.0.0.1:${srv.address().port}`;
+      if (req.method === 'POST' && req.url.startsWith('/upload/youtube/v3/videos?uploadType=resumable')) { res.writeHead(200, { location: `${base}/up/sess1` }); return res.end(); }
+      if (req.method === 'PUT' && req.url === '/up/sess1') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ id: 'yt123', status: { privacyStatus: 'private' } })); }
+      res.writeHead(404); res.end('{}');
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const file = path.join(os.tmpdir(), `yt-teszt-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(2500, 3));
+  try {
+    const yt = youtubeClient({ token: 'ya29.x', apiBase: `http://127.0.0.1:${srv.address().port}` });
+    const r = await yt.upload({ file, title: 'Cím #Shorts', description: 'Leírás', tags: ['a'] });
+    assert.deepEqual(r, { id: 'yt123', privacy: 'private', url: 'https://www.youtube.com/shorts/yt123' });
+    const init = log[0];
+    assert.equal(init.headers.authorization, 'Bearer ya29.x');
+    assert.equal(init.headers['x-upload-content-length'], '2500');
+    assert.equal(init.json.snippet.title, 'Cím #Shorts');
+    assert.equal(init.json.status.privacyStatus, 'public');
+    assert.equal(init.json.status.selfDeclaredMadeForKids, false);
+    assert.equal(log[1].size, 2500);
+    assert.ok(yt.uploadAllowed('https://www.googleapis.com/upload/youtube/v3/videos?upload_id=1'));
+    assert.ok(!yt.uploadAllowed('https://evil.example.com/x'));
+    assert.ok(!yt.uploadAllowed('https://googleapis.com.evil.example/x'));
+  } finally {
+    srv.close();
+    fs.rmSync(file, { force: true });
+  }
+});
+
+test('Instagram: a poszt nyilvános linkje (permalink), hiba esetén null', async () => {
+  const calls = [];
+  const fakeFetch = async (url) => {
+    calls.push(url);
+    if (url.includes('/m1?')) return new Response(JSON.stringify({ permalink: 'https://www.instagram.com/reel/abc/' }), { status: 200 });
+    return new Response(JSON.stringify({ error: { message: 'nincs' } }), { status: 400 });
+  };
+  const meta = metaClient({ token: 't', graphBase: 'http://127.0.0.1:1', fetchImpl: fakeFetch });
+  assert.equal(await meta.permalink('m1'), 'https://www.instagram.com/reel/abc/');
+  assert.equal(await meta.permalink('m2'), null);
+  assert.ok(calls[0].includes('fields=permalink'));
+});
+
+test('zene: a lista érvényes (cím, credit, a szerző letöltési linkje), a sorsolás hetente determinisztikus', async () => {
+  const { loadTracks, pickTrack } = await import('../scripts/reel/music.mjs');
+  // kulcs nélkül csak a letölthetők, kulccsal a repóban titkosítva tároltak is
+  const open = loadTracks();
+  assert.ok(open.length >= 1 && open.every((t) => /^https:\/\/drive\.google\.com\//.test(t.download)));
+  const tracks = loadTracks(undefined, { key: Buffer.alloc(32) });
+  assert.ok(tracks.length >= 5);
+  for (const t of tracks) {
+    assert.match(t.credit, /^Chillpeach - .+ : https:\/\/youtu\.be\/[\w-]+$/);
+    assert.ok(t.download || fs.existsSync(t.file), t.title);
+    if (t.file) assert.equal(fs.readFileSync(t.file).subarray(0, 4).toString(), 'NTZ1', `${t.title}: nincs titkosítva`);
+  }
+  const list = [{ title: 'A' }, { title: 'B' }, { title: 'C' }];
+  assert.equal(pickTrack(list, '2026-11-30'), pickTrack(list, '2026-11-30'));
+  const seen = new Set(['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07'].map((d) => pickTrack(list, d).title));
+  assert.ok(seen.size >= 2);
+  assert.equal(pickTrack([], 'x'), null);
+});
+
+test('zene: letöltés csak a szerző Drive-linkjéről; a Drive megerősítő oldalát követi; a fájl nem kerül a repóba', async () => {
+  const { downloadTrack } = await import('../scripts/reel/music.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zene-'));
+  await assert.rejects(downloadTrack({ title: 'x', download: 'https://evil.example.com/a.mp3' }, dir), /Nem engedélyezett/);
+  const calls = [];
+  const audio = Buffer.alloc(20000, 9);
+  const fakeFetch = async (url) => {
+    calls.push(url);
+    if (url.includes('confirm=')) return new Response(audio, { status: 200, headers: { 'content-type': 'audio/mpeg' } });
+    return new Response('<html><form action="https://drive.usercontent.google.com/download" method="get"><input type="hidden" name="id" value="ABC"><input type="hidden" name="confirm" value="t"></form></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+  };
+  const f = await downloadTrack({ title: 'In Dreamland', download: 'https://drive.google.com/uc?export=download&id=ABC' }, dir, { fetchImpl: fakeFetch });
+  assert.equal(fs.statSync(f).size, 20000);
+  assert.ok(calls[1].startsWith('https://drive.usercontent.google.com/download?') && calls[1].includes('confirm=t'));
+  assert.ok(!fs.readdirSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'scripts', 'reel')).some((n) => /\.(mp3|wav|audio)$/.test(n)), 'zenefájl nincs a repóban');
+});
+
+test('ütemkövetés: szabályos ütemes jelből a tempó és az első ütem helye', async () => {
+  const { beatsFromPcm } = await import('../scripts/reel/music.mjs');
+  const rate = 11025;
+  const bpm = 84;
+  const off = 0.41;
+  const x = new Float32Array(rate * 40);
+  for (let k = 0; off + (k * 60) / bpm < 40; k++) {
+    const i0 = Math.round((off + (k * 60) / bpm) * rate);
+    for (let j = 0; j < 900 && i0 + j < x.length; j++) x[i0 + j] += Math.sin((2 * Math.PI * 60 * j) / rate) * Math.exp(-j / 250) * (k % 2 ? 0.6 : 1);
+  }
+  const r = beatsFromPcm(x, rate);
+  assert.ok(Math.abs(r.bpm - bpm) < 0.6, String(r.bpm));
+  const err = Math.abs(((r.offset - off + r.period / 2) % r.period) - r.period / 2);
+  assert.ok(err < 0.04, `fáziseltérés: ${err}`);
+});
+
+test('zene: a kezdőpont ott van, ahol a basszus belép', async () => {
+  const { bassStartFromPcm } = await import('../scripts/reel/music.mjs');
+  const rate = 11025;
+  const len = 60 * rate;
+  const x = new Float32Array(len);
+  // végig halk magas hang (hi-hat/pad), 20 mp-től erős 55 Hz-es basszus
+  for (let i = 0; i < len; i++) {
+    const t = i / rate;
+    x[i] = 0.05 * Math.sin(2 * Math.PI * 2000 * t) + (t >= 20 ? 0.4 * Math.sin(2 * Math.PI * 55 * t) : 0);
+  }
+  const s = bassStartFromPcm(x, rate);
+  assert.ok(s >= 19.75 && s <= 20.25, `basszus belépése: ${s}`);
+  // ha az elejétől szól, 0
+  const y = new Float32Array(len);
+  for (let i = 0; i < len; i++) y[i] = 0.4 * Math.sin((2 * Math.PI * 55 * i) / rate);
+  assert.equal(bassStartFromPcm(y, rate), 0);
+});
+
+test('zene: a repóbeli számok titkosítva vannak, a kulccsal visszafejthetők, rossz kulccsal nem', async () => {
+  const { encryptTrack, decryptTrack, obtainTrack, trackKey } = await import('../scripts/reel/music.mjs');
+  const key = crypto.randomBytes(32);
+  const audio = crypto.randomBytes(50000);
+  const enc = encryptTrack(audio, key);
+  assert.ok(!enc.includes(audio.subarray(0, 64)));
+  assert.ok(decryptTrack(enc, key).equals(audio));
+  assert.throws(() => decryptTrack(enc, crypto.randomBytes(32)));
+  assert.throws(() => decryptTrack(audio, key), /Nem titkosított/);
+  assert.equal(trackKey({}), null);
+  assert.equal(trackKey({ REEL_ZENE_KULCS: ` ${key.toString('base64')}\n` }).length, 32);
+  assert.throws(() => trackKey({ REEL_ZENE_KULCS: 'rovid' }), /32 bájtos/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zene-'));
+  const src = path.join(dir, 'a.enc');
+  fs.writeFileSync(src, enc);
+  const out = await obtainTrack({ title: 'Próba szám', file: src }, path.join(dir, 'ki'), { key });
+  assert.ok(fs.readFileSync(out).equals(audio));
+  await assert.rejects(obtainTrack({ title: 'x', file: src }, dir, {}), /nincs kulcs/);
 });

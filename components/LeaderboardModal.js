@@ -169,7 +169,7 @@ export default function LeaderboardModal() {
       title={
         <>
           <Icon src="/icons/Ranglista.png" size={24} /> {tab === 'mini' ? 'Heti ranglista' : 'Mai ranglista'}
-          {/* Dobogós helyezésnél – a listával együtt jelenik meg és tűnik el. */}
+          {/* Dobogós helyezésnél - a listával együtt jelenik meg és tűnik el. */}
           {podium && <span className="lb-praise"> - szép munka!</span>}
         </>
       }

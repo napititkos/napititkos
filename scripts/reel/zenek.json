@@ -1,0 +1,15 @@
+{
+  "_megjegyzes": "Lofi háttérzenék a heti videóhoz (Chillpeach, 'no copyright music'). Feltétel: csak háttérzeneként, YouTube-on, Instagramon, Facebookon, TikTokon, forrásmegjelöléssel (credit) - ezt a posztszövegekbe a gép teszi be. A szám önállóan nem tehető közzé, ezért a repóban csak titkosítva van (file: zenek/*.enc, kulcs: REEL_ZENE_KULCS GitHub-titok; új szám: scripts/reel/zene-titkositas.mjs). Ha a szerző ad letöltési linket, a download mező is megadható (Google Drive esetén a /uc?export=download&id=... alak).",
+  "tracks": [
+    {
+      "title": "In Dreamland",
+      "credit": "Chillpeach - In Dreamland : https://youtu.be/DSWYAclv2I8",
+      "file": "zenek/in-dreamland.enc",
+      "download": "https://drive.google.com/uc?export=download&id=1v-s5vpBpuFpfUM12-zZnhMmrfdn4TQ98"
+    },
+    { "title": "Dreamy Mode", "credit": "Chillpeach - Dreamy Mode : https://youtu.be/hCtwi8XkB4o", "file": "zenek/dreamy-mode.enc" },
+    { "title": "Taiyaki", "credit": "Chillpeach - Taiyaki : https://youtu.be/zde7oFYW4Zg", "file": "zenek/taiyaki.enc" },
+    { "title": "Loading", "credit": "Chillpeach - Loading : https://youtu.be/1t1Rp9Nx--M", "file": "zenek/loading.enc" },
+    { "title": "Gameplay", "credit": "Chillpeach - Gameplay : https://youtu.be/w4oLP7fa9Vk", "file": "zenek/gameplay.enc" }
+  ]
+}

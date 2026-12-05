@@ -101,7 +101,7 @@ test('szókereső + szólánc poszt szövege: játékleírás nélkül, a két l
   const { comboCaptions } = await import('../lib/social.js').catch(() => ({}));
   if (!comboCaptions) return; // a modul Redis-kapcsolatot igényel; az e2e teszt ellenőrzi
   const c = comboCaptions({ date: '2026-11-24', start: 'mely', end: 'nagy', siteUrl: 'https://napititkos.hu' });
-  assert.ok(/^Mai szókereső és szólánc – /.test(c.fb) && !/találd meg|lépésenként/.test(c.fb) && Array.isArray(c.fbComment) && c.fbComment.length === 2 && /\/szokereso$/.test(c.fbComment[0]) && /\/szolanc$/.test(c.fbComment[1]));
+  assert.ok(/^Mai szókereső és szólánc - /.test(c.fb) && !/találd meg|lépésenként/.test(c.fb) && Array.isArray(c.fbComment) && c.fbComment.length === 2 && /\/szokereso$/.test(c.fbComment[0]) && /\/szolanc$/.test(c.fbComment[1]));
 });
 
 test('karácsonyi időszak: december 1–25. (a képeken)', async () => {

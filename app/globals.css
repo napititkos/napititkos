@@ -365,7 +365,10 @@ footer.page-footer{ text-align:center; color: var(--ink-soft); font-size: 12.5px
   margin-top: auto;
 }
 .site-footer-links{ display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; row-gap: 2px; margin-bottom: 6px; }
-.site-footer-social{ display: inline-flex; gap: 8px; }
+.site-footer-icons{ display: flex; justify-content: center; gap: 18px; margin: 2px 0 10px; }
+.site-footer-icons a{ display: inline-flex; padding: 4px; color: var(--ink-soft); border-radius: 8px; }
+@media (hover: hover){ .site-footer-icons a:hover{ color: var(--accent-text); } }
+.site-footer-icons a:focus-visible{ outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .site-footer-links a{ color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid transparent; }
 .site-footer-links a:hover{ border-color: var(--ink-soft); }
 .site-footer .dot{ opacity: 0.5; }

@@ -12,7 +12,7 @@ export async function GET(req) {
   const url = new URL(req.url);
   const format = url.searchParams.get('f') === 'ig' ? 'ig' : 'fb';
   const theme = url.searchParams.get('t') === 'light' ? 'light' : 'dark';
-  // December 1–25.: karácsonyi kép (a hét hétfője szerint; ?x=1 / ?x=0 kipróbáláshoz).
+  // December 1-25.: karácsonyi kép (a hét hétfője szerint; ?x=1 / ?x=0 kipróbáláshoz).
   const wk = url.searchParams.get('w') || '';
   const png = Buffer.from(await renderMiniCard({ format, theme, xmas: xmasFor(req.url, /^\d{4}-\d{2}-\d{2}$/.test(wk) ? wk : undefined) }).arrayBuffer());
   const body = format === 'ig' ? await sharp(png).jpeg({ quality: 90, mozjpeg: true }).toBuffer() : png;

@@ -18,6 +18,8 @@ import { SZO_BONUS, SZO_PROFANE, SZO_REQUIRED } from '../../../../lib/szoData';
 // keresés találatai állapottal (kötelező / bónusz / hozzáadott / tiltott / trágár).
 // POST { action: 'add' | 'ban' | 'unban', word }: hozzáadás a kötelezőkhöz, tiltás (átkerül a
 // tiltott listába), tiltás feloldása. A változások a következő generált napoktól érvényesek.
+// POST { action: 'regenerate', date }: egy következő nap új rácsa; { action: 'banDaily', date }: a nap
+// 9 betűs szavának tiltása és új rács egyben.
 const REQ = new Set(SZO_REQUIRED);
 const BON = new Set(SZO_BONUS);
 const PROF = new Set(SZO_PROFANE);
@@ -104,6 +106,20 @@ export async function POST(req) {
     if (!p) return Response.json({ error: 'busy', message: 'Most nem sikerült új rácsot generálni, próbáld újra.' }, { status: 503 });
     return Response.json({ ok: true, date: d, word: p.word });
   }
+  // Egy következő nap 9 betűs napi szavának tiltása: a szó a tiltottak közé kerül (a többi napból is
+  // kikerül), és a nap új rácsot kap egy új napi szóval („Új kérése”). A mai nap szava nem tiltható
+  // így, mert a mai rácsot már játsszák.
+  if (body.action === 'banDaily') {
+    const d = String(body.date || '');
+    if (!isValidDateStr(d) || d <= todayStr() || d > addDays(todayStr(), 7)) return Response.json({ error: 'invalid-date', message: 'Csak a következő 7 nap napi szava tiltható.' }, { status: 400 });
+    const p = await kv.get(szoPuzzleKey(d));
+    if (!p?.word) return Response.json({ error: 'not-found', message: 'Ennek a napnak még nincs rácsa.' }, { status: 404 });
+    const banned = await banWord(p.word);
+    if (!banned) return Response.json({ error: 'busy' }, { status: 503 });
+    const np = await regenerateSzo(d);
+    if (!np) return Response.json({ error: 'busy', message: `A(z) „${p.word.toUpperCase()}” tiltva, de most nem sikerült új rácsot generálni: kérj újat.` }, { status: 503 });
+    return Response.json({ ok: true, date: d, banned: p.word, word: np.word });
+  }
   if (body.action === 'dismissReport') {
     await kv.withLock('szo-reports', async () => {
       const list = (await kv.get('szo:reports')) || [];
@@ -114,33 +130,40 @@ export async function POST(req) {
   }
   const word = normSzo(body.word);
   if (!word) return Response.json({ error: 'invalid-word', message: 'A szó 3-9 betűs lehet, csak magyar betűkkel.' }, { status: 400 });
-  const res = await kv.withLock('szo-lists', async () => {
-    const l = await szoLists();
-    let added = l.added.filter((w) => w !== word);
-    let banned = l.banned.filter((w) => w !== word);
-    if (body.action === 'add') added = [...added, word];
-    else if (body.action === 'ban') banned = [...banned, word];
-    else if (body.action !== 'unban') return 'unknown';
-    await kv.set(SZO_KEYS.added, added);
-    await kv.set(SZO_KEYS.banned, banned);
-    // A tiltott szó a mai és a következő 7 nap már legenerált rácsából is azonnal kikerül
-    // (a kötelezők és a bónuszok közül is).
-    if (body.action === 'ban') {
-      for (let i = 0; i <= 7; i++) {
-        const key = szoPuzzleKey(addDays(todayStr(), i));
-        const p = await kv.get(key);
-        if (!p || !(p.required.includes(word) || p.bonus.includes(word)) || p.word === word) continue;
-        const paths = { ...p.paths };
-        delete paths[word];
-        await kv.set(key, { ...p, required: p.required.filter((w) => w !== word), bonus: p.bonus.filter((w) => w !== word), paths });
-        // A mai (és az esetleg már játszott) nap ranglistája és eredményei újraszámolódnak: a kitiltott
-        // szó pontja levonódik azoknál, akik megtalálták.
-        if (i === 0) await szoRecount(p.date || addDays(todayStr(), 0));
-      }
-    }
-    return 'ok';
-  });
+  const res = await kv.withLock('szo-lists', () => updateLists(body.action, word));
   if (!res) return Response.json({ error: 'busy' }, { status: 503 });
   if (res.value === 'unknown') return Response.json({ error: 'unknown-action' }, { status: 400 });
   return Response.json({ ok: true, word });
+}
+
+// Hozzáadás / tiltás / feloldás a szólistákban. Tiltáskor a szó a mai és a következő 7 nap már
+// legenerált rácsából is azonnal kikerül (a kötelezők és a bónuszok közül is).
+async function updateLists(action, word) {
+  const l = await szoLists();
+  let added = l.added.filter((w) => w !== word);
+  let banned = l.banned.filter((w) => w !== word);
+  if (action === 'add') added = [...added, word];
+  else if (action === 'ban') banned = [...banned, word];
+  else if (action !== 'unban') return 'unknown';
+  await kv.set(SZO_KEYS.added, added);
+  await kv.set(SZO_KEYS.banned, banned);
+  if (action === 'ban') {
+    for (let i = 0; i <= 7; i++) {
+      const key = szoPuzzleKey(addDays(todayStr(), i));
+      const p = await kv.get(key);
+      if (!p || !(p.required.includes(word) || p.bonus.includes(word)) || p.word === word) continue;
+      const paths = { ...p.paths };
+      delete paths[word];
+      await kv.set(key, { ...p, required: p.required.filter((w) => w !== word), bonus: p.bonus.filter((w) => w !== word), paths });
+      // A mai (és az esetleg már játszott) nap ranglistája és eredményei újraszámolódnak: a kitiltott
+      // szó pontja levonódik azoknál, akik megtalálták.
+      if (i === 0) await szoRecount(p.date || addDays(todayStr(), 0));
+    }
+  }
+  return 'ok';
+}
+
+async function banWord(word) {
+  const res = await kv.withLock('szo-lists', () => updateLists('ban', word));
+  return res && res.value === 'ok';
 }

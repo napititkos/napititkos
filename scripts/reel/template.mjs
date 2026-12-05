@@ -9,7 +9,7 @@ export const W = 1080;
 export const H = 1920;
 export const FPS = 30;
 
-// A honlap színei (lib/socialCard.js és app/globals.css), karácsonykor (dec 1–25.) pirosas-zöldes.
+// A honlap színei (lib/socialCard.js és app/globals.css), karácsonykor (dec 1-25.) pirosas-zöldes.
 export const PALETTES = {
   light: { paper: '#F0F0FC', card: '#FFFFFF', line: '#DCD3E8', tile: '#C9BDD9', ink: '#1F1A2B', soft: '#5A5270', accent: '#8A3D74', iras: '#A98CBA', dot: '#DCD3E8' },
   dark: { paper: '#16121E', card: '#231D2F', line: '#3A3148', tile: '#4A3F5C', ink: '#F0F0FC', soft: '#BDB4CF', accent: '#D9BCD3', iras: '#A98CBA', dot: '#2A2336' },
@@ -28,10 +28,10 @@ export const ORDER = ['fodder', 'indikator', 'definicio'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function buildHtml({ data, theme, xmas, fonts, logo }) {
+export function buildHtml({ data, theme, xmas, fonts, logo, grid = null }) {
   const C = (xmas ? PALETTES_XMAS : PALETTES)[theme] || PALETTES.dark;
   const hl = HL[theme] || HL.dark;
-  const payload = JSON.stringify({ data, theme, xmas, C, hl, LABELS, ORDER }).replace(/</g, '\\u003c');
+  const payload = JSON.stringify({ data, theme, xmas, C, hl, LABELS, ORDER, grid }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="hu"><head><meta charset="utf-8">
 <style>
@@ -84,6 +84,8 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .clue .en { color: ${C.soft}; white-space: nowrap; background-color: ${C.card}; }
 .labels { position: relative; z-index: 1; display: flex; justify-content: space-around; margin-top: 150px; }
 .chip { font-family: 'Fredoka'; font-weight: 700; font-size: 42px; padding: 12px 30px; border-radius: 999px; border: 4px solid; opacity: 0; }
+.ghost { opacity: 0; }
+
 .sol { position: relative; z-index: 1; margin-top: 50px; padding-top: 40px; border-top: 3px dashed ${C.line}; display: flex; flex-direction: column; align-items: center; }
 .sol .lbl { font-family: 'Fredoka'; font-weight: 700; font-size: 46px; color: ${C.accent}; letter-spacing: 3px; margin-bottom: 26px; }
 .rows { display: flex; flex-direction: column; align-items: center; }
@@ -112,8 +114,27 @@ ${RUNTIME}
 // A böngészőben futó rész (felépítés, mérés, idővonal, seek).
 const RUNTIME = String.raw`
 const { data, C, hl, LABELS, ORDER, xmas } = P;
+// Ütemrács (ha a zene tempója ismert): { period: egy ütem mp-ben, offset: az első ütem helye }.
+// q(d): a legnagyobb rácsérték, ami nem hosszabb d-nél (egész ütemek; ütemnél rövidebbnél fél,
+// negyed... ütem), így az animáció ütemre megy, és sosem lassabb a rács nélkülinél.
+const G = P.grid;
+const q = (d) => { if (!G) return d; const p = G.period; if (d >= p) return Math.floor(d / p + 1e-6) * p; let s = p; while (s > d + 1e-9) s /= 2; return s; };
 const stage = document.getElementById('stage');
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+// Gépelés-animáció: a szöveg betűnként jelenik meg. A még nem gépelt rész láthatatlanul a helyén
+// van, ugyanabban a szövegfolyamban (nincs közöttük elválasztó elem), így a sortörés már az első
+// betűnél a végleges helyén van, és a sor végi szó nem ugrik át a következő sorba.
+const TYPE_CPS = 60;
+const typeTime = (text, cps = TYPE_CPS) => Array.from(String(text)).length / cps;
+const escT = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function typed(node, text, t0, t, cps = TYPE_CPS) {
+  const ch = Array.from(String(text));
+  const n = Math.max(0, Math.min(ch.length, Math.floor((t - t0) * cps)));
+  if (node.dataset.tk === String(n)) return;
+  node.dataset.tk = String(n);
+  node.innerHTML = escT(ch.slice(0, n).join('')) + (n < ch.length ? '<span class="ghost">' + escT(ch.slice(n).join('')) + '</span>' : '');
+}
 const escH = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const prog = (t, a, d) => clamp((t - a) / d);
@@ -150,7 +171,10 @@ const N = data.puzzles.length;
   const sp = el('div', 'spoiler', '<div class="tag fredoka">SPOILER!</div><p>Ha te magad fejtenéd meg, állítsd meg a videót, vagy látogass el a <b>napititkos.hu</b> oldalra!</p>');
   s.appendChild(sp);
   stage.appendChild(s);
-  scenes.push({ kind: 'intro', node: s, dur: 6.5, parts: { site, lw, h1, range, sp } });
+  // A spoiler-figyelmeztetés 1,9 mp-nél jelenik meg (a cím és a dátum előtte): utána átlagos olvasási sebességgel
+  // (kb. 14 karakter/mp + 1 mp) elolvasható maradjon.
+  const introRead = 1.9 + 1 + sp.textContent.length / 14;
+  scenes.push({ kind: 'intro', node: s, dur: Math.max(6.5, introRead + 0.55), minAdv: introRead, parts: { site, lw, h1, range, sp } });
 }
 
 // Rejtvények
@@ -240,13 +264,14 @@ data.puzzles.forEach((pz, idx) => {
   }
 
   // idővonal (a jeleneten belül, másodpercben)
-  const tHl0 = 1.8, step = 1.6;
-  const tAns = tHl0 + types.length * step + (types.length ? 0.2 : 0.6);
-  const tLetters = tAns + 0.45;
-  const per = Math.min(0.07, 1.4 / Math.max(1, letters.length));
-  const tDone = tLetters + letters.length * per + 0.5;
-  const hold = 2.2;
-  scenes.push({ kind: 'puzzle', node: s, dur: tDone + hold, parts: { head, card, clue, toks, types, chips, svg, lbl, letters, url }, tl: { tHl0, step, tAns, tLetters, per }, fontFit: true });
+  const tHl0 = q(1.8), step = q(1.6);
+  const tAns = tHl0 + types.length * step + q(types.length ? 0.2 : 0.6);
+  const tLetters = tAns + q(0.45);
+  const per = q(Math.min(0.07, 1.4 / Math.max(1, letters.length)));
+  const tDone = tLetters + letters.length * per + q(0.5);
+  // a meghatározás és a megoldás elolvasható legyen (kb. 14 karakter/mp + 1 mp)
+  const hold = Math.max(2.2, 1 + ((pz.tokens || []).map((x) => x.t).join('').length + (pz.answer || '').length) / 14 - tDone);
+  scenes.push({ kind: 'puzzle', node: s, dur: tDone + hold, content: tDone, parts: { head, card, clue, toks, types, chips, svg, lbl, letters, url }, tl: { tHl0, step, tAns, tLetters, per }, fontFit: true });
 });
 
 // Zárókép
@@ -322,9 +347,24 @@ function measure(sc) {
 
 // ---------------------------------------------------------------- idővonal
 let T = 0;
-const OVER = 0.55; // átúszás két jelenet között
-scenes.forEach((sc, i) => { sc.start = T; T += sc.dur - (i < scenes.length - 1 ? OVER : 0); });
+const OVER = q(0.8); // átúszás két jelenet között
+// A jelenetek kezdete: rács nélkül a jelenet hossza mínusz az átúszás; ütemráccsal minden jelenet
+// ütemre kezdődik (az első rejtvény az első ütemek egyikén), és egyik sem tart tovább, mint rács nélkül.
+scenes.forEach((sc, i) => {
+  sc.start = T;
+  if (i === scenes.length - 1) { sc.dur = q(sc.dur); T += sc.dur; return; }
+  let adv = sc.dur - OVER;
+  if (G) {
+    const p = G.period;
+    if (sc.kind === 'intro') { const k = Math.ceil((Math.max(adv - p, sc.minAdv || 0) - G.offset) / p - 1e-6); adv = Math.max(0, k) * p + G.offset; if (adv < p) adv += p; }
+    else adv = Math.max(Math.ceil((sc.content || 0) / p - 1e-6) * p, Math.floor(adv / p + 1e-6) * p);
+  }
+  sc.dur = adv + OVER;
+  T += adv;
+});
 window.DURATION = T;
+// ellenőrzéshez: a jelenetek kezdete és a rejtvények kiemeléseinek időpontjai
+window.TIMELINE = scenes.map((sc) => ({ kind: sc.kind, start: sc.start, ...(sc.tl ? { hl: sc.parts.types.map((_, k) => sc.start + sc.tl.tHl0 + k * sc.tl.step), ans: sc.start + sc.tl.tAns } : {}) }));
 
 // ---------------------------------------------------------------- hópelyhek (karácsonykor)
 const snow = document.getElementById('snow');
@@ -349,8 +389,10 @@ function drawSnow(t) {
 // ---------------------------------------------------------------- seek
 function sceneAlpha(sc, i, t) {
   const lt = t - sc.start;
-  const inP = i === 0 ? 1 : easeInOut(prog(lt, 0, OVER));
-  const outP = i === scenes.length - 1 ? 0 : easeInOut(prog(lt, sc.dur - OVER, OVER));
+  // az előző jelenet az átúszás első felében elhalványul, az új csak a második felében jelenik meg
+  // (nem látszanak egymáson)
+  const inP = i === 0 ? 1 : easeInOut(prog(lt, OVER / 2, OVER / 2));
+  const outP = i === scenes.length - 1 ? 0 : easeInOut(prog(lt, sc.dur - OVER, OVER / 2));
   return { lt, inP, outP };
 }
 function hlStyle(tk, sc, lt) {
@@ -373,16 +415,16 @@ window.seek = function (t) {
     const visible = lt > -0.01 && lt < sc.dur + 0.01;
     sc.node.style.opacity = visible ? String(Math.min(inP, 1 - outP)) : '0';
     if (!visible) return;
-    sc.node.style.transform = 'translateX(' + ((1 - inP) * 160 - outP * 160) + 'px)';
+    sc.node.style.transform = 'scale(' + (0.97 + 0.03 * inP) + ')';
     const P2 = sc.parts;
     if (sc.kind === 'intro') {
-      P2.site.style.opacity = prog(lt, 0.05, 0.4); P2.site.style.transform = 'translateY(' + (1 - easeOut(prog(lt, 0.05, 0.5))) * -40 + 'px)';
-      const a = easeBack(prog(lt, 0.2, 0.7));
-      P2.lw.style.transform = 'scale(' + (0.6 + 0.4 * a) + ')'; P2.lw.style.opacity = prog(lt, 0.2, 0.4);
-      P2.h1.style.opacity = prog(lt, 0.7, 0.5); P2.h1.style.transform = 'translateY(' + (1 - easeOut(prog(lt, 0.7, 0.5))) * 40 + 'px)';
-      P2.range.style.opacity = prog(lt, 1.0, 0.5);
-      const b = easeBack(prog(lt, 1.6, 0.6));
-      P2.sp.style.opacity = prog(lt, 1.6, 0.3); P2.sp.style.transform = 'scale(' + (0.85 + 0.15 * b) + ')';
+      P2.site.style.opacity = prog(lt, q(0.05), 0.4); P2.site.style.transform = 'translateY(' + (1 - easeOut(prog(lt, q(0.05), 0.5))) * -40 + 'px)';
+      const a = easeBack(prog(lt, q(0.2), 0.7));
+      P2.lw.style.transform = 'scale(' + (0.6 + 0.4 * a) + ')'; P2.lw.style.opacity = prog(lt, q(0.2), 0.4);
+      P2.h1.style.opacity = prog(lt, q(0.7), 0.5); P2.h1.style.transform = 'translateY(' + (1 - easeOut(prog(lt, q(0.7), 0.5))) * 40 + 'px)';
+      P2.range.style.opacity = prog(lt, q(1.0), 0.5);
+      const b = easeBack(prog(lt, q(1.6), 0.6));
+      P2.sp.style.opacity = prog(lt, q(1.6), 0.3); P2.sp.style.transform = 'scale(' + (0.85 + 0.15 * b) + ')';
     } else if (sc.kind === 'puzzle') {
       const { tl } = sc;
       for (const tk of P2.toks) hlStyle(tk, sc, lt);
@@ -397,9 +439,11 @@ window.seek = function (t) {
         const cp = prog(lt, t0 + 0.85, 0.35);
         P2.chips[ty].style.opacity = cp;
         P2.chips[ty].style.transform = 'scale(' + (0.6 + 0.4 * easeBack(cp)) + ')';
+        typed(P2.chips[ty], LABELS[ty], t0 + 0.95, lt, 40);
       });
       const lp = easeOut(prog(lt, tl.tAns, 0.45));
       P2.lbl.style.opacity = lp; P2.lbl.style.transform = 'translateY(' + (1 - lp) * -50 + 'px)';
+      typed(P2.lbl, 'MEGOLDÁS', tl.tAns + 0.1, lt, 40);
       P2.letters.forEach((L, k) => {
         const p = prog(lt, tl.tLetters + k * tl.per, 0.5);
         L.span.style.opacity = clamp(p * 3);
@@ -408,11 +452,11 @@ window.seek = function (t) {
         L.tile.style.background = p >= 1 ? C.card : '';
       });
     } else if (sc.kind === 'outro') {
-      const a = easeBack(prog(lt, 0.15, 0.6));
-      P2.q.style.opacity = prog(lt, 0.15, 0.4); P2.q.style.transform = 'scale(' + (0.8 + 0.2 * a) + ')';
-      P2.cells.forEach((c, k) => { const p = prog(lt, 0.7 + k * 0.12, 0.35); c.style.opacity = p; c.style.transform = 'translateY(' + (1 - easeBack(p)) * -60 + 'px)'; });
-      const b = prog(lt, 1.8, 0.5);
-      P2.lw.style.opacity = b; P2.url.style.opacity = prog(lt, 2.1, 0.5);
+      const a = easeBack(prog(lt, q(0.15), 0.6));
+      P2.q.style.opacity = prog(lt, q(0.15), 0.4); P2.q.style.transform = 'scale(' + (0.8 + 0.2 * a) + ')';
+      P2.cells.forEach((c, k) => { const p = prog(lt, q(0.7) + k * q(0.12), 0.35); c.style.opacity = p; c.style.transform = 'translateY(' + (1 - easeBack(p)) * -60 + 'px)'; });
+      const b = prog(lt, q(1.8), 0.5);
+      P2.lw.style.opacity = b; P2.url.style.opacity = prog(lt, q(2.1), 0.5);
     }
   });
 };

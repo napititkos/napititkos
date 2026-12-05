@@ -1,10 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// Admin – Szólánc kézi válogatása. Mindig 10 javaslat látszik a soron következő szabad nap
+// Admin - Szólánc kézi válogatása. Mindig 10 javaslat látszik a soron következő szabad nap
 // nehézségéhez, mindegyiknél az összes legrövidebb úttal. A Beemelés a javaslatot erre a napra
 // teszi; a Beemelt vagy Elvetett javaslat helyére egy új érkezik (a többi marad). Ahol nincs
-// beemelt feladvány, ott a dátumból automatikusan generált érvényes – a válogatás nem kötelező.
+// beemelt feladvány, ott a dátumból automatikusan generált érvényes - a válogatás nem kötelező.
 const WEEKDAY = ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat'];
 const day = (d) => `${d.slice(5).replace('-', '.')}. ${WEEKDAY[new Date(`${d}T12:00:00Z`).getUTCDay()]}`;
 const up = (w) => String(w || '').toUpperCase();
@@ -70,7 +70,7 @@ export default function AdminSzolanc() {
         <p className="mini-muted" style={{ margin: '4px 0 10px', fontSize: 13 }}>
           {state.next ? (
             <>
-              Soron következő szabad nap: <b>{day(state.next)}</b> · nehézség: <b>{state.nextLevel}/5</b>. Ha egy napra nem emelsz be semmit, automatikusan kap egy feladványt – a válogatás csak arra való, hogy kézzel is lehessen dönteni.
+              Soron következő szabad nap: <b>{day(state.next)}</b> · nehézség: <b>{state.nextLevel}/5</b>. Ha egy napra nem emelsz be semmit, automatikusan kap egy feladványt - a válogatás csak arra való, hogy kézzel is lehessen dönteni.
             </>
           ) : (
             'Nincs szabad nap.'

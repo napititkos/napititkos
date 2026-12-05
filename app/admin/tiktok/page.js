@@ -1,5 +1,6 @@
-import AdminApp from '../../../components/AdminApp';
+import { redirect } from 'next/navigation';
 
+// A korábbi TikTok oldal: most a Videók oldalon van (TikTok, YouTube, heti és tutorial videók).
 export default function Page() {
-  return <AdminApp section="tiktok" />;
+  redirect('/admin/videok');
 }

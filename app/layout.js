@@ -35,7 +35,7 @@ export const viewport = {
 
 export const metadata = {
   metadataBase: new URL('https://napititkos.hu'),
-  // Alapértelmezés (ha egy oldalnak nincs saját címe): a webhely egésze, nem a titkosírás – így a
+  // Alapértelmezés (ha egy oldalnak nincs saját címe): a webhely egésze, nem a titkosírás - így a
   // kereső egyetlen oldalt sem mutat „Titkosírás” címmel, ha az nem a titkosírás.
   title: 'Napititkos.hu - Minden nap új rejtvények!',
   description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény',

@@ -10,7 +10,7 @@ import { signOut, useSession } from 'next-auth/react';
 
 // Idő mm:ss formában (a statisztikákhoz).
 function formatTimeMs(ms) {
-  if (ms == null) return '–';
+  if (ms == null) return '-';
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }

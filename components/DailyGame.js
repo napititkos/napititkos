@@ -619,7 +619,8 @@ export default function DailyGame() {
   function shareText() {
     const totalHints = hintsUsed();
     const lines = [
-      `Titkosírás · ${puzzleMeta?.date || ''}`,
+      'Titkosírás',
+      ...(puzzleMeta?.date ? [puzzleMeta.date] : []),
       `"${puzzle.clue}"`,
       ...(puzzle.difficulty >= 1 ? [`Nehézség: ${puzzle.difficulty}/5`] : []),
       correct ? feedbackText(true, totalHints) : feedbackText(false, 0, puzzle.answer),

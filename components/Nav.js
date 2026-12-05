@@ -7,7 +7,7 @@ import Icon from './Icon';
 import Logo from './Logo';
 import { KisokosWordmark, KorabbiWordmark, KozossegiWordmark, MiniWordmark, NapiWordmark, ProfilWordmark, SudokuWordmark, SzolancWordmark, SzoWordmark, TitkosWordmark } from './Wordmark';
 
-const BRAND_LABEL = { titkos: 'Titkosírás', szo: 'Szókereső', mini: 'Heti Mini', napi: 'napititkos.hu – kezdőlap', kisokos: 'Kisokos', korabbi: 'Korábbi rejtvények', profil: 'Profil', kozossegi: 'Közösségi rejtvények', sudoku: 'Sudoku', szolanc: 'Szólánc' };
+const BRAND_LABEL = { titkos: 'Titkosírás', szo: 'Szókereső', mini: 'Heti Mini', napi: 'napititkos.hu - kezdőlap', kisokos: 'Kisokos', korabbi: 'Korábbi rejtvények', profil: 'Profil', kozossegi: 'Közösségi rejtvények', sudoku: 'Sudoku', szolanc: 'Szólánc' };
 
 
 export default function Nav() {

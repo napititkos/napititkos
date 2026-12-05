@@ -65,7 +65,7 @@ function saveDay(date, st) {
   } catch {}
 }
 
-// preview: admin kipróbálás – semmi nem mentődik (se az eszközön, se a szerveren, se a trófeákhoz).
+// preview: admin kipróbálás - semmi nem mentődik (se az eszközön, se a szerveren, se a trófeákhoz).
 // compact: a korábbi szókeresőknél nincs sorszám, dátum és időzítő a rács fölött.
 export default function SzoGame({ data, onComplete, preview = false, showReport = !preview, onPanel, closeKey, onStars, compact = false }) {
   const { date, grid, required, bonus, paths } = data;
@@ -120,7 +120,8 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
     const max = szoPointsTotal(required);
     const at = new Date(completedAt || Date.now()).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Budapest' });
     return [
-      `Napi Szókereső #${dayNo} – ${dayLabel}`,
+      `Napi Szókereső #${dayNo}`,
+      dayLabel,
       `Nehézség: ${dayLevel(date)}/5`,
       done ? `Teljesítve ${at}-kor, ${fmt(elapsed)} alatt` : `Állás ${at}-kor, ${fmt(elapsed)} után`,
       `Pontok: ${pts}/${max} · Szavak: ${foundReq.length}/${total}`,
@@ -556,7 +557,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
   );
 }
 
-// „Problémád van?” – hibajelzés az adminnak (legördülő típus + szöveg).
+// „Problémád van?” - hibajelzés az adminnak (legördülő típus + szöveg).
 // A Szavak ablakban a lábléc „Problémád van?” gombja nyitja (onClose: a Mégse / küldés után).
 function SzoReport({ date, onClose }) {
   const [open, setOpen] = useState(true);

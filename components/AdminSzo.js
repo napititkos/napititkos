@@ -66,6 +66,16 @@ export default function AdminSzo() {
     setMsg(r.ok ? { ok: true, text: `${date}: új rács, a napi szó: ${d.word.toUpperCase()}.` } : { ok: false, text: d.message || 'Nem sikerült.' });
     load();
   }
+  // A napi (9 betűs) szó tiltása egy következő napon: tiltás + új rács egyben.
+  async function banDaily(date, word) {
+    if (!confirm(`Tiltod a(z) „${word.toUpperCase()}” szót? A(z) ${date} napi rács helyett új rácsot kérünk, új napi szóval.`)) return;
+    setRegen(date);
+    const r = await fetch('/api/admin/szo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'banDaily', date }) });
+    const d = await r.json().catch(() => ({}));
+    setRegen(null);
+    setMsg(r.ok ? { ok: true, text: `„${d.banned.toUpperCase()}” tiltva; ${date}: új rács, a napi szó: ${d.word.toUpperCase()}.` } : { ok: false, text: d.message || 'Nem sikerült.' });
+    load();
+  }
   async function dismiss(id) {
     await fetch('/api/admin/szo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'dismissReport', id }) });
     load();
@@ -129,7 +139,7 @@ export default function AdminSzo() {
 
       <div className="card">
         <b>A következő 7 nap</b>
-        <p className="mini-muted" style={{ margin: '4px 0 8px' }}>A tervezett rácsok; a játékosok mindig csak az adott napon kapják meg. A „Szavak” gombbal megnézheted a nap szavait, és a × gombbal bármelyiket tilthatod (a mai és az összes tervezett napból kikerül). Az „Új kérése” lecseréli a nap rácsát egy új napi szóval.</p>
+        <p className="mini-muted" style={{ margin: '4px 0 8px' }}>A tervezett rácsok; a játékosok mindig csak az adott napon kapják meg. A „Szavak” gombbal megnézheted a nap szavait, és a × gombbal bármelyiket tilthatod (a mai és az összes tervezett napból kikerül). A 9 betűs napi szó tiltásakor a nap egyben új rácsot is kap. Az „Új kérése” lecseréli a nap rácsát egy új napi szóval.</p>
         <ul className="admin-szo-upcoming">
           {(data.upcoming || []).map((u) => (
             <li key={u.date}>
@@ -170,8 +180,12 @@ export default function AdminSzo() {
                         {words.map((w) => (
                           <li key={w}>
                             {w.toUpperCase()}
-                            {w !== u.word && (
+                            {w !== u.word ? (
                               <button type="button" className="admin-szo-x" aria-label={`${w.toUpperCase()} tiltása`} title="Tiltás" onClick={() => act('ban', w)}>
+                                ×
+                              </button>
+                            ) : (
+                              <button type="button" className="admin-szo-x" aria-label={`${w.toUpperCase()} tiltása és új rács kérése`} title="Tiltás és új rács kérése" disabled={regen === u.date} onClick={() => banDaily(u.date, w)}>
                                 ×
                               </button>
                             )}

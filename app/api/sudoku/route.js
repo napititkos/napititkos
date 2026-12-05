@@ -8,8 +8,8 @@ import { actorFor } from '../../../lib/reactions';
 import { SUDOKU_FIRST, publicSudoku, sudokuForDate, sudokuNumber, sudokuResKey, sudokuSize } from '../../../lib/sudoku';
 
 // A napi (vagy ?date=-tel egy korábbi) sudoku, a saját korábbi idővel. Jövőbeli napot nem ad ki,
-// és korábbi 6x6-os napot nem generál utólag. ?size=9: a nap 9x9-es sudokuja (ez korábbi napra –
-// az indulás óta – utólag is elkészül, mert a dátumból mindig ugyanaz generálódik).
+// és korábbi 6x6-os napot nem generál utólag. ?size=9: a nap 9x9-es sudokuja (ez korábbi napra -
+// az indulás óta - utólag is elkészül, mert a dátumból mindig ugyanaz generálódik).
 export async function GET(req) {
   const noStore = { 'Cache-Control': 'private, no-store' };
   if (!miniLive()) return Response.json({ live: false }, { headers: noStore });

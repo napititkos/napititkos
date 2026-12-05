@@ -6,7 +6,7 @@ import { isValidDateStr } from '../../../../lib/date';
 import { clientIp, isLimited, tooMany } from '../../../../lib/rateLimit';
 import { readJson } from '../../../../lib/validate';
 
-// „Problémád van?” – hibajelzés a szókeresőhöz: { date, type, text }. Típusok: hiányzó szó (nem
+// „Problémád van?” - hibajelzés a szókeresőhöz: { date, type, text }. Típusok: hiányzó szó (nem
 // fogadja el), hibás/sértő szó a listában, egyéb. Az admin felületen jelennek meg (szo:reports).
 const REPORT_TYPES = { missing: 'Egy szót nem fogad el', wrong: 'Hibás vagy sértő szó a listában', other: 'Egyéb' };
 

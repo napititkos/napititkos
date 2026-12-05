@@ -171,7 +171,7 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
   const editor = (word, id) => (
     <div className="mini-bank-edit">
       <label className="field-label" htmlFor={`mini-bank-edit-${word}-${id || 'new'}`}>
-        {id ? 'Kérdés szerkesztése' : 'Új kérdésváltozat'} – {word.toUpperCase()}
+        {id ? 'Kérdés szerkesztése' : 'Új kérdésváltozat'} - {word.toUpperCase()}
       </label>
       <textarea
         id={`mini-bank-edit-${word}-${id || 'new'}`}
@@ -303,7 +303,7 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
               {isOpen && (
                 <div id={panel} className="mini-bank-panel">
                   <div className="mini-bank-badges">
-                    {r.excluded && <span className="mini-src warn">kizárt – a generátor nem használja</span>}
+                    {r.excluded && <span className="mini-src warn">kizárt - a generátor nem használja</span>}
                     {!r.inDict && <span className="mini-src">nincs az alap szótárban</span>}
                     {r.used > 0 && (
                       <span className="mini-src">
@@ -374,7 +374,7 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
       </div>
 
       {data && data.total > 0 && (
-        <Pager page={data.page} pages={data.pages} disabled={loading} onPage={setPage} info={`${from}–${to} / ${data.total} szó`} />
+        <Pager page={data.page} pages={data.pages} disabled={loading} onPage={setPage} info={`${from}-${to} / ${data.total} szó`} />
       )}
     </div>
   );

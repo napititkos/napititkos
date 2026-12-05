@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import SzoGame from './SzoGame';
 import { deviceId } from '../lib/device';
 
-// Korábbi rejtvények – Szókeresők: a korábbi napok szókeresői, a saját eredménnyel; rányomva
+// Korábbi rejtvények - Szókeresők: a korábbi napok szókeresői, a saját eredménnyel; rányomva
 // lenyílik és tovább játszható (a ranglistára már nem kerül fel).
 function day(d) {
   try {
@@ -44,7 +44,7 @@ export default function SzoArchive({ status = 'all', level = 'all' }) {
   }
   if (error) return <p>{error} <a href="/login?callbackUrl=/archive?tab=szo">Bejelentkezés</a></p>;
   if (!items) return <p>Betöltés…</p>;
-  if (!items.length) return <p className="mini-muted">Még nincs korábbi szókereső – a mai holnaptól kerül ide.</p>;
+  if (!items.length) return <p className="mini-muted">Még nincs korábbi szókereső - a mai holnaptól kerül ide.</p>;
   // Év és hónap szerinti bontás (mint a korábbi titkosírásoknál): a legutóbbi hónap nyitva.
   const shown = applyArchiveFilter(items, { status, level }, { isSolved: (it) => it.total && it.count >= it.total, levelOf: (it) => dayLevel(it.date) });
   if (!shown.length) return <p className="mini-muted">{filterEmptyText(status, level)}</p>;

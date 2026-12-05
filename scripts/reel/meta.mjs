@@ -87,5 +87,15 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     return p.id;
   }
 
-  return { graph, upload, uploadAllowed, facebookReel, instagramReel, comment };
+  // Az Instagram-poszt nyilvános linkje (az admin felületen a kitűzéshez).
+  async function permalink(mediaId) {
+    try {
+      const j = await graph(mediaId, { fields: 'permalink' }, 'GET');
+      return typeof j.permalink === 'string' ? j.permalink : null;
+    } catch {
+      return null;
+    }
+  }
+
+  return { graph, upload, uploadAllowed, facebookReel, instagramReel, comment, permalink };
 }

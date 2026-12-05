@@ -1,9 +1,10 @@
 name: Heti összesítő videó (Reels)
 
 # Minden hétfőn délután (UTC 16:37 = 17:37 téli / 18:37 nyári idő) elkészíti az előző hét
-# titkosírásaiból a videót, kiposztolja Facebook és Instagram Reelsbe, és ha a TikTok-fiók az
-# admin felületen (/admin/tiktok) össze van kapcsolva, piszkozatként feltölti a TikTokra is
-# (ehhez itt nem kell titok: a token az oldalon van, a CRON_SECRET-tel kérjük le).
+# titkosírásaiból a videót, kiposztolja Facebook és Instagram Reelsbe, és ha az admin felület
+# Videók oldalán (/admin/videok) össze vannak kapcsolva, a TikTokra piszkozatként, a YouTube-ra
+# Shortsként is feltölti (ehhez itt nem kell titok: a tokenek az oldalon vannak, a CRON_SECRET-tel
+# kérjük le őket). A tutorial-videók (kéthetente csütörtök): tutorial-reel.yml.
 # Kézi indítás (Actions → Run workflow): alapból próbafuttatás, csak renderel, a videó letölthető
 # az Artifacts közül; a "dry_run" kikapcsolásával posztol is. A "from" egy korábbi hét hétfője.
 # Szükséges titkok (Settings → Secrets and variables → Actions): CRON_SECRET, FB_PAGE_ID,
@@ -37,8 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: ffmpeg
@@ -59,6 +60,8 @@ jobs:
           REEL_FROM: ${{ inputs.from }}
           REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
           REEL_DEPS: ${{ runner.temp }}/reeldeps
+          # a repóban titkosítva tárolt lofi számok kulcsa (licenc: nem tehetők közzé önállóan)
+          REEL_ZENE_KULCS: ${{ secrets.REEL_ZENE_KULCS }}
           # Opcionális repó-változók a zenéhez (licencelt zenefájl a repóban, kezdőpont, elhalkulás):
           REEL_MUSIC: ${{ vars.REEL_MUSIC }}
           REEL_MUSIC_START: ${{ vars.REEL_MUSIC_START }}
@@ -70,7 +73,7 @@ jobs:
           node scripts/reel/post.mjs --out "$RUNNER_TEMP/reel" ${REEL_DRY:+--dry}
       - name: A videó mentése (7 napig letölthető)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: heti-reel
           path: ${{ runner.temp }}/reel/*.mp4

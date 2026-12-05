@@ -14,7 +14,7 @@ const addDays = (d, n) => {
 };
 const DAYS = 21;
 
-// Admin – Szólánc: a mai és a következő 20 nap (beemelt vagy automatikus feladvány), a soron
+// Admin - Szólánc: a mai és a következő 20 nap (beemelt vagy automatikus feladvány), a soron
 // következő szabad nap (holnaptól; a mait már játsszák) és annak nehézsége.
 async function state() {
   const today = todayStr();
@@ -41,9 +41,9 @@ export async function GET(req) {
 }
 
 // Műveletek:
-//   suggest { level, count, exclude[] }  – javaslatok (count darab, a kezdő>cél párok kihagyásával)
-//   pick { start, end }                  – beemelés a soron következő szabad napra (holnaptól)
-//   remove { date }                      – egy jövőbeli beemelés törlése (a nap ismét automatikus)
+//   suggest { level, count, exclude[] }  - javaslatok (count darab, a kezdő>cél párok kihagyásával)
+//   pick { start, end }                  - beemelés a soron következő szabad napra (holnaptól)
+//   remove { date }                      - egy jövőbeli beemelés törlése (a nap ismét automatikus)
 export async function POST(req) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const body = (await readJson(req, 20000)) || {};
