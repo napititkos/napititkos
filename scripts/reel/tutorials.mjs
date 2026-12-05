@@ -1,6 +1,7 @@
 // A tutorial-videók (Kisokos-epizódok) kézi posztoláshoz: mind a 8 epizód egy mappába, epizódonként
-// egy MP4 és egy szövegfájl (Facebook, Instagram, TikTok, YouTube szöveg, a zene kötelező
-// forrásmegjelölésével). Nem karácsonyi kinézet; a világos és a sötét téma epizódonként váltakozik;
+// egy MP4, egy borítókép (PNG, a nyitókép: minden felirata a kép közepének négyzetében van, így a
+// Facebook / Instagram vágása után is látszik) és egy szövegfájl (Facebook, Instagram, TikTok,
+// YouTube szöveg, a zene kötelező forrásmegjelölésével). Nem karácsonyi kinézet; a világos és a sötét téma epizódonként váltakozik;
 // az animációk a zene ütemére mennek.
 // Használat:
 //   node scripts/reel/tutorials.mjs --out <mappa> --zene "<zenefájl>|<credit-sor>" [--zene ...] [--csak 0,3]
@@ -33,6 +34,7 @@ for (const i of csak) {
   const r = await renderReel({
     data,
     out: path.join(out, `${name}.mp4`),
+    coverOut: path.join(out, `${name}-borito.png`),
     theme,
     xmas: false,
     kind: 'tutorial',
@@ -43,6 +45,7 @@ for (const i of csak) {
   const credit = zene?.credit ? `\n\n🎵 ${zene.credit}` : '';
   const txt = [
     `${ep.title} - ${ep.part} (${r.duration.toFixed(1)} mp)`,
+    `Borítókép: ${name}-borito.png (a videó ${r.cover.toFixed(1)}. másodperce; Facebookon feltöltéskor a Borítókép résznél add meg, Instagramon a borító kiválasztásánál ezt a kockát válaszd)`,
     '',
     '=== Facebook ===',
     c.fb + credit,

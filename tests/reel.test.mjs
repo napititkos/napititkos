@@ -79,6 +79,7 @@ async function fakeGraph() {
       if (u.pathname === '/ct9') return send({ status_code: ++polls < 3 ? 'IN_PROGRESS' : 'FINISHED' });
       if (u.pathname === '/178/media_publish') return send({ id: 'm9' });
       if (u.pathname === '/v1/comments') return send({ id: 'c9' });
+      if (u.pathname === '/v1/thumbnails') return send({ success: true });
       send({ error: { message: 'ismeretlen' } }, 404);
     });
   });
@@ -92,8 +93,20 @@ test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel,
   fs.writeFileSync(file, Buffer.alloc(4096, 7));
   try {
     const meta = metaClient({ token: 'tok', graphBase: base, sleep: async () => {} });
-    const vid = await meta.facebookReel({ pageId: '111', file, description: 'Leírás' });
+    const png = path.join(os.tmpdir(), `reel-borito-${process.pid}.png`);
+    fs.writeFileSync(png, Buffer.from('89504e470d0a1a0a', 'hex'));
+    const vid = await meta.facebookReel({ pageId: '111', file, description: 'Leírás', thumbnail: png });
     assert.equal(vid, 'v1');
+    // a borítókép a feltöltés után, a közzététel előtt, elsődlegesként
+    const th = log.findIndex((l) => l.path === '/v1/thumbnails');
+    assert.ok(th > log.findIndex((l) => l.path === '/up/v1') && th < log.findIndex((l) => l.form.upload_phase === 'finish'));
+    assert.match(log[th].headers['content-type'], /^multipart\/form-data/);
+    assert.equal(log[th].headers.authorization, 'Bearer tok');
+    fs.rmSync(png, { force: true });
+    // ha a borítókép nem megy, a videó attól még kimegy
+    const warns = [];
+    assert.equal(await meta.facebookReel({ pageId: '111', file, description: 'L', thumbnail: '/nincs/ilyen.png', onWarn: (m) => warns.push(m) }), 'v1');
+    assert.equal(warns.length, 1);
     const up = log.find((l) => l.path === '/up/v1');
     assert.equal(up.headers.authorization, 'OAuth tok');
     assert.equal(up.headers.file_size, '4096');
@@ -103,11 +116,12 @@ test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel,
     assert.equal(fin.form.description, 'Leírás');
     assert.ok(log.every((l) => !String(l.path).includes('tok')));
 
-    const mid = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', pollMs: 0 });
+    const mid = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', thumbOffsetMs: 3400, pollMs: 0 });
     assert.equal(mid, 'm9');
     const ct = log.find((l) => l.path === '/178/media');
     assert.equal(ct.form.media_type, 'REELS');
     assert.equal(ct.form.upload_type, 'resumable');
+    assert.equal(ct.form.thumb_offset, '3400');
     assert.equal(log.filter((l) => l.path === '/ct9').length, 3);
     assert.equal(log.find((l) => l.path === '/178/media_publish').form.creation_id, 'ct9');
   } finally {

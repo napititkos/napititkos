@@ -80,6 +80,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: heti-reel
-          path: ${{ runner.temp }}/reel/*.mp4
+          path: |
+            ${{ runner.temp }}/reel/*.mp4
+            ${{ runner.temp }}/reel/*-borito.png
           retention-days: 7
           if-no-files-found: ignore

@@ -102,15 +102,19 @@ if (credit) {
 // ugyanazzal a zenével megy, mint a többi; REEL_TIKTOK_NEMA=1 esetén néma.
 fs.mkdirSync(outDir, { recursive: true });
 const files = {};
+const covers = {};
 for (const p of platforms) {
   const theme = data.themes?.[p] === 'light' ? 'light' : 'dark';
   const silent = p === 'tt' && process.env.REEL_TIKTOK_NEMA === '1';
   const file = path.join(outDir, `${baseName}-${theme}${data.xmas ? '-karacsony' : ''}${silent ? '-nema' : ''}.mp4`);
+  const coverFile = file.replace(/\.mp4$/, '-borito.png');
   if (!fs.existsSync(file)) {
     log(`Renderelés (${theme}${silent ? ', zene nélkül' : ''})...`);
-    await renderReel({ data, out: file, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
+    const r = await renderReel({ data, out: file, coverOut: coverFile, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
+    fs.writeFileSync(`${file}.borito`, String(r.cover));
   }
   files[p] = file;
+  covers[p] = { png: fs.existsSync(coverFile) ? coverFile : null, t: Number(fs.existsSync(`${file}.borito`) ? fs.readFileSync(`${file}.borito`, 'utf8') : 3) || 3 };
   log(`${p}: ${file}`);
 }
 if (dry) {
@@ -151,7 +155,7 @@ const tokenFrom = async (what) => {
 let failed = false;
 if (files.fb) {
   try {
-    const id = await meta.facebookReel({ pageId: process.env.FB_PAGE_ID, file: files.fb, description: data.captions.fb });
+    const id = await meta.facebookReel({ pageId: process.env.FB_PAGE_ID, file: files.fb, description: data.captions.fb, thumbnail: covers.fb.png, onWarn: log });
     await mark('fb', id, `https://www.facebook.com/reel/${id}`);
     log(`Facebook Reels: kiment (${id}).`);
     // A link hozzászólásban (a feldolgozás alatt még elutasíthatja; ez nem hiba).
@@ -168,7 +172,7 @@ if (files.fb) {
 }
 if (files.ig) {
   try {
-    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, pollMs });
+    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs });
     await mark('ig', id, (await meta.permalink(id)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
   } catch (err) {
