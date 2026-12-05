@@ -55,14 +55,17 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .wm .iras { color: ${C.iras}; }
 
 /* Bevezető */
-#intro .site { position: absolute; top: 230px; width: 100%; text-align: center; font-size: 78px; color: ${C.accent}; }
-#intro .logo-wrap { position: absolute; top: 380px; left: 0; width: 100%; }
-#intro h1 { position: absolute; top: 580px; left: 60px; width: 960px; text-align: center; font-size: 80px; line-height: 1.15; color: ${C.ink}; }
-#intro .range { position: absolute; top: 790px; width: 100%; text-align: center; font-size: 52px; color: ${C.soft}; font-weight: 800; letter-spacing: 1px; }
-#intro .spoiler { position: absolute; top: 920px; left: 90px; width: 900px; padding: 54px 60px; border-radius: 44px;
+/* A bevezető minden eleme a kép közepének 1080×1080-as négyzetében van (y 420-1500), mert ebből a
+   képből lesz a borítókép, és a Facebook / Instagram a hírfolyamban és a profilrácsban négyzetesre
+   vagy 4:5-re vágja. */
+#intro .site { position: absolute; top: 470px; width: 100%; text-align: center; font-size: 64px; color: ${C.accent}; }
+#intro .logo-wrap { position: absolute; top: 575px; left: 0; width: 100%; }
+#intro h1 { position: absolute; top: 735px; left: 60px; width: 960px; text-align: center; font-size: 70px; line-height: 1.15; color: ${C.ink}; }
+#intro .range { position: absolute; top: 915px; width: 100%; text-align: center; font-size: 46px; color: ${C.soft}; font-weight: 800; letter-spacing: 1px; }
+#intro .spoiler { position: absolute; top: 1010px; left: 100px; width: 880px; padding: 38px 56px; border-radius: 40px;
   background: ${C.card}; border: 5px solid ${C.accent}; text-align: center; }
-#intro .spoiler .tag { font-size: 70px; color: ${C.accent}; letter-spacing: 4px; margin-bottom: 26px; }
-#intro .spoiler p { font-size: 50px; line-height: 1.35; font-weight: 800; }
+#intro .spoiler .tag { font-size: 60px; color: ${C.accent}; letter-spacing: 4px; margin-bottom: 16px; }
+#intro .spoiler p { font-size: 44px; line-height: 1.32; font-weight: 800; }
 #intro .spoiler b { color: ${C.accent}; }
 
 /* Rejtvény */
@@ -165,7 +168,7 @@ const N = data.puzzles.length;
 {
   const s = el('section', 'scene'); s.id = 'intro';
   const site = el('div', 'site fredoka', 'napititkos.hu'); s.appendChild(site);
-  const lw = el('div', 'logo-wrap center'); lw.appendChild(wordmark(128)); s.appendChild(lw);
+  const lw = el('div', 'logo-wrap center'); lw.appendChild(wordmark(112)); s.appendChild(lw);
   const h1 = el('h1', 'fredoka', 'A hét kriptikus<br>rejtvényei'); s.appendChild(h1);
   const range = el('div', 'range', escH(data.rangeText)); s.appendChild(range);
   const sp = el('div', 'spoiler', '<div class="tag fredoka">SPOILER!</div><p>Ha te magad fejtenéd meg, állítsd meg a videót, vagy látogass el a <b>napititkos.hu</b> oldalra!</p>');

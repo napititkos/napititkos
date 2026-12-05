@@ -1,6 +1,6 @@
 // Videó feltöltése Facebook Reelsbe (oldal) és Instagram Reelsbe a Meta Graph API-val, közvetlen
 // (bináris) feltöltéssel, így a videónak nem kell nyilvános címen elérhetőnek lennie.
-// - Facebook: /{oldal}/video_reels (start → feltöltés a rupload címre → finish, PUBLISHED).
+// - Facebook: /{oldal}/video_reels (start → feltöltés a rupload címre → borítókép → finish, PUBLISHED).
 // - Instagram: /{ig-user}/media (media_type=REELS, upload_type=resumable) → feltöltés → a
 //   feldolgozás megvárása (status_code: FINISHED) → /media_publish.
 // A token fejlécben megy (soha nem URL-ben), és csak a Meta (vagy a teszteknél a megadott hamis
@@ -55,12 +55,30 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     return json(res);
   }
 
-  async function facebookReel({ pageId, file, description }) {
+  // Saját borítókép (PNG/JPG) egy videóhoz: /{videó}/thumbnails, elsődlegesként.
+  async function thumbnail(videoId, imageFile) {
+    const fd = new FormData();
+    fd.append('is_preferred', 'true');
+    fd.append('source', new Blob([fs.readFileSync(imageFile)], { type: imageFile.endsWith('.png') ? 'image/png' : 'image/jpeg' }), 'borito.png');
+    const res = await fetchImpl(`${base}/${videoId}/thumbnails`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd, signal: AbortSignal.timeout(60000) });
+    return json(res);
+  }
+
+  // thumbnail: borítókép fájl (nem kötelező); ha a beállítása nem sikerül, a videó attól még kimegy
+  // (onWarn kapja a hibát), a Facebook ilyenkor maga választ kockát.
+  async function facebookReel({ pageId, file, description, thumbnail: thumb = null, onWarn = () => {} }) {
     const start = await graph(`${pageId}/video_reels`, { upload_phase: 'start' });
     if (!start.video_id) throw new MetaError('Facebook: nincs video_id');
     const url = start.upload_url || `https://rupload.facebook.com/video-upload/${DEFAULT_GRAPH_VERSION}/${start.video_id}`;
     const up = await upload(url, file);
     if (up.success === false) throw new MetaError('Facebook: a feltöltés nem sikerült');
+    if (thumb) {
+      try {
+        await thumbnail(start.video_id, thumb);
+      } catch (err) {
+        onWarn(`Facebook borítókép: ${err.message}`);
+      }
+    }
     const fin = await graph(`${pageId}/video_reels`, { upload_phase: 'finish', video_id: start.video_id, video_state: 'PUBLISHED', description });
     if (fin.success === false) throw new MetaError('Facebook: a közzététel nem sikerült');
     return start.video_id;
@@ -70,8 +88,9 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     return graph(`${objectId}/comments`, { message });
   }
 
-  async function instagramReel({ igUserId, file, caption, pollMs = 5000, maxPolls = 72 }) {
-    const c = await graph(`${igUserId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true' });
+  // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc).
+  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72 }) {
+    const c = await graph(`${igUserId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}) });
     if (!c.id) throw new MetaError('Instagram: nincs konténer');
     await upload(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
     // A videó feldolgozása perceket is igénybe vehet.
@@ -97,5 +116,5 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     }
   }
 
-  return { graph, upload, uploadAllowed, facebookReel, instagramReel, comment, permalink };
+  return { graph, upload, uploadAllowed, thumbnail, facebookReel, instagramReel, comment, permalink };
 }

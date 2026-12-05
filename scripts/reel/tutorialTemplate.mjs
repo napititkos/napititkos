@@ -41,12 +41,14 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .pill { display: inline-block; font-family: 'Fredoka'; font-weight: 700; letter-spacing: 4px; color: #fff; background: ${pillBg}; border-radius: 999px; }
 .part { font-weight: 800; color: ${C.soft}; text-align: center; }
 
-#title .site { position: absolute; top: 250px; width: 100%; text-align: center; font-size: 76px; color: ${C.accent}; }
-#title .name { position: absolute; top: 460px; width: 100%; }
-#title .kis { position: absolute; top: 700px; width: 100%; text-align: center; }
+/* A nyitókép minden eleme a kép közepének 1080×1080-as négyzetében van (y 420-1500): ebből lesz a
+   borítókép, és a Facebook / Instagram négyzetesre vagy 4:5-re vágja. */
+#title .site { position: absolute; top: 540px; width: 100%; text-align: center; font-size: 76px; color: ${C.accent}; }
+#title .name { position: absolute; top: 750px; width: 100%; }
+#title .kis { position: absolute; top: 990px; width: 100%; text-align: center; }
 #title .kis .pill { font-size: 64px; padding: 14px 46px; }
-#title .part { position: absolute; top: 860px; width: 100%; font-size: 62px; }
-#title .how { position: absolute; top: 980px; width: 100%; text-align: center; font-size: 54px; color: ${C.ink}; }
+#title .part { position: absolute; top: 1150px; width: 100%; font-size: 62px; }
+#title .how { position: absolute; top: 1270px; width: 100%; text-align: center; font-size: 54px; color: ${C.ink}; }
 
 #main .head { position: absolute; top: 150px; left: 0; width: 100%; }
 #main .head .pill { font-size: 34px; padding: 8px 26px; margin-top: 22px; }

@@ -74,7 +74,7 @@ function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
 
 // music: a musicSettings() eredménye; { file: null } esetén néma (pl. a TikTok-piszkozatnál, ahol a
 // zenét a TikTok saját zenetárából választjuk).
-export async function renderReel({ data, out, theme = 'dark', xmas = false, music, kind = 'week', log = () => {} }) {
+export async function renderReel({ data, out, coverOut = null, theme = 'dark', xmas = false, music, kind = 'week', log = () => {} }) {
   if (kind === 'week' && !data?.puzzles?.length) throw new Error('Nincs rejtvény a videóhoz.');
   if (kind === 'tutorial' && !data?.beats?.length) throw new Error('Üres tutorial-epizód.');
   // Ütemre igazítás: ha van zene, megmérjük a tempóját (REEL_SYNC=0 kikapcsolja).
@@ -117,6 +117,17 @@ export async function renderReel({ data, out, theme = 'dark', xmas = false, musi
     const duration = await page.evaluate(() => window.READY);
     const frames = Math.ceil(duration * FPS);
     log(`Időtartam: ${duration.toFixed(1)} s, ${frames} kocka`);
+    // Borítókép: a bevezető, amikor már minden felirata látszik (a heti videónál a spoiler is), még
+    // az első rejtvény előtt. A Facebook ezt kapja borítóképnek, az Instagram ezt a kockát.
+    const cover = await page.evaluate(() => {
+      const tl = window.TIMELINE;
+      const next = Array.isArray(tl) ? tl[1]?.start : tl?.main;
+      return next ? Math.min(6, Math.max(3, next - 1.2)) : 3;
+    });
+    if (coverOut) {
+      await page.evaluate((t) => window.seek(t), cover);
+      await page.screenshot({ path: coverOut, type: 'png' });
+    }
 
     const audio = audioArgs(mus, frames / FPS);
     ff = spawn('ffmpeg', [
@@ -138,7 +149,7 @@ export async function renderReel({ data, out, theme = 'dark', xmas = false, musi
     }
     ff.stdin.end();
     await done;
-    return { duration, frames, grid };
+    return { duration, frames, grid, cover };
   } finally {
     await browser.close();
     if (ff && ff.exitCode == null && !ff.stdin.writableEnded) ff.stdin.end();
