@@ -8,7 +8,8 @@
 // 4. Feltöltés: Facebook és Instagram Reels (meta.mjs), TikTok piszkozatként (tiktok.mjs), YouTube
 //    Shorts (youtube.mjs) - az utóbbi kettő csak, ha az admin felületen össze van kapcsolva -, majd a
 //    kiment poszt (azonosító, link, zene) jelzése az oldalnak.
-// Kapcsolók: --dry (csak renderel, nem posztol, a témát sem osztja ki), --out <mappa>.
+// Kapcsolók: --dry (csak renderel, nem posztol, a témát sem osztja ki; a YouTube-ra privát
+// tesztvideót tölt fel, ha össze van kapcsolva, REEL_DRY_YT=0 esetén azt sem), --out <mappa>.
 // Környezet: SITE_URL, CRON_SECRET, FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID, REEL_FROM (hétfő);
 // REEL_ZENE_KULCS (a titkosított számok kulcsa), REEL_MUSIC (saját zenefájl a lista helyett), REEL_TIKTOK_NEMA=1 (a TikTok-piszkozat zene nélkül);
 // csak teszthez: META_GRAPH_BASE, TIKTOK_API_BASE, YT_API_BASE, REEL_POLL_MS, REEL_ZENEK (lista).
@@ -113,8 +114,24 @@ for (const p of platforms) {
   log(`${p}: ${file}`);
 }
 if (dry) {
-  log('Próbafuttatás: semmi nem ment ki.');
-  process.exit(0);
+  // Próbafuttatás: a YouTube-ra (ha össze van kapcsolva) privát tesztvideó megy fel, hogy a
+  // feltöltés kipróbálható legyen; ez nem számít a heti posztnak, és nem kerül az admin oldalra.
+  let code = 0;
+  if (files.yt && process.env.REEL_DRY_YT !== '0') {
+    try {
+      const r = await fetch(`${site}/api/social/reel/youtube`, { headers: auth, signal: AbortSignal.timeout(40000) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.accessToken) throw new Error(`token: HTTP ${r.status} ${j.message || j.error || ''}`.trim());
+      const yt = youtubeClient({ token: j.accessToken, apiBase: process.env.YT_API_BASE });
+      const up = await yt.upload({ file: files.yt, title: `[TESZT] ${data.captions.ytTitle}`.slice(0, 100), description: data.captions.ytDescription, tags: ['napititkos'], privacy: 'private' });
+      log(`YouTube próbafeltöltés: privát tesztvideó (${up.url}). A YouTube Studióban törölheted.`);
+    } catch (err) {
+      code = 1;
+      console.error(`YouTube próbafeltöltés hiba: ${err.message}`);
+    }
+  }
+  log('Próbafuttatás: a közösségi oldalakra nem ment ki semmi.');
+  process.exit(code);
 }
 
 const meta = metaClient({ token, graphBase: process.env.META_GRAPH_BASE });
