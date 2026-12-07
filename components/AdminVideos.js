@@ -164,6 +164,16 @@ export default function AdminVideos() {
         <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
       </div>
 
+      {state.daily && (
+        <div className="card">
+          <b>Napi titkosírás videó ({dot(state.daily.date)})</b>
+          <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>3 naponta délben készül.{state.daily.music ? ` Zene: ${state.daily.music}` : ''}</p>
+          <PlatformList status={state.daily.status} />
+          {state.daily.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
+          {state.daily.caption && <CopyBox text={state.daily.caption} label="A napi TikTok-poszt szövege" />}
+        </div>
+      )}
+
     </>
   );
 }

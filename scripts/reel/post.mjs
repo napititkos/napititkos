@@ -1,4 +1,6 @@
-// A heti összefoglaló videó elkészítése és kiposztolása (GitHub Actions: .github/workflows/weekly-reel.yml).
+// A heti összefoglaló videó (GitHub Actions: .github/workflows/weekly-reel.yml), illetve --napi
+// kapcsolóval a napi titkosírás rövid videója (3 naponta, .github/workflows/daily-reel.yml)
+// elkészítése és kiposztolása. A link minden platformon hozzászólásba megy (ahol a gép írhat).
 // 1. Az adatok lekérése az oldalról (/api/social/reel, CRON_SECRET-tel): a hét rejtvényei, a
 //    platformonkénti világos/sötét téma, a karácsonyi időszak, a feliratok, és hogy mi ment már ki.
 // 2. Háttérzene: a scripts/reel/zenek.json listájából a hét alapján sorsolt lofi szám, a szerző
@@ -26,6 +28,9 @@ const MIN_PUZZLES = 3; // ennél kevesebb rejtvénnyel (pl. leállás után) nin
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
+const daily = args.includes('--napi');
+// --mindenkepp: a napi videó akkor is elkészül, ha ma nem esedékes (kézi indításhoz)
+const force = args.includes('--mindenkepp');
 const outDir = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'reel-out';
 const site = (process.env.SITE_URL || 'https://www.napititkos.hu').replace(/\/+$/, '');
 const secret = process.env.CRON_SECRET || '';
@@ -37,20 +42,43 @@ const fail = (m) => {
 
 if (!secret) fail('Hiányzik a CRON_SECRET.');
 const from = process.env.REEL_FROM || '';
-if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) fail('A REEL_FROM formátuma YYYY-MM-DD (egy hétfő).');
+if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) fail('A REEL_FROM formátuma YYYY-MM-DD (hétfő, illetve a napi videónál egy nap).');
 
 const auth = { Authorization: `Bearer ${secret}` };
-const api = `${site}/api/social/reel`;
-const q = new URLSearchParams({ ...(from ? { from } : {}), ...(dry ? { dry: '1' } : {}) });
+const api = `${site}/api/social/${daily ? 'daily-reel' : 'reel'}`;
+const q = daily ? new URLSearchParams(from ? { date: from } : {}) : new URLSearchParams({ ...(from ? { from } : {}), ...(dry ? { dry: '1' } : {}) });
 const res = await fetch(`${api}?${q}`, { headers: auth, signal: AbortSignal.timeout(30000) });
 const data = await res.json().catch(() => ({}));
 if (!res.ok) fail(`Az adatok lekérése nem sikerült: HTTP ${res.status} ${JSON.stringify(data)}`);
-log(`Hét: ${data.from} - ${data.to}, ${data.puzzles.length} rejtvény, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
-if (data.puzzles.length < MIN_PUZZLES) {
-  log(`Túl kevés rejtvény (${data.puzzles.length}), ezen a héten nincs videó.`);
-  process.exit(0);
+if (daily) {
+  log(`Nap: ${data.date}, esedékes: ${data.due ? 'igen' : 'nem'}, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
+  if (!data.due && !force && !dry) {
+    log('Ma nincs napi videó (3 naponta megy).');
+    process.exit(0);
+  }
+  if (!data.puzzle) {
+    log('Erre a napra nincs megjelent rejtvény, nincs videó.');
+    process.exit(0);
+  }
+} else {
+  log(`Hét: ${data.from} - ${data.to}, ${data.puzzles.length} rejtvény, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
+  if (data.puzzles.length < MIN_PUZZLES) {
+    log(`Túl kevés rejtvény (${data.puzzles.length}), ezen a héten nincs videó.`);
+    process.exit(0);
+  }
 }
-const baseName = `napititkos-heti-${data.from}`;
+// Ütemezett napi futás: csak déli időablakban (magyar idő szerint), mert a GitHub UTC-ben ütemez, és
+// a téli/nyári időszámítás miatt két időpontban indul (REEL_ORA_ABLAK, pl. "11-14").
+if (process.env.REEL_ORA_ABLAK) {
+  const [a, b] = process.env.REEL_ORA_ABLAK.split('-').map(Number);
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Budapest' }).format(new Date()));
+  if (!(h >= a && h < b)) {
+    log(`Most ${h} óra van (magyar idő), a videó ${a}-${b} óra között megy ki: most kimarad.`);
+    process.exit(0);
+  }
+}
+const baseName = daily ? `napititkos-napi-${data.date}` : `napititkos-heti-${data.from}`;
+const seed = daily ? data.date : data.from;
 
 const token = process.env.FB_PAGE_TOKEN || '';
 const want = {
@@ -78,7 +106,7 @@ if (!process.env.REEL_MUSIC) {
     log(err.message);
   }
   if (!key) log('Nincs REEL_ZENE_KULCS: csak a letölthető számok közül választunk.');
-  const track = pickTrack(loadTracks(process.env.REEL_ZENEK || undefined, { key }), data.from);
+  const track = pickTrack(loadTracks(process.env.REEL_ZENEK || undefined, { key }), seed);
   if (track) {
     try {
       const file = await obtainTrack(track, path.join(outDir, 'zene'), { key });
@@ -104,13 +132,14 @@ fs.mkdirSync(outDir, { recursive: true });
 const files = {};
 const covers = {};
 for (const p of platforms) {
-  const theme = data.themes?.[p] === 'light' ? 'light' : 'dark';
+  // a napi videó kinézete a témától független (cirkuszi, világos)
+  const theme = daily ? 'light' : data.themes?.[p] === 'light' ? 'light' : 'dark';
   const silent = p === 'tt' && process.env.REEL_TIKTOK_NEMA === '1';
   const file = path.join(outDir, `${baseName}-${theme}${data.xmas ? '-karacsony' : ''}${silent ? '-nema' : ''}.mp4`);
   const coverFile = file.replace(/\.mp4$/, '-borito.png');
   if (!fs.existsSync(file)) {
     log(`Renderelés (${theme}${silent ? ', zene nélkül' : ''})...`);
-    const r = await renderReel({ data, out: file, coverOut: coverFile, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
+    const r = await renderReel({ data: daily ? data.puzzle : data, kind: daily ? 'daily' : 'week', out: file, coverOut: coverFile, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
     fs.writeFileSync(`${file}.borito`, String(r.cover));
   }
   files[p] = file;
@@ -141,7 +170,7 @@ if (dry) {
 const meta = metaClient({ token, graphBase: process.env.META_GRAPH_BASE });
 const pollMs = Number(process.env.REEL_POLL_MS) || undefined;
 const mark = async (platform, id, url) => {
-  const body = { from: data.from, platform, id, url, ...(credit ? { music: credit } : {}) };
+  const body = { ...(daily ? { date: data.date } : { from: data.from }), platform, id, url, ...(credit ? { music: credit } : {}) };
   const r = await fetch(api, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) console.error(`Figyelem: a(z) ${platform} poszt jelzése nem sikerült (HTTP ${r.status}).`);
 };
@@ -175,6 +204,14 @@ if (files.ig) {
     const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs });
     await mark('ig', id, (await meta.permalink(id)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
+    // A link hozzászólásban (ehhez a tokennek hozzászólási jog is kell; ha nincs, a videó attól még kiment).
+    if (data.captions.igComment) {
+      try {
+        await meta.comment(id, data.captions.igComment);
+      } catch (err) {
+        log(`Instagram hozzászólás nem ment ki: ${err.message} (a Meta-tokenhez az instagram_manage_comments jogosultság kell).`);
+      }
+    }
   } catch (err) {
     failed = true;
     console.error(`Instagram Reels hiba: ${err.message}`);

@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildHtml, FPS, W, H } from './template.mjs';
 import { buildTutorialHtml } from './tutorialTemplate.mjs';
+import { buildDailyHtml } from './dailyTemplate.mjs';
 import { analyzeBeats, findMusicStart } from './music.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +70,10 @@ function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
   const logoFile = xmas ? 'public/logo-xmas-384.png' : 'public/logo-384.png';
   const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: xmas ? 424 / 384 : 1 };
   if (kind === 'tutorial') return buildTutorialHtml({ data, theme, xmas, fonts, logo, grid });
+  if (kind === 'daily') {
+    // nagy kos középen, a kilógó szarvval (karácsonykor a sapkás kos)
+    return buildDailyHtml({ data, fonts, logo, grid, xmas });
+  }
   return buildHtml({ data: { ...data, rangeText: `${dot(data.from)} - ${dot(data.to)}` }, theme, xmas, fonts, logo, grid });
 }
 
@@ -77,6 +82,7 @@ function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
 export async function renderReel({ data, out, coverOut = null, theme = 'dark', xmas = false, music, kind = 'week', log = () => {} }) {
   if (kind === 'week' && !data?.puzzles?.length) throw new Error('Nincs rejtvény a videóhoz.');
   if (kind === 'tutorial' && !data?.beats?.length) throw new Error('Üres tutorial-epizód.');
+  if (kind === 'daily' && !data?.tokens?.length) throw new Error('Nincs mai rejtvény a videóhoz.');
   // Ütemre igazítás: ha van zene, megmérjük a tempóját (REEL_SYNC=0 kikapcsolja).
   let mus = music || musicSettings();
   // 'auto': a zene ott indul, ahol már szól a basszus (a belépési ütemnél).

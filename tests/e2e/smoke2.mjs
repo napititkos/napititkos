@@ -2301,6 +2301,50 @@ section('YouTube-összekapcsolás (hamis Google OAuth), linkek és a zene forrá
   ytSrv.close();
 }
 
+section('Napi titkosírás videó (3 naponta): adatok a renderelőnek, megfejtés nélkül, kiment poszt jelzése');
+{
+  const CRON = { authorization: 'Bearer helyi-cron-titok' };
+  const { addDays } = await import(pathToFileURL(`${REPO}/lib/reelData.js`).href);
+  const dget = (q = '', headers = CRON) => fetch(`${BASE}/api/social/daily-reel${q}`, { headers });
+  const dayIdx = (d) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86400000);
+  const dueExp = (d) => { const x = dayIdx(d) - dayIdx('2026-12-08'); return x >= 0 && x % 3 === 0; };
+  const savedH = await redis.get('rotation:history');
+  const h = JSON.parse(savedH || '[]').filter((e) => e.shownDate !== budapestToday);
+  await redis.set('rotation:history', JSON.stringify([...h, { id: 'napireel', shownDate: budapestToday, clue: 'Napi titok, szép (5)', answer: 'TITOK', hints: { definicio: { enabled: true, text: 'd', words: [0] } } }]));
+  const savedL = await redis.get('puzzles:list');
+  await redis.set('puzzles:list', JSON.stringify(JSON.parse(savedL || '[]').filter((e) => e.id !== 'napireel')));
+  await redis.del(...['fb', 'ig', 'tt', 'yt'].map((p) => `social:dreel${p}:${budapestToday}`));
+
+  let rr = await dget('', {}); check('napi videó adatai hitelesítés nélkül: 401', rr.status === 401);
+  rr = await dget('', { authorization: 'Bearer rossz' }); check('napi videó adatai rossz titokkal: 401', rr.status === 401);
+  rr = await dget(); let j = await rr.json();
+  check('napi videó: a mai rejtvény, esedékesség a 3 napos ritmus szerint (2026.12.08-tól)', rr.status === 200 && j.kind === 'daily' && j.date === budapestToday && j.due === dueExp(budapestToday), JSON.stringify({ date: j.date, due: j.due }));
+  check('napi videó: a rejtvényben nincs megfejtés és tipp-jelölés, van sorszám és hosszú dátum', j.puzzle && j.puzzle.enumeration === '(5)' && !('answer' in j.puzzle) && !JSON.stringify(j).includes('TITOK') && j.puzzle.tokens.every((t) => !t.m) && j.puzzle.dayNumber > 0 && /^\d{4}\. [a-zá-ű]+ \d{1,2}\.$/.test(j.puzzle.longDate), JSON.stringify(j.puzzle));
+  const tags = (j.captions.tt.match(/#[^\s#]+/g) || []).filter((x) => !/^#\d+$/.test(x));
+  check('napi videó feliratai: link csak hozzászólásban (FB, IG), TikTokon legfeljebb 5 hashtag', /\/titkosiras$/.test(j.captions.fbComment) && /\/titkosiras$/.test(j.captions.igComment) && !/https?:\/\//.test(j.captions.fb) && !/https?:\/\//.test(j.captions.ig) && tags.length <= 5, j.captions.tt);
+  check('napi videó: karácsonyi időszak a dátum szerint', j.xmas === (budapestToday.slice(5, 7) === '12' && Number(budapestToday.slice(8)) <= 25));
+  rr = await dget(`?date=${addDays(budapestToday, 1)}`); check('napi videó: jövőbeli nap nem kérhető: 400', rr.status === 400);
+  rr = await dget('?date=nem-datum'); check('napi videó: hibás dátum: 400', rr.status === 400);
+  rr = await dget(`?date=${addDays(budapestToday, -1)}`); j = await rr.json();
+  check('napi videó: korábbi nap kérhető, az esedékesség arra a napra szól', rr.status === 200 && j.date === addDays(budapestToday, -1) && j.due === dueExp(j.date));
+
+  const dmark = (body, headers = CRON) => fetch(`${BASE}/api/social/daily-reel`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  rr = await dmark({ date: budapestToday, platform: 'fb', id: 'v1' }, {}); check('napi videó jelzése hitelesítés nélkül: 401', rr.status === 401);
+  rr = await dmark({ date: budapestToday, platform: 'x', id: 'v1' }); check('napi videó jelzése ismeretlen platformmal: 400', rr.status === 400);
+  rr = await dmark({ date: 'rossz', platform: 'fb', id: 'v1' }); check('napi videó jelzése hibás dátummal: 400', rr.status === 400);
+  rr = await dmark({ date: budapestToday, platform: 'fb', id: '1234_5678', music: 'Chillpeach - Taiyaki' }); check('napi videó jelzése: 200', rr.status === 200);
+  j = await (await dget()).json();
+  check('a kiment napi Facebook videó jelölve, a többi még hátravan', j.done.fb === '1234_5678' && !j.done.ig && !j.done.tt && !j.done.yt);
+
+  const av = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
+  if (budapestToday < '2026-12-08') check('Videók admin: a napi videó a kezdőnap előtt még nincs', av.daily === null, JSON.stringify(av.daily));
+  else check('Videók admin: a legutóbbi napi videó dátuma, TikTok-szövege és állapota', av.daily && dueExp(av.daily.date) && av.daily.date <= budapestToday && typeof av.daily.caption === 'string' && av.daily.status?.fb, JSON.stringify(av.daily));
+
+  await redis.del(...['fb', 'ig', 'tt', 'yt'].map((p) => `social:dreel${p}:${budapestToday}`));
+  if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
+  if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);
+}
+
 section('Adatvédelem és feltételek: a YouTube API Szolgáltatások kötelező tájékoztatása');
 {
   const pv = await (await fetch(BASE + '/privacy')).text();
