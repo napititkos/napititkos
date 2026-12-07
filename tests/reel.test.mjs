@@ -101,6 +101,7 @@ test('napi videó: feliratok a sorszámmal és dátummal, link csak hozzászól�
 async function fakeGraph() {
   const log = [];
   let polls = 0;
+  let igUploads = 0;
   const srv = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (d) => chunks.push(d));
@@ -112,6 +113,8 @@ async function fakeGraph() {
       const base = `http://127.0.0.1:${srv.address().port}`;
       if (u.pathname === '/111/video_reels' && log.at(-1).form.upload_phase === 'start') return send({ video_id: 'v1', upload_url: `${base}/up/v1` });
       if (u.pathname === '/111/video_reels' && log.at(-1).form.upload_phase === 'finish') return send({ success: true });
+      // az Instagram feltöltője az első kérésre ProcessingFailedError-t ad (mint élesben), másodikra sikerül
+      if (u.pathname === '/up/ct9' && ++igUploads === 1) return send({ debug_info: { retriable: false, type: 'ProcessingFailedError', message: 'Request processing failed' } }, 400);
       if (u.pathname.startsWith('/up/')) return send({ success: true });
       if (u.pathname === '/178/media') return send({ id: 'ct9', uri: `${base}/up/ct9` });
       if (u.pathname === '/ct9') return send({ status_code: ++polls < 3 ? 'IN_PROGRESS' : 'FINISHED' });
@@ -124,6 +127,31 @@ async function fakeGraph() {
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   return { srv, log, base: `http://127.0.0.1:${srv.address().port}` };
 }
+
+test('Reels feltöltés: a feltöltő hibaüzenete (debug_info) látszik, és más hibánál nem próbálja újra', async () => {
+  let n = 0;
+  const srv = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(req.url.startsWith('/178/media') ? 200 : 400, { 'content-type': 'application/json' });
+      if (req.url.startsWith('/178/media')) return res.end(JSON.stringify({ id: 'ct1', uri: `http://127.0.0.1:${srv.address().port}/up/ct1` }));
+      n++;
+      res.end(JSON.stringify({ debug_info: { retriable: false, type: 'AuthError', message: 'unauthorized user request' } }));
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const file = path.join(os.tmpdir(), `reel-hiba-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(100, 1));
+  try {
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const meta = metaClient({ token: 'tok', graphBase: base, sleep: async () => {} });
+    await assert.rejects(meta.instagramReel({ igUserId: '178', file, caption: 'x', pollMs: 0 }), /unauthorized user request/);
+    assert.equal(n, 1);
+  } finally {
+    srv.close();
+    fs.rmSync(file, { force: true });
+  }
+});
 
 test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel, finish) és Instagram (konténer, feltöltés, várakozás, közzététel)', async () => {
   const { srv, log, base } = await fakeGraph();
@@ -160,6 +188,7 @@ test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel,
     let igCommitAt = -1;
     const mid = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', thumbOffsetMs: 3400, pollMs: 0, onCommit: () => { igCommitAt = log.length; } });
     assert.equal(log[igCommitAt].path, '/178/media_publish');
+    assert.equal(log.filter((l) => l.path === '/up/ct9').length, 2, 'ProcessingFailedError után ugyanabba a konténerbe újra feltölt');
     assert.equal(mid, 'm9');
     const ct = log.find((l) => l.path === '/178/media');
     assert.equal(ct.form.media_type, 'REELS');

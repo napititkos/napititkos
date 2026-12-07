@@ -141,8 +141,10 @@ export async function renderReel({ data, out, coverOut = null, theme = 'dark', x
       '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
       ...audio.input,
       '-map', '0:v', '-map', '1:a', ...audio.filter, '-t', (frames / FPS).toFixed(3),
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS),
-      '-c:a', 'aac', '-b:a', '128k',
+      // az Instagram Reels ajánlása szerint: zárt GOP, 2 mp-es kulcskockák, AAC 48 kHz, legfeljebb 128 kbps
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.1', '-r', String(FPS),
+      '-g', String(FPS * 2), '-keyint_min', String(FPS * 2), '-sc_threshold', '0', '-flags', '+cgop',
+      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
       '-movflags', '+faststart', out,
     ], { stdio: ['pipe', 'inherit', 'inherit'] });
     const done = new Promise((ok, fail) => ff.on('exit', (c) => (c === 0 ? ok() : fail(new Error(`ffmpeg kilépési kód: ${c}`)))));
