@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { addDays, mondayOf, reelCaptions, reelEntries, reelTokens, reelWeekFor, todayEntry } from '../lib/reelData.js';
+import { addDays, dailyReelCaptions, mondayOf, reelCaptions, reelEntries, reelTokens, reelWeekFor, todayEntry } from '../lib/reelData.js';
 import { metaClient } from '../scripts/reel/meta.mjs';
 
 test('heti videó: az előző teljes hét, hétfőtől vasárnapig', () => {
@@ -73,6 +73,28 @@ test('heti videó: feliratok a dátumtartománnyal, megfejtés és em-dash nélk
   assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/titkosiras'));
   assert.ok(/profilban/.test(c.ig) && !c.ig.includes('https://'));
   for (const s of Object.values(c)) assert.ok(!s.includes('\u2014') && !s.includes('\u2013'));
+});
+
+const hashtagCount = (s) => (s.match(/#[^\s#]+/g) || []).filter((h) => !/^#\d+$/.test(h)).length;
+
+test('heti videó: a link hozzászólásban (FB és IG), TikTokon legfeljebb 5 hashtag', () => {
+  const c = reelCaptions({ from: '2026-11-30', to: '2026-12-06', siteUrl: 'https://www.napititkos.hu' });
+  assert.ok(/első hozzászólásban/.test(c.fb) && /első hozzászólásban/.test(c.ig));
+  assert.ok(c.igComment.endsWith('https://www.napititkos.hu/titkosiras'));
+  assert.ok(hashtagCount(c.tt) <= 5, c.tt);
+  assert.ok(!c.tt.includes('#fyp'));
+});
+
+test('napi videó: feliratok a sorszámmal és dátummal, link csak hozzászólásban, TikTokon max. 5 hashtag', () => {
+  const c = dailyReelCaptions({ dayNumber: 303, date: '2026-12-08', siteUrl: 'https://www.napititkos.hu' });
+  assert.ok(c.fb.startsWith('Kriptikus rejtvény #303 · 2026. december 8.'), c.fb);
+  assert.ok(!c.fb.includes('https://') && !c.ig.includes('https://'));
+  assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/titkosiras'));
+  assert.ok(c.igComment.endsWith('https://www.napititkos.hu/titkosiras'));
+  assert.ok(hashtagCount(c.tt) <= 5, c.tt);
+  assert.ok(c.ytTitle.length <= 100 && c.ytTitle.includes('#Shorts'));
+  assert.ok(c.ytDescription.includes('https://www.napititkos.hu/titkosiras'));
+  for (const s of Object.values(c)) assert.ok(!s.includes('\u2014') && !s.includes('\u2013'), s);
 });
 
 // Hamis Graph szerver a feltöltésekhez.
@@ -228,7 +250,8 @@ test('tutorial: 8 epizód, a posztszövegekben a cím www nélkül, YouTube-cím
   assert.equal(TUTORIAL_EPISODES.length, 8);
   const c = tutorialCaptions(TUTORIAL_EPISODES[5], 'https://www.napititkos.hu');
   assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/sudoku'));
-  assert.ok(c.ig.includes(' napititkos.hu oldalon') && !c.ig.includes('www.'));
+  assert.ok(/első hozzászólásban/.test(c.ig) && !c.ig.includes('https://'));
+  assert.ok(c.tt.includes(' napititkos.hu ') && !c.tt.includes('www.'));
   assert.ok(c.ytDescription.startsWith('Kisokos: Sudoku - Így fejtsd meg! Próbáld ki'));
   // csak egyszer szerepel az „Így fejtsd meg!”, és nincs „Így működik” / „Így játssz”
   for (const ep of TUTORIAL_EPISODES) {
@@ -239,6 +262,18 @@ test('tutorial: 8 epizód, a posztszövegekben a cím www nélkül, YouTube-cím
   }
   assert.ok(c.ytTitle.length <= 100 && c.ytTitle.includes('#Shorts'));
   for (const s of Object.values(c)) assert.ok(!s.includes('\u2013') && !s.includes('\u2014'));
+  // TikTokon legfeljebb 5 hashtag, Instagramon a link hozzászólásban
+  for (const ep of TUTORIAL_EPISODES) {
+    const k = tutorialCaptions(ep, 'https://www.napititkos.hu');
+    assert.ok(hashtagCount(k.tt) <= 5, k.tt);
+    assert.ok(k.igComment && k.igComment.includes('https://www.napititkos.hu'));
+  }
+});
+
+test('tutorial: tikTokTags legfeljebb 5 hashtaget hagy meg', async () => {
+  const { tikTokTags } = await import('../lib/tutorialReel.js');
+  assert.equal(tikTokTags('#a #b #c #d #e #f #g'), '#a #b #c #d #e');
+  assert.equal(tikTokTags('#a szó #b'), '#a #b');
 });
 
 test('tutorial: mind a 8 epizód forgatókönyve teljes (szövegek, tábla, megoldás)', async () => {

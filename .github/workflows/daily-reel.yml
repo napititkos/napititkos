@@ -1,0 +1,83 @@
+# A napi titkosírás rövid videója (Reels / Shorts / TikTok), 3 naponta délben, 2026. december
+# 8-tól (az esedékességet az oldal dönti el: /api/social/daily-reel). A videóban nincs megfejtés;
+# a link hozzászólásba megy (Facebook, Instagram), a YouTube-on a leírásba, a TikTokon a profilba.
+# Mivel a GitHub UTC-ben ütemez, két időpontban indul (télen-nyáron is legyen egy déli futás); a
+# szkript csak 11 és 14 óra között (magyar idő) posztol, és amit már kiposztolt, azt nem ismétli.
+# Szükséges titkok: ugyanazok, mint a heti videónál (weekly-reel.yml).
+# Kézi indítás: alapból próbafuttatás (renderel, a videó letölthető az Artifacts közül, és ha a
+# YouTube össze van kapcsolva, oda privát [TESZT] videót tölt fel); a "dry_run" kikapcsolásával
+# posztol is (akkor is, ha ma nem esedékes).
+name: Napi titkosírás videó
+
+on:
+  schedule:
+    - cron: '43 9 * * *'
+    - cron: '43 10 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Próbafuttatás (renderel; csak a YouTube-ra tölt fel privát tesztvideót)'
+        type: boolean
+        default: true
+      date:
+        description: 'A nap (YYYY-MM-DD), üresen a mai'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: puppeteer-core (külön mappába, a projekt függőségeit nem érinti)
+        run: |
+          mkdir -p "$RUNNER_TEMP/reeldeps"
+          cd "$RUNNER_TEMP/reeldeps"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund puppeteer-core@24
+      - name: Videó elkészítése és posztolása
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.napititkos.hu' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          REEL_FROM: ${{ inputs.date }}
+          REEL_ORA_ABLAK: ${{ github.event_name == 'schedule' && '11-14' || '' }}
+          REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          REEL_DEPS: ${{ runner.temp }}/reeldeps
+          # a repóban titkosítva tárolt lofi számok kulcsa (licenc: nem tehetők közzé önállóan)
+          REEL_ZENE_KULCS: ${{ secrets.REEL_ZENE_KULCS }}
+          # Opcionális repó-változók a zenéhez (licencelt zenefájl a repóban, kezdőpont, elhalkulás):
+          REEL_MUSIC: ${{ vars.REEL_MUSIC }}
+          REEL_MUSIC_START: ${{ vars.REEL_MUSIC_START }}
+          REEL_FADE_OUT: ${{ vars.REEL_FADE_OUT }}
+          # 1 = a TikTok-piszkozat zene nélkül megy (a zenét a TikTok zenetárából választod)
+          REEL_TIKTOK_NEMA: ${{ vars.REEL_TIKTOK_NEMA }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE=--mindenkepp; fi
+          node scripts/reel/post.mjs --napi --out "$RUNNER_TEMP/reel" ${REEL_DRY:+--dry} $FORCE
+      - name: A videó mentése (7 napig letölthető)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: napi-reel
+          path: |
+            ${{ runner.temp }}/reel/*.mp4
+            ${{ runner.temp }}/reel/*-borito.png
+          retention-days: 7
+          if-no-files-found: ignore
