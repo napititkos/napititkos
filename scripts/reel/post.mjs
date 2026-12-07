@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderReel } from './render.mjs';
 import { metaClient } from './meta.mjs';
+import { blobHost } from './blobHost.mjs';
 import { tiktokClient } from './tiktok.mjs';
 import { youtubeClient } from './youtube.mjs';
 import { musicSettings } from './render.mjs';
@@ -162,6 +163,22 @@ for (const [p, id, fields, what] of [['fb', process.env.FB_PAGE_ID, 'name', 'Fac
     console.error(`${what} nem érhető el ezzel a tokennel (${err.message}). Nézd meg, hogy a GitHub-titkok (FB_PAGE_ID, IG_USER_ID, FB_PAGE_TOKEN) ugyanazok-e, mint a Vercelen; ${p} most kimarad.`);
   }
 }
+// Az Instagram az eredeti videót nyilvános tárhelyről (Vercel Blob) tölti le, ha az be van állítva.
+// A próbafuttatás ki is próbálja: feltölti és rögtön törli a borítóképet.
+let igHost = null;
+if (files.ig) {
+  igHost = await blobHost({ site, auth, log });
+  if (igHost && dry && covers.ig.png) {
+    try {
+      const h = await igHost(covers.ig.png, 'image/png');
+      await h.cleanup();
+      log('Nyilvános tárhely (Vercel Blob): rendben (próbafájl fel és törölve).');
+    } catch (err) {
+      failed = true;
+      console.error(`Nyilvános tárhely (Vercel Blob) hiba: ${err.message}`);
+    }
+  }
+}
 
 if (dry) {
   // Próbafuttatás: a YouTube-ra (ha össze van kapcsolva) privát tesztvideó megy fel, hogy a
@@ -255,7 +272,7 @@ if (files.fb) {
 }
 if (files.ig) {
   await postTo('ig', async (onCommit) => {
-    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs, onCommit, fallbackPageId: process.env.FB_PAGE_ID || null, onWarn: log });
+    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, coverFile: covers.ig.png, pollMs, onCommit, fallbackPageId: process.env.FB_PAGE_ID || null, onWarn: log, host: igHost });
     await mark('ig', id, (await meta.permalink(id).catch(() => null)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
     // A link hozzászólásban (ehhez a tokennek hozzászólási jog is kell; ha nincs, a videó attól még kiment).

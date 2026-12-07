@@ -169,6 +169,9 @@ test('Instagram: ha a közvetlen feltöltést a Meta tartósan elutasítja, rejt
       if (u.pathname === '/178/media' && form.upload_type === 'resumable') return send({ id: 'ct1', uri: `${base}/up/ct1` });
       if (u.pathname === '/up/ct1') return send({ debug_info: { retriable: false, type: 'ProcessingFailedError', message: 'Request processing failed' } }, 400);
       if (u.pathname === '/111/videos') return send({ id: 'hv1' });
+      if (u.pathname === '/111/photos') return send({ id: 'ph1' });
+      if (u.pathname === '/ph1' && req.method === 'GET') return send({ images: [{ width: 540, source: `${base}/cdn/kicsi.jpg` }, { width: 1080, source: `${base}/cdn/nagy.jpg` }] });
+      if (u.pathname === '/ph1' && req.method === 'DELETE') return send({ success: true });
       if (u.pathname === '/hv1' && req.method === 'GET') return send(++polls < 2 ? { status: { video_status: 'processing' } } : { status: { video_status: 'ready' }, source: `${base}/cdn/hv1.mp4` });
       if (u.pathname === '/hv1' && req.method === 'DELETE') return send({ success: true });
       if (u.pathname === '/178/media' && form.video_url) return send({ id: 'ct2' });
@@ -180,12 +183,14 @@ test('Instagram: ha a közvetlen feltöltést a Meta tartósan elutasítja, rejt
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const file = path.join(os.tmpdir(), `ig-kerulo-${process.pid}.mp4`);
   fs.writeFileSync(file, Buffer.alloc(5000, 2));
+  const png = path.join(os.tmpdir(), `ig-borito-${process.pid}.png`);
+  fs.writeFileSync(png, Buffer.from('89504e470d0a1a0a', 'hex'));
   try {
     const base = `http://127.0.0.1:${srv.address().port}`;
     const meta = metaClient({ token: 'tok', graphBase: base, sleep: async () => {} });
     const warns = [];
     let committed = false;
-    const id = await meta.instagramReel({ igUserId: '178', file, caption: 'IG szöveg', thumbOffsetMs: 3000, pollMs: 0, fallbackPageId: '111', onWarn: (m) => warns.push(m), onCommit: () => { committed = true; } });
+    const id = await meta.instagramReel({ igUserId: '178', file, caption: 'IG szöveg', thumbOffsetMs: 3000, pollMs: 0, coverFile: png, fallbackPageId: '111', onWarn: (m) => warns.push(m), onCommit: () => { committed = true; } });
     assert.equal(id, 'm2');
     assert.ok(committed);
     assert.equal(log.filter((l) => l.path === '/up/ct1').length, 3, 'előbb háromszor próbálja a közvetlen feltöltést');
@@ -199,6 +204,11 @@ test('Instagram: ha a közvetlen feltöltést a Meta tartósan elutasítja, rejt
     assert.equal(c2.form.thumb_offset, '3000');
     assert.equal(log.find((l) => l.path === '/178/media_publish').form.creation_id, 'ct2');
     assert.ok(log.some((l) => l.path === '/hv1' && l.method === 'DELETE'), 'a segédvideó törlődik');
+    // saját borítókép: rejtett fotóként fel, a legnagyobb változata cover_url-ként mindkét konténerben, utána törlődik
+    const ph = log.find((l) => l.path === '/111/photos');
+    assert.ok(/name="published"\r\n\r\nfalse/.test(ph.raw.toString('latin1')));
+    assert.ok(log.filter((l) => l.path === '/178/media').every((l) => l.form.cover_url === `${base}/cdn/nagy.jpg`));
+    assert.ok(log.some((l) => l.path === '/ph1' && l.method === 'DELETE'), 'a rejtett borítókép törlődik');
     assert.equal(warns.length, 1);
     // kerülőút nélkül (fallbackPageId nélkül) a hiba továbbmegy, és nincs rejtett videó
     const n = log.length;
@@ -206,6 +216,76 @@ test('Instagram: ha a közvetlen feltöltést a Meta tartósan elutasítja, rejt
     assert.ok(!log.slice(n).some((l) => l.path === '/111/videos'));
   } finally {
     srv.close();
+    fs.rmSync(file, { force: true });
+    fs.rmSync(png, { force: true });
+  }
+});
+
+test('Instagram: nyilvános tárhellyel az eredeti videót és a borítót letöltési címről veszi át, közvetlen feltöltés nélkül; utána mindkettő törlődik', async () => {
+  const log = [];
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (d) => chunks.push(d));
+    req.on('end', () => {
+      const u = new URL(req.url, 'http://x');
+      const form = Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString()));
+      log.push({ method: req.method, path: u.pathname, form });
+      const send = (o) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (u.pathname === '/178/media') return send({ id: 'ct5' });
+      if (u.pathname === '/ct5') return send({ status_code: 'FINISHED' });
+      if (u.pathname === '/178/media_publish') return send({ id: 'm5' });
+      res.writeHead(404); res.end('{}');
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const file = path.join(os.tmpdir(), `ig-blob-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(100, 1));
+  const png = path.join(os.tmpdir(), `ig-blob-${process.pid}.png`);
+  fs.writeFileSync(png, Buffer.from('89504e470d0a1a0a', 'hex'));
+  try {
+    const meta = metaClient({ token: 'tok', graphBase: `http://127.0.0.1:${srv.address().port}`, sleep: async () => {} });
+    const hosted = [], cleaned = [];
+    const host = async (f, type) => { hosted.push([path.extname(f), type]); const url = `https://x.public.blob.vercel-storage.com/${path.basename(f)}`; return { url, cleanup: async () => { cleaned.push(url); } }; };
+    const id = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', coverFile: png, pollMs: 0, fallbackPageId: '111', host });
+    assert.equal(id, 'm5');
+    assert.deepEqual(hosted, [['.png', 'image/png'], ['.mp4', 'video/mp4']]);
+    const c = log.find((l) => l.path === '/178/media');
+    assert.equal(c.form.video_url, `https://x.public.blob.vercel-storage.com/${path.basename(file)}`);
+    assert.equal(c.form.cover_url, `https://x.public.blob.vercel-storage.com/${path.basename(png)}`);
+    assert.ok(!c.form.upload_type, 'nincs közvetlen (resumable) feltöltés');
+    assert.ok(!log.some((l) => l.path.startsWith('/111/')), 'nincs rejtett Facebook-segédfájl');
+    assert.equal(cleaned.length, 2, 'a videó és a borító is törlődik');
+  } finally {
+    srv.close();
+    fs.rmSync(file, { force: true });
+    fs.rmSync(png, { force: true });
+  }
+});
+
+test('blobHost: kulcs az oldaltól, nyilvános, véletlen utótagú feltöltés és törlés; beállítás nélkül null', async () => {
+  const { blobHost } = await import('../scripts/reel/blobHost.mjs');
+  const file = path.join(os.tmpdir(), `blob-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(10, 1));
+  try {
+    const calls = [];
+    const sdk = {
+      put: async (name, body, opts) => { calls.push(['put', name, body.length, opts]); return { url: 'https://s.public.blob.vercel-storage.com/reel/x-abc.mp4' }; },
+      del: async (url, opts) => { calls.push(['del', url, opts]); },
+    };
+    const okFetch = async (url, init) => { calls.push(['fetch', url, init.headers.Authorization]); return new Response(JSON.stringify({ token: 'vercel_blob_rw_x' }), { status: 200 }); };
+    const host = await blobHost({ site: 'https://oldal', auth: { Authorization: 'Bearer cron' }, fetchImpl: okFetch, sdk });
+    const h = await host(file, 'video/mp4');
+    await h.cleanup();
+    assert.deepEqual(calls[0], ['fetch', 'https://oldal/api/social/reel/blob', 'Bearer cron']);
+    assert.equal(calls[1][1], `reel/${path.basename(file)}`);
+    assert.deepEqual({ ...calls[1][3] }, { access: 'public', addRandomSuffix: true, contentType: 'video/mp4', token: 'vercel_blob_rw_x', multipart: false });
+    assert.deepEqual(calls[2], ['del', 'https://s.public.blob.vercel-storage.com/reel/x-abc.mp4', { token: 'vercel_blob_rw_x' }]);
+    assert.equal(h.url, 'https://s.public.blob.vercel-storage.com/reel/x-abc.mp4');
+    const none = await blobHost({ site: 'https://oldal', auth: {}, fetchImpl: async () => new Response('{}', { status: 404 }), sdk });
+    assert.equal(none, null);
+    const bad = await blobHost({ site: 'https://oldal', auth: {}, fetchImpl: async () => { throw new Error('hálózat'); }, sdk });
+    assert.equal(bad, null);
+  } finally {
     fs.rmSync(file, { force: true });
   }
 });

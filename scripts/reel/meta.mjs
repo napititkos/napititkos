@@ -146,25 +146,81 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     }
   }
 
-  // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc).
+  // Rejtett (közzé nem tett) Facebook-oldalfotó a Meta CDN-jén: az Instagram-borítókép (cover_url)
+  // nyilvános címe. A legnagyobb felbontású változat címét adja vissza.
+  async function hostPhoto({ pageId, file }) {
+    const fd = new FormData();
+    fd.append('published', 'false');
+    fd.append('temporary', 'true');
+    fd.append('source', new Blob([fs.readFileSync(file)], { type: file.endsWith('.png') ? 'image/png' : 'image/jpeg' }), 'borito.png');
+    const j = await json(await fetchImpl(`${base}/${pageId}/photos`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd, signal: AbortSignal.timeout(120000) }));
+    if (!j.id) throw new MetaError('Facebook: a borítókép feltöltése nem adott azonosítót');
+    const p = await graph(j.id, { fields: 'images' }, 'GET');
+    const best = (p.images || []).slice().sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+    if (!best?.source || !hostedAllowed(best.source)) throw new MetaError('Facebook: a borítókép címe hiányzik vagy váratlan');
+    return { id: j.id, url: best.source };
+  }
+
+  // host: nem kötelező; async (fájl, típus) => { url, cleanup } - a fájlt nyilvános címre teszi (Vercel
+  // Blob). Ha meg van adva, az Instagram az EREDETI videót innen tölti le (video_url), és a
+  // borítókép is innen jön; ha nem sikerül, marad a közvetlen feltöltés / Facebookos kerülőút.
+  // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc); coverFile: saját borítókép
+  // (PNG/JPG), ami rejtett Facebook-fotóként kerül fel, és az Instagram cover_url-ként veszi át
+  // (ehhez kell a fallbackPageId); ha ez nem sikerül, marad a thumbOffsetMs.
   // fallbackPageId: ha meg van adva, és a közvetlen feltöltés tartósan elutasítva, a rejtett
   // Facebook-videós kerülőút (lásd fent) ezen az oldalon.
-  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72, onCommit = () => {}, fallbackPageId = null, onWarn = () => {} }) {
+  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, coverFile = null, pollMs = 5000, maxPolls = 72, onCommit = () => {}, fallbackPageId = null, onWarn = () => {}, host = null }) {
+    const cleanups = [];
+    let cover = null;
+    if (coverFile && (host || fallbackPageId)) {
+      try {
+        if (host) {
+          const h = await host(coverFile, coverFile.endsWith('.png') ? 'image/png' : 'image/jpeg');
+          cleanups.push(h.cleanup);
+          cover = { url: h.url };
+        } else {
+          cover = await hostPhoto({ pageId: fallbackPageId, file: coverFile });
+          cleanups.push(() => graph(cover.id, {}, 'DELETE'));
+        }
+      } catch (err) {
+        onWarn(`Instagram borítókép: ${err.message}; a videó egy kockája lesz a borító.`);
+      }
+    }
+    let direct = null;
+    if (host) {
+      try {
+        const h = await host(file, 'video/mp4');
+        cleanups.push(h.cleanup);
+        direct = h.url;
+      } catch (err) {
+        onWarn(`Instagram: a videó nyilvános tárhelyre tétele nem sikerült (${err.message}), közvetlen feltöltéssel próbálja.`);
+      }
+    }
     const container = async (extra) => {
-      const c = await graph(`${igUserId}/media`, { media_type: 'REELS', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}), ...extra });
+      const c = await graph(`${igUserId}/media`, {
+        media_type: 'REELS', caption, share_to_feed: 'true',
+        ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}),
+        ...(cover ? { cover_url: cover.url } : {}),
+        ...extra,
+      });
       if (!c.id) throw new MetaError('Instagram: nincs konténer');
       return c;
     };
-    let c = await container({ upload_type: 'resumable' });
     let hosted = null;
     try {
-      try {
-        await uploadRetry(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
-      } catch (err) {
-        if (err.type !== 'ProcessingFailedError' || !fallbackPageId) throw err;
-        onWarn(`Instagram: a közvetlen feltöltést a Meta elutasította (${err.message}), letöltési címről próbálja.`);
-        hosted = await hostVideo({ pageId: fallbackPageId, file, pollMs, maxPolls });
-        c = await container({ video_url: hosted.url });
+      let c;
+      if (direct) {
+        c = await container({ video_url: direct });
+      } else {
+        c = await container({ upload_type: 'resumable' });
+        try {
+          await uploadRetry(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
+        } catch (err) {
+          if (err.type !== 'ProcessingFailedError' || !fallbackPageId) throw err;
+          onWarn(`Instagram: a közvetlen feltöltést a Meta elutasította (${err.message}), letöltési címről próbálja.`);
+          hosted = await hostVideo({ pageId: fallbackPageId, file, pollMs, maxPolls });
+          c = await container({ video_url: hosted.url });
+        }
       }
       // A videó feldolgozása perceket is igénybe vehet.
       for (let i = 0; ; i++) {
@@ -181,6 +237,13 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     } finally {
       // a rejtett segédvideó törlése (az Instagram addigra átvette)
       if (hosted) await graph(hosted.id, {}, 'DELETE').catch((err) => onWarn(`A rejtett Facebook-segédvideó nem törlődött (${err.message}); a Meta Business Suite-ban törölheted.`));
+      for (const fn of cleanups) {
+        try {
+          await fn();
+        } catch (err) {
+          onWarn(`Egy ideiglenes fájl (borítókép vagy videó) nem törlődött: ${err.message}`);
+        }
+      }
     }
   }
 
@@ -194,5 +257,5 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     }
   }
 
-  return { graph, upload, uploadAllowed, thumbnail, hostVideo, facebookReel, instagramReel, comment, permalink };
+  return { graph, upload, uploadAllowed, thumbnail, hostVideo, hostPhoto, facebookReel, instagramReel, comment, permalink };
 }

@@ -49,7 +49,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/reeldeps"
           cd "$RUNNER_TEMP/reeldeps"
           npm init -y > /dev/null
-          npm install --no-audit --no-fund puppeteer-core@24
+          npm install --no-audit --no-fund puppeteer-core@24 @vercel/blob@2
       - name: Videó elkészítése és posztolása
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://www.napititkos.hu' }}
