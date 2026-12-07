@@ -19,7 +19,12 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
   async function json(res) {
     const j = await res.json().catch(() => ({}));
     // a Graph API "error", a feltöltő (rupload) "debug_info" mezőben adja a hiba okát
-    if (!res.ok || j.error) throw new MetaError(j.error?.message || j.debug_info?.message || `HTTP ${res.status}`);
+    if (!res.ok || j.error) {
+      const err = new MetaError(j.error?.message || j.debug_info?.message || `HTTP ${res.status}`);
+      err.status = res.status;
+      err.type = j.debug_info?.type || null;
+      throw err;
+    }
     return j;
   }
 
@@ -41,6 +46,21 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
       return (u.protocol === 'https:' && (u.host === 'rupload.facebook.com' || u.host.endsWith('.facebook.com'))) || u.host === baseHost;
     } catch {
       return false;
+    }
+  }
+
+  // A feltöltő (rupload) egy friss konténerbe az első kérésre gyakran ProcessingFailedError-t ad,
+  // ugyanoda újraküldve viszont sikerül (a Meta útmutatója is újrafeltöltést javasol): legfeljebb
+  // háromszor próbálja, 5 mp szünettel. Más hibánál nem próbálja újra.
+  async function uploadRetry(url, file, tries = 3) {
+    for (let i = 1; ; i++) {
+      try {
+        return await upload(url, file);
+      } catch (err) {
+        const again = err.type === 'ProcessingFailedError' || err.status >= 500;
+        if (!again || i >= tries) throw err;
+        await sleep(5000);
+      }
     }
   }
 
@@ -73,7 +93,7 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     const start = await graph(`${pageId}/video_reels`, { upload_phase: 'start' });
     if (!start.video_id) throw new MetaError('Facebook: nincs video_id');
     const url = start.upload_url || `https://rupload.facebook.com/video-upload/${DEFAULT_GRAPH_VERSION}/${start.video_id}`;
-    const up = await upload(url, file);
+    const up = await uploadRetry(url, file);
     if (up.success === false) throw new MetaError('Facebook: a feltöltés nem sikerült');
     if (thumb) {
       try {
@@ -96,7 +116,7 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
   async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72, onCommit = () => {} }) {
     const c = await graph(`${igUserId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}) });
     if (!c.id) throw new MetaError('Instagram: nincs konténer');
-    await upload(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
+    await uploadRetry(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
     // A videó feldolgozása perceket is igénybe vehet.
     for (let i = 0; ; i++) {
       const s = await graph(c.id, { fields: 'status_code,status' }, 'GET');
