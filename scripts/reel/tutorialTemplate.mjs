@@ -56,7 +56,7 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 #main .board { position: absolute; left: 0; top: 440px; width: 100%; height: 760px; }
 .bubble { position: absolute; left: 60px; top: 1230px; width: 960px; min-height: 250px; padding: 34px 40px 34px 190px; border-radius: 44px;
   background: ${C.card}; border: 3px solid ${C.line}; }
-.bubble img { position: absolute; left: 30px; top: 30px; width: 130px; }
+.bubble img { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); width: 130px; }
 .bubble .txt { position: relative; font-size: 44px; line-height: 1.32; font-weight: 800; color: ${C.ink}; }
 .bubble .txt > span { position: absolute; left: 0; top: 0; width: 100%; }
 .ghost { opacity: 0; }
@@ -80,6 +80,8 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .arrows { position: absolute; left: 0; top: 0; overflow: visible; z-index: 0; }
 .clue { position: relative; z-index: 1; text-align: center; line-height: 1.75; font-weight: 800; }
 .clue .tk, .clue .pt, .clue .en { background-color: ${C.card}; }
+/* a szóközök átlátszók: a szavak közötti résben a nyíl szára végig látszik (nem törik ketté) */
+.clue .pt.sp { background-color: transparent; }
 .clue .tk { background-repeat: no-repeat; border-radius: 10px; padding: 0 6px; margin: 0 -3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .clue .en { color: ${C.soft}; white-space: nowrap; display: inline-block; padding: 0 0.12em; margin-left: 0.1em; transform-origin: 50% 55%; }
 .labels { position: relative; z-index: 1; display: flex; justify-content: space-around; margin-top: 140px; }
@@ -151,6 +153,24 @@ const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const SVGNS = 'http://www.w3.org/2000/svg';
+// A nyíl függőleges szára egy szó alól indul. Ha egyenesen lefelé az alatta lévő sorok egy szava
+// mögött menne át (a kiemelés háttere eltakarná, és a nyíl kettétörtnek látszana), a szón belül
+// arrébb csúszik, ahol szabad az út (szóköz vagy sorvég fölé); ha nincs ilyen, marad a közepén.
+// lx: a címke közepe. Ha a szár pontosan fölötte is lehet, oda kerül (egyenes nyíl); különben nem
+// kerülhet 40 képpontnál közelebb hozzá, mert az apró lépcső a nyílban elcsúszásnak látszana.
+function dropX(r, prefer, words, left, lx = null) {
+  const below = words.filter((w) => w.top > r.bottom - 2);
+  const free = (x) => !below.some((w) => x + left > w.left - 7 && x + left < w.right + 7);
+  const lo = r.left - left + 8, hi = r.right - left - 8;
+  if (lx !== null && lx >= lo && lx <= hi && free(lx) && Math.abs(lx - prefer) < 60) return lx;
+  const ok = (x) => free(x) && (lx === null || Math.abs(x - lx) < 0.5 || Math.abs(x - lx) >= 40);
+  if (ok(prefer)) return prefer;
+  let best = null;
+  for (let x = lo; x <= hi; x += 2) if (ok(x) && (best === null || Math.abs(x - prefer) < Math.abs(best - prefer))) best = x;
+  if (best === null) for (let x = lo; x <= hi; x += 2) if (free(x) && (best === null || Math.abs(x - prefer) < Math.abs(best - prefer))) best = x;
+  return best === null ? prefer : best;
+}
+
 // Gépelés-animáció: a szöveg betűnként jelenik meg. A még nem gépelt rész láthatatlanul a helyén
 // van, ugyanabban a szövegfolyamban (nincs közöttük elválasztó elem), így a sortörés már az első
 // betűnél a végleges helyén van, és a sor végi szó nem ugrik át a következő sorba.
@@ -209,7 +229,13 @@ const TYPE_AT = 0.15;
 // 10%-kal tempósabb, mint a számított olvasási idő (a néző meg is állíthatja a videót).
 const PACE = 0.9;
 const qNear = (d) => (G ? Math.max(1, Math.round(d / G.period)) * G.period : d);
-const beatDur = beats.map((b, i) => qNear(PACE * Math.max(4, TYPE_AT + readTime(b.text.length) + (i === 0 ? OVER / 2 : 0))));
+// Felolvasással (voiceDur: a felolvasott szöveg hossza mp-ben) a lépés legalább addig tart, amíg
+// a kos végigmondja, plusz egy kis szünet.
+const beatDur = beats.map((b, i) => {
+  const first = i === 0 ? OVER / 2 : 0;
+  const d = qNear(PACE * Math.max(4, TYPE_AT + readTime(b.text.length) + first));
+  return b.voiceDur ? Math.max(d, qUp(TYPE_AT + b.voiceDur + 0.6 + first)) : d;
+});
 // A nyitókép addig marad, amíg minden felirata kényelmesen elolvasható (az utolsó 1,6 mp-nél jelenik meg).
 const titleChars = ('napititkos.hu ' + ep.title + ' KISOKOS ' + ep.part + (ep.part === P.how ? '' : ' ' + P.how)).length;
 const TITLE_HOLD = Math.max(3.2, 0.2 + readTime(titleChars));
@@ -286,7 +312,7 @@ if (data.kind === 'titkos') {
     const clue = el('div', 'clue');
     const toks = []; const plain = [];
     for (const tk of task.tokens) {
-      if (tk.w < 0) { const pt = el('span', 'pt'); pt.textContent = tk.t; clue.appendChild(pt); plain.push(pt); continue; }
+      if (tk.w < 0) { const pt = el('span', tk.t.trim() ? 'pt' : 'pt sp'); pt.textContent = tk.t; clue.appendChild(pt); plain.push(pt); continue; }
       const sp = el('span', 'tk'); sp.textContent = tk.t; clue.appendChild(sp); toks.push({ node: sp, m: tk.m || [] }); plain.push(sp);
     }
     clue.appendChild(document.createTextNode(' ')); const en = el('span', 'en', esc(task.enumeration)); clue.appendChild(en);
@@ -329,20 +355,27 @@ if (data.kind === 'titkos') {
       // a nyilak sávjainak annyi hely kell, ahány tipptípus van
       C2.labels.style.marginTop = (64 + Math.max(0, order.length - 1) * 34) + 'px';
       let fs = len <= 40 ? 60 : len <= 80 ? 54 : 48;
-      for (; fs >= 34; fs -= 2) { clue.style.fontSize = fs + 'px'; clue.style.lineHeight = fs < 50 ? '1.6' : '1.75'; if (card.offsetHeight <= 760) break; }
+      // ha nem fér el legalább 44 képpontos betűvel, szűkebb sorközzel próbáljuk
+      const fit = (lh, min) => { for (let f = fs; f >= min; f -= 2) { clue.style.fontSize = f + 'px'; clue.style.lineHeight = lh; const lastTok = C2.plain[C2.plain.length - 1]; const enAlone = lastTok && C2.en.getBoundingClientRect().top > lastTok.getBoundingClientRect().bottom - 4; if (card.offsetHeight <= 760 && !enAlone) return true; } return false; };
+      if (!fit('1.75', 44)) fit('1.6', 34);
       const cr = card.getBoundingClientRect();
       svg.setAttribute('width', cr.width); svg.setAttribute('height', cr.height);
-      const clueBottom = clue.getBoundingClientRect().bottom - cr.top;
+      // a koordináták az SVG saját bal felső sarkához mérve (a kártya kerete miatt az eltolódna)
+      const or = svg.getBoundingClientRect();
+      const clueBottom = clue.getBoundingClientRect().bottom - or.top;
+      // a mondat összes szavának (és írásjelének) téglalapja, soronként
+      const words = [];
+      for (const n of clue.children) for (const r of n.getClientRects()) if (r.width > 4 && n.textContent.trim()) words.push(r);
       order.forEach((ty, li) => {
         const col = hl[ty][1]; const laneY = clueBottom + 24 + li * 34;
-        const ch = chips[ty].getBoundingClientRect(); const lx = ch.left + ch.width / 2 - cr.left, ly = ch.top - cr.top - 4;
+        const ch = chips[ty].getBoundingClientRect(); const lx = ch.left + ch.width / 2 - or.left, ly = ch.top - or.top - 4;
         const mk = (d) => { const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', col); p.setAttribute('stroke-width', '6'); p.setAttribute('stroke-linecap', 'square'); p.setAttribute('pathLength', '1'); p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = '1'; svg.appendChild(p); return p; };
         const xs = [lx]; const drops = [];
         for (const tk of toks) {
           if (!tk.m.includes(ty)) continue;
           const rs = tk.node.getClientRects(); const r = rs[rs.length - 1];
-          const x = r.left + r.width / 2 - cr.left + (tk.m.length > 1 ? (tk.m.indexOf(ty) - (tk.m.length - 1) / 2) * 16 : 0);
-          drops.push(mk('M' + x + ' ' + (r.bottom - cr.top - 2) + 'V' + laneY)); xs.push(x);
+          const x = dropX(r, r.left + r.width / 2 - or.left + (tk.m.length > 1 ? (tk.m.indexOf(ty) - (tk.m.length - 1) / 2) * 16 : 0), words, or.left, lx);
+          drops.push(mk('M' + x + ' ' + (r.bottom - or.top - 2) + 'V' + laneY)); xs.push(x);
         }
         const lane = mk('M' + Math.min(...xs) + ' ' + laneY + 'H' + Math.max(...xs));
         const down = mk('M' + lx + ' ' + laneY + 'V' + (ly - 10));

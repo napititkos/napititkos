@@ -60,13 +60,21 @@ export default function LeaderboardModal() {
 
   // Fülváltáskor csak a keretben lévő lista töltődik újra (a fejléc és a lábléc helyben marad).
   const bodyRef = useRef(null);
+  // Gyors fülváltáskor egy korábbi (lassabb) kérés válasza ne írja felül az épp kiválasztott játék
+  // listáját: csak a legutolsó kérés eredménye kerül ki.
+  const loadSeq = useRef(0);
   function load(t, sz = sudSize) {
+    const seq = ++loadSeq.current;
     setEntries(null);
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     fetch(LB_URL(t, sz), { cache: 'no-store' })
       .then((r) => r.json())
-      .then((d) => setEntries(d.entries || []))
-      .catch(() => setEntries([]));
+      .then((d) => {
+        if (seq === loadSeq.current) setEntries(d.entries || []);
+      })
+      .catch(() => {
+        if (seq === loadSeq.current) setEntries([]);
+      });
   }
   // Ha van saját eredmény, a lista odaugrik, lehetőleg úgy, hogy a saját sor középen legyen.
   useEffect(() => {
@@ -110,6 +118,7 @@ export default function LeaderboardModal() {
         }
         if (list.length < 5 || rank < 0 || rank > 2) return;
         await sleep(openAt - Date.now());
+        loadSeq.current++;
         setTab(t);
         setSudSize(sz);
         setEntries(list);

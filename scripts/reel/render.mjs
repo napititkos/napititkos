@@ -149,7 +149,8 @@ export async function renderReel({ data, out, coverOut = null, theme = 'dark', x
     }
     ff.stdin.end();
     await done;
-    return { duration, frames, grid, cover };
+    const timeline = await page.evaluate(() => window.TIMELINE);
+    return { duration, frames, grid, cover, timeline };
   } finally {
     await browser.close();
     if (ff && ff.exitCode == null && !ff.stdin.writableEnded) ff.stdin.end();

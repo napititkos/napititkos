@@ -32,6 +32,11 @@ function titkos(list) {
   return { kind: 'titkos', tasks, beats };
 }
 
+// A rejtvény egy tipptípusának szavai a videóban (a honlap Kisokosa változatlan marad).
+function withDefinition(puzzle, words) {
+  return { ...puzzle, hints: { ...puzzle.hints, definicio: { ...(puzzle.hints?.definicio || {}), enabled: true, words } } };
+}
+
 const SCRIPTS = {
   kezdetek: () =>
     titkos([
@@ -45,7 +50,7 @@ const SCRIPTS = {
           { comp: 3, text: 'A definíció a megfejtés jelentése. Általában a mondat elején vagy a végén áll.' },
         ],
         texts: {
-          intro: 'Nézzük egy rejtvényen! A mondat a megfejtés jelentését és azt is elrejti, hogyan kell összerakni.',
+          intro: 'Nézzük egy rejtvényen!',
           enumeration: 'A zárójelben lévő szám a megfejtés hossza: most egy 4 betűs szót keresünk.',
           fodder: 'Készlet: a „mozi”. Ebből a szóból formáljuk meg a megfejtést.',
           indikator: 'Mutató: a „fordulatos”. Ez megfordítást jelez: a készletet visszafelé kell olvasni.',
@@ -71,7 +76,7 @@ const SCRIPTS = {
         texts: {
           fodder: 'Második példa. Készlet: az „édesapa” és a „ladik”.',
           indikator: 'Mutatók: a „régimódi” édesapa az ATYA, az „üres” ladikból csak a széle marad, az L és a K, a „lépve” pedig közéjük teszi az ATYA szót.',
-          definicio: 'Definíció: a „sáros lesz”. Valami sáros, csúszós dolgot keresünk.',
+          definicio: 'Definíció: a „sáros lesz”. Valami sáros dolgot keresünk.',
           solution: 'L + ATYA + K = LATYAK, ami bizony sáros.',
         },
       },
@@ -79,13 +84,14 @@ const SCRIPTS = {
   betujatek: () =>
     titkos([
       {
-        puzzle: task('betujatek', 'betujatek-1'),
+        // A videóban a definíció a teljes „ma ki oldja ezt meg” (nem csak a „ma ki”).
+        puzzle: withDefinition(task('betujatek', 'betujatek-1'), [5, 6, 7, 8, 9]),
         texts: {
           intro: 'Betűjátéknál a betűket kell cserélni, mozgatni vagy összekeverni.',
           fodder: 'Készlet: a „malom”. Ezzel a szóval kell valamit csinálni.',
           indikator: 'Mutató: a „középső tengelye elgörbült”. A MALOM középső betűje, az L elgörbül, és J lesz belőle.',
-          definicio: 'Definíció: a „ma ki”. Egybeolvasva maki, ami egy félmajom.',
-          solution: 'A MALOM elgörbült tengellyel: MAJOM. Megvan!',
+          definicio: 'Definíció: a „ma ki oldja ezt meg”. Picit másképp kell olvasni: egy maki fogja megoldani, a megfejtés a makihoz kapcsolódik.',
+          solution: 'A MALOM elgörbült középső tengellyel: MAJOM.',
         },
       },
       {
