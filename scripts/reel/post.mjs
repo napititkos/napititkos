@@ -255,7 +255,7 @@ if (files.fb) {
 }
 if (files.ig) {
   await postTo('ig', async (onCommit) => {
-    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs, onCommit });
+    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs, onCommit, fallbackPageId: process.env.FB_PAGE_ID || null, onWarn: log });
     await mark('ig', id, (await meta.permalink(id).catch(() => null)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
     // A link hozzászólásban (ehhez a tokennek hozzászólási jog is kell; ha nincs, a videó attól még kiment).

@@ -153,6 +153,84 @@ test('Reels feltöltés: a feltöltő hibaüzenete (debug_info) látszik, és m�
   }
 });
 
+test('Instagram: ha a közvetlen feltöltést a Meta tartósan elutasítja, rejtett Facebook-videó letöltési címéről veszi át, utána a segédvideó törlődik', async () => {
+  const log = [];
+  let polls = 0;
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (d) => chunks.push(d));
+    req.on('end', () => {
+      const u = new URL(req.url, 'http://x');
+      const body = Buffer.concat(chunks);
+      const form = req.headers['content-type']?.startsWith('application/x-www-form-urlencoded') ? Object.fromEntries(new URLSearchParams(body.toString())) : {};
+      log.push({ method: req.method, path: u.pathname, query: Object.fromEntries(u.searchParams), headers: req.headers, size: body.length, form, raw: body });
+      const base = `http://127.0.0.1:${srv.address().port}`;
+      const send = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (u.pathname === '/178/media' && form.upload_type === 'resumable') return send({ id: 'ct1', uri: `${base}/up/ct1` });
+      if (u.pathname === '/up/ct1') return send({ debug_info: { retriable: false, type: 'ProcessingFailedError', message: 'Request processing failed' } }, 400);
+      if (u.pathname === '/111/videos') return send({ id: 'hv1' });
+      if (u.pathname === '/hv1' && req.method === 'GET') return send(++polls < 2 ? { status: { video_status: 'processing' } } : { status: { video_status: 'ready' }, source: `${base}/cdn/hv1.mp4` });
+      if (u.pathname === '/hv1' && req.method === 'DELETE') return send({ success: true });
+      if (u.pathname === '/178/media' && form.video_url) return send({ id: 'ct2' });
+      if (u.pathname === '/ct2') return send({ status_code: 'FINISHED' });
+      if (u.pathname === '/178/media_publish') return send({ id: 'm2' });
+      send({ error: { message: 'ismeretlen' } }, 404);
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const file = path.join(os.tmpdir(), `ig-kerulo-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(5000, 2));
+  try {
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const meta = metaClient({ token: 'tok', graphBase: base, sleep: async () => {} });
+    const warns = [];
+    let committed = false;
+    const id = await meta.instagramReel({ igUserId: '178', file, caption: 'IG szöveg', thumbOffsetMs: 3000, pollMs: 0, fallbackPageId: '111', onWarn: (m) => warns.push(m), onCommit: () => { committed = true; } });
+    assert.equal(id, 'm2');
+    assert.ok(committed);
+    assert.equal(log.filter((l) => l.path === '/up/ct1').length, 3, 'előbb háromszor próbálja a közvetlen feltöltést');
+    const hv = log.find((l) => l.path === '/111/videos');
+    assert.match(hv.headers['content-type'], /^multipart\/form-data/);
+    const raw = hv.raw.toString('latin1');
+    assert.ok(/name="published"\r\n\r\nfalse/.test(raw) && /name="no_story"\r\n\r\ntrue/.test(raw), 'rejtett, hírfolyamba nem kerülő videó');
+    const c2 = log.find((l) => l.path === '/178/media' && l.form.video_url);
+    assert.equal(c2.form.video_url, `${base}/cdn/hv1.mp4`);
+    assert.equal(c2.form.caption, 'IG szöveg');
+    assert.equal(c2.form.thumb_offset, '3000');
+    assert.equal(log.find((l) => l.path === '/178/media_publish').form.creation_id, 'ct2');
+    assert.ok(log.some((l) => l.path === '/hv1' && l.method === 'DELETE'), 'a segédvideó törlődik');
+    assert.equal(warns.length, 1);
+    // kerülőút nélkül (fallbackPageId nélkül) a hiba továbbmegy, és nincs rejtett videó
+    const n = log.length;
+    await assert.rejects(meta.instagramReel({ igUserId: '178', file, caption: 'x', pollMs: 0 }), /Request processing failed/);
+    assert.ok(!log.slice(n).some((l) => l.path === '/111/videos'));
+  } finally {
+    srv.close();
+    fs.rmSync(file, { force: true });
+  }
+});
+
+test('Instagram: a rejtett videó letöltési címe csak a Meta CDN-je lehet', async () => {
+  const srv = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      if (req.url.startsWith('/111/videos')) return res.end(JSON.stringify({ id: 'hv9' }));
+      res.end(JSON.stringify({ status: { video_status: 'ready' }, source: 'https://evil.example.com/x.mp4' }));
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const file = path.join(os.tmpdir(), `ig-cdn-${process.pid}.mp4`);
+  fs.writeFileSync(file, Buffer.alloc(100, 2));
+  try {
+    const meta = metaClient({ token: 'tok', graphBase: `http://127.0.0.1:${srv.address().port}`, sleep: async () => {} });
+    await assert.rejects(meta.hostVideo({ pageId: '111', file, pollMs: 0 }), /váratlan letöltési cím/);
+  } finally {
+    srv.close();
+    fs.rmSync(file, { force: true });
+  }
+});
+
 test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel, finish) és Instagram (konténer, feltöltés, várakozás, közzététel)', async () => {
   const { srv, log, base } = await fakeGraph();
   const file = path.join(os.tmpdir(), `reel-teszt-${process.pid}.mp4`);

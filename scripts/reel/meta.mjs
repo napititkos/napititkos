@@ -2,7 +2,10 @@
 // (bináris) feltöltéssel, így a videónak nem kell nyilvános címen elérhetőnek lennie.
 // - Facebook: /{oldal}/video_reels (start → feltöltés a rupload címre → borítókép → finish, PUBLISHED).
 // - Instagram: /{ig-user}/media (media_type=REELS, upload_type=resumable) → feltöltés → a
-//   feldolgozás megvárása (status_code: FINISHED) → /media_publish.
+//   feldolgozás megvárása (status_code: FINISHED) → /media_publish. Ha a Meta a közvetlen
+//   feltöltést tartósan elutasítja (ProcessingFailedError, GitHub Actionsből gyakori), a videó
+//   rejtett (közzé nem tett, hírfolyamba nem kerülő) Facebook-oldalvideóként kerül fel, és az
+//   Instagram annak letöltési címéről veszi át (video_url); utána a rejtett videó törlődik.
 // A token fejlécben megy (soha nem URL-ben), és csak a Meta (vagy a teszteknél a megadott hamis
 // Graph szerver) címére.
 import fs from 'node:fs';
@@ -112,23 +115,73 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     return graph(`${objectId}/comments`, { message });
   }
 
-  // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc).
-  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72, onCommit = () => {} }) {
-    const c = await graph(`${igUserId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}) });
-    if (!c.id) throw new MetaError('Instagram: nincs konténer');
-    await uploadRetry(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
-    // A videó feldolgozása perceket is igénybe vehet.
+  // Rejtett Facebook-oldalvideó (published=false, no_story) letöltési címmel: az Instagram ebből veszi
+  // át a videót, ha a közvetlen feltöltést elutasítja. A cím csak a Meta saját CDN-jére mutathat.
+  function hostedAllowed(url) {
+    try {
+      const u = new URL(url);
+      return (u.protocol === 'https:' && (u.host.endsWith('.fbcdn.net') || u.host.endsWith('.facebook.com'))) || u.host === baseHost;
+    } catch {
+      return false;
+    }
+  }
+  async function hostVideo({ pageId, file, pollMs = 5000, maxPolls = 72 }) {
+    const vbase = base.replace('://graph.facebook.com', '://graph-video.facebook.com');
+    const fd = new FormData();
+    fd.append('published', 'false');
+    fd.append('no_story', 'true');
+    fd.append('source', new Blob([fs.readFileSync(file)], { type: 'video/mp4' }), 'video.mp4');
+    const j = await json(await fetchImpl(`${vbase}/${pageId}/videos`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd, signal: AbortSignal.timeout(600000) }));
+    if (!j.id) throw new MetaError('Facebook: a rejtett videó feltöltése nem adott azonosítót');
     for (let i = 0; ; i++) {
-      const s = await graph(c.id, { fields: 'status_code,status' }, 'GET');
-      if (s.status_code === 'FINISHED') break;
-      if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new MetaError(`Instagram konténer: ${s.status_code} ${s.status || ''}`.trim());
-      if (i >= maxPolls) throw new MetaError('Instagram: a videó feldolgozása túl sokáig tart');
+      const v = await graph(j.id, { fields: 'source,status' }, 'GET');
+      const st = v.status?.video_status;
+      if (st === 'error') throw new MetaError('Facebook: a rejtett videó feldolgozása nem sikerült');
+      if (st === 'ready' && v.source) {
+        if (!hostedAllowed(v.source)) throw new MetaError('Facebook: váratlan letöltési cím');
+        return { id: j.id, url: v.source };
+      }
+      if (i >= maxPolls) throw new MetaError('Facebook: a rejtett videó feldolgozása túl sokáig tart');
       await sleep(pollMs);
     }
-    onCommit();
-    const p = await graph(`${igUserId}/media_publish`, { creation_id: c.id });
-    if (!p.id) throw new MetaError('Instagram: a közzététel nem adott azonosítót');
-    return p.id;
+  }
+
+  // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc).
+  // fallbackPageId: ha meg van adva, és a közvetlen feltöltés tartósan elutasítva, a rejtett
+  // Facebook-videós kerülőút (lásd fent) ezen az oldalon.
+  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72, onCommit = () => {}, fallbackPageId = null, onWarn = () => {} }) {
+    const container = async (extra) => {
+      const c = await graph(`${igUserId}/media`, { media_type: 'REELS', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}), ...extra });
+      if (!c.id) throw new MetaError('Instagram: nincs konténer');
+      return c;
+    };
+    let c = await container({ upload_type: 'resumable' });
+    let hosted = null;
+    try {
+      try {
+        await uploadRetry(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
+      } catch (err) {
+        if (err.type !== 'ProcessingFailedError' || !fallbackPageId) throw err;
+        onWarn(`Instagram: a közvetlen feltöltést a Meta elutasította (${err.message}), letöltési címről próbálja.`);
+        hosted = await hostVideo({ pageId: fallbackPageId, file, pollMs, maxPolls });
+        c = await container({ video_url: hosted.url });
+      }
+      // A videó feldolgozása perceket is igénybe vehet.
+      for (let i = 0; ; i++) {
+        const s = await graph(c.id, { fields: 'status_code,status' }, 'GET');
+        if (s.status_code === 'FINISHED') break;
+        if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new MetaError(`Instagram konténer: ${s.status_code} ${s.status || ''}`.trim());
+        if (i >= maxPolls) throw new MetaError('Instagram: a videó feldolgozása túl sokáig tart');
+        await sleep(pollMs);
+      }
+      onCommit();
+      const p = await graph(`${igUserId}/media_publish`, { creation_id: c.id });
+      if (!p.id) throw new MetaError('Instagram: a közzététel nem adott azonosítót');
+      return p.id;
+    } finally {
+      // a rejtett segédvideó törlése (az Instagram addigra átvette)
+      if (hosted) await graph(hosted.id, {}, 'DELETE').catch((err) => onWarn(`A rejtett Facebook-segédvideó nem törlődött (${err.message}); a Meta Business Suite-ban törölheted.`));
+    }
   }
 
   // Az Instagram-poszt nyilvános linkje (az admin felületen a kitűzéshez).
@@ -141,5 +194,5 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
     }
   }
 
-  return { graph, upload, uploadAllowed, thumbnail, facebookReel, instagramReel, comment, permalink };
+  return { graph, upload, uploadAllowed, thumbnail, hostVideo, facebookReel, instagramReel, comment, permalink };
 }
