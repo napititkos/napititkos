@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { addDays, mondayOf, reelCaptions, reelEntries, reelTokens, reelWeekFor } from '../lib/reelData.js';
+import { addDays, mondayOf, reelCaptions, reelEntries, reelTokens, reelWeekFor, todayEntry } from '../lib/reelData.js';
 import { metaClient } from '../scripts/reel/meta.mjs';
 
 test('heti videó: az előző teljes hét, hétfőtől vasárnapig', () => {
@@ -49,6 +49,22 @@ test('heti videó: a hét napjai sorban, napi utolsó bejegyzés, élő javítá
   // a folyamatban lévő hét mai és jövőbeli napja nem kerül bele
   const cur = reelEntries({ history, list, from: '2026-12-07', to: '2026-12-13', today: '2026-12-07' });
   assert.equal(cur.length, 0);
+});
+
+test('heti videó: a mai rejtvény a végére, megfejtés és tipp-kiemelés nélkül', () => {
+  const history = [
+    { id: 'c', shownDate: '2026-12-06', clue: 'Vasárnapi', answer: 'X', hints: {} },
+    { id: 'd', shownDate: '2026-12-07', clue: 'Mai titkos rejtvény', answer: 'Szilva fa', hints: { definicio: { enabled: true, words: [0] } } },
+  ];
+  const t = todayEntry({ history, list: [], today: '2026-12-07' });
+  assert.equal(t.date, '2026-12-07');
+  assert.equal(t.dayNumber, 2);
+  assert.equal(t.weekday, 'hétfő');
+  assert.equal(t.enumeration, '(6,2)');
+  assert.equal(t.answer, undefined);
+  assert.ok(t.tokens.every((x) => x.m === undefined));
+  assert.ok(!JSON.stringify(t).toUpperCase().includes('SZILVA'));
+  assert.equal(todayEntry({ history, list: [], today: '2026-12-08' }), null);
 });
 
 test('heti videó: feliratok a dátumtartománnyal, megfejtés és em-dash nélkül', () => {

@@ -84,6 +84,8 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .clue { position: relative; z-index: 1; text-align: center; line-height: 1.75; font-weight: 800; }
 .clue .tk { background-color: ${C.card}; background-repeat: no-repeat; border-radius: 10px; padding: 0 6px; margin: 0 -3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .clue .pt { background-color: ${C.card}; }
+/* a szóközök átlátszók: a szavak közötti résben a nyíl szára végig látszik (nem törik ketté) */
+.clue .pt.sp { background-color: transparent; }
 .clue .en { color: ${C.soft}; white-space: nowrap; background-color: ${C.card}; }
 .labels { position: relative; z-index: 1; display: flex; justify-content: space-around; margin-top: 150px; }
 .chip { font-family: 'Fredoka'; font-weight: 700; font-size: 42px; padding: 12px 30px; border-radius: 999px; border: 4px solid; opacity: 0; }
@@ -98,13 +100,17 @@ body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothin
 .tile span { font-family: 'Fredoka'; font-weight: 700; color: ${C.ink}; opacity: 0; }
 
 /* Zárókép */
-#outro .q { position: absolute; top: 520px; left: 80px; width: 920px; text-align: center; font-size: 104px; line-height: 1.15; color: ${C.ink}; }
+/* A zárókép: a napititkos.hu az előző kép aljáról úszik fel ide, nagyobbra nő, alatta a kérdés. */
+#outro .url { position: absolute; top: 400px; width: 100%; text-align: center; font-size: 96px; color: ${C.accent}; transform-origin: 50% 0; }
+#outro .q { position: absolute; top: 600px; left: 80px; width: 920px; text-align: center; font-size: 100px; line-height: 1.15; color: ${C.ink}; }
 #outro .q b { color: ${C.accent}; }
-#outro .count { position: absolute; top: 860px; width: 100%; display: flex; justify-content: center; gap: 18px; }
+#outro .count { position: absolute; top: 950px; width: 100%; display: flex; justify-content: center; gap: 18px; }
 #outro .count i { width: 96px; height: 96px; border-radius: 24px; border: 6px solid ${C.tile}; background: ${C.card};
   display: flex; align-items: center; justify-content: center; font-style: normal; font-family: 'Fredoka'; font-weight: 700; font-size: 50px; color: ${C.soft}; }
-#outro .logo-wrap { position: absolute; top: 1090px; left: 0; width: 100%; }
-#outro .url { position: absolute; top: 1250px; width: 100%; text-align: center; font-size: 60px; color: ${C.accent}; }
+#outro .logo-wrap { position: absolute; top: 1170px; left: 0; width: 100%; }
+/* A mai rejtvény (megfejtés nélkül) */
+.t-label { margin-top: 30px; font-size: 56px; color: ${C.accent}; letter-spacing: 1px; }
+.t-q { position: absolute; left: 0; width: 100%; text-align: center; font-size: 68px; color: ${C.ink}; }
 </style></head>
 <body><div id="stage"><canvas id="snow" width="${W}" height="${H}"></canvas></div>
 <script>
@@ -137,6 +143,23 @@ function typed(node, text, t0, t, cps = TYPE_CPS) {
   if (node.dataset.tk === String(n)) return;
   node.dataset.tk = String(n);
   node.innerHTML = escT(ch.slice(0, n).join('')) + (n < ch.length ? '<span class="ghost">' + escT(ch.slice(n).join('')) + '</span>' : '');
+}
+// A nyíl függőleges szára egy szó alól indul. Ha egyenesen lefelé az alatta lévő sorok egy szava
+// mögött menne át (a kiemelés háttere eltakarná, és a nyíl kettétörtnek látszana), a szón belül
+// arrébb csúszik, ahol szabad az út (szóköz vagy sorvég fölé); ha nincs ilyen, marad a közepén.
+// lx: a címke közepe. Ha a szár pontosan fölötte is lehet, oda kerül (egyenes nyíl); különben nem
+// kerülhet 40 képpontnál közelebb hozzá, mert az apró lépcső a nyílban elcsúszásnak látszana.
+function dropX(r, prefer, words, left, lx = null) {
+  const below = words.filter((w) => w.top > r.bottom - 2);
+  const free = (x) => !below.some((w) => x + left > w.left - 7 && x + left < w.right + 7);
+  const lo = r.left - left + 8, hi = r.right - left - 8;
+  if (lx !== null && lx >= lo && lx <= hi && free(lx) && Math.abs(lx - prefer) < 60) return lx;
+  const ok = (x) => free(x) && (lx === null || Math.abs(x - lx) < 0.5 || Math.abs(x - lx) >= 40);
+  if (ok(prefer)) return prefer;
+  let best = null;
+  for (let x = lo; x <= hi; x += 2) if (ok(x) && (best === null || Math.abs(x - prefer) < Math.abs(best - prefer))) best = x;
+  if (best === null) for (let x = lo; x <= hi; x += 2) if (free(x) && (best === null || Math.abs(x - prefer) < Math.abs(best - prefer))) best = x;
+  return best === null ? prefer : best;
 }
 const escH = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -220,7 +243,7 @@ data.puzzles.forEach((pz, idx) => {
   const clue = el('div', 'clue');
   const toks = [];
   for (const tk of pz.tokens) {
-    if (tk.w < 0) { const pt = el('span', 'pt'); pt.textContent = tk.t; clue.appendChild(pt); continue; }
+    if (tk.w < 0) { const pt = el('span', tk.t.trim() ? 'pt' : 'pt sp'); pt.textContent = tk.t; clue.appendChild(pt); continue; }
     const sp = el('span', 'tk'); sp.textContent = tk.t; clue.appendChild(sp);
     toks.push({ node: sp, m: tk.m || [] });
   }
@@ -277,10 +300,56 @@ data.puzzles.forEach((pz, idx) => {
   scenes.push({ kind: 'puzzle', node: s, dur: tDone + hold, content: tDone, parts: { head, card, clue, toks, types, chips, svg, lbl, letters, url }, tl: { tHl0, step, tAns, tLetters, per }, fontFit: true });
 });
 
+// A mai rejtvény, megfejtés nélkül: „Mai rejtvény”, a dátum, a meghatározás és üres betűdobozok,
+// alatta „Te tudod a megoldást?”.
+if (data.todayPuzzle && data.todayPuzzle.tokens?.length) {
+  const tp = data.todayPuzzle;
+  const s = el('section', 'scene');
+  const head = el('div', 'p-head center');
+  head.appendChild(wordmark(122));
+  head.appendChild(el('div', 't-label fredoka', 'Mai rejtvény'));
+  s.appendChild(head);
+  const card = el('div', 'card');
+  card.appendChild(el('div', 'p-day', (tp.dayNumber ? '<b>#' + tp.dayNumber + '</b> · ' : '') + escH(tp.weekday) + ' · ' + escH(tp.huDate)));
+  const clue = el('div', 'clue');
+  for (const tk of tp.tokens) { const sp = el('span', tk.w < 0 ? (tk.t.trim() ? 'pt' : 'pt sp') : 'tk'); sp.textContent = tk.t; clue.appendChild(sp); }
+  clue.appendChild(document.createTextNode(' '));
+  clue.appendChild(el('span', 'en', escH(tp.enumeration)));
+  card.appendChild(clue);
+  // üres betűdobozok a zárójeles számok szerint
+  const nums = (String(tp.enumeration).match(/\d+/g) || []).map(Number).filter((n) => n > 0 && n < 30);
+  const sol = el('div', 'sol'); const rowsEl = el('div', 'rows'); sol.appendChild(rowsEl); card.appendChild(sol);
+  const lay = nums.length ? tileLayout(nums.map((n) => 'X'.repeat(n)).join(' '), 840, 100) || tileLayout(nums.map((n) => 'X'.repeat(n)).join(' '), 840, 60) : null;
+  const tiles = [];
+  if (lay) {
+    rowsEl.style.gap = lay.rowGap + 'px';
+    for (const row of lay.rows) {
+      const r = el('div', 'row'); r.style.gap = lay.wordGap + 'px';
+      for (const w of row) {
+        const wd = el('div', 'word'); wd.style.gap = lay.gap + 'px';
+        for (let i = 0; i < w.length; i++) {
+          const tl = el('div', 'tile');
+          Object.assign(tl.style, { width: lay.t + 'px', height: lay.t + 'px', borderWidth: Math.max(3, Math.round(lay.t * 0.06)) + 'px', borderRadius: Math.round(lay.t * 0.21) + 'px' });
+          wd.appendChild(tl); tiles.push(tl);
+        }
+        r.appendChild(wd);
+      }
+      rowsEl.appendChild(r);
+    }
+  }
+  s.appendChild(card);
+  const ask = el('div', 't-q fredoka', 'Te tudod a megoldást?'); s.appendChild(ask);
+  const url = el('div', 'p-url fredoka', 'napititkos.hu'); s.appendChild(url);
+  stage.appendChild(s);
+  const tAsk = q(1.6);
+  const read = 1 + (clue.textContent.length + ask.textContent.length) / 14;
+  scenes.push({ kind: 'today', node: s, dur: Math.max(tAsk + 2.5, read + 0.6), content: tAsk + 0.5, parts: { head, card, clue, url, ask, tiles }, fontFit: true });
+}
+
 // Zárókép
 {
   const s = el('section', 'scene'); s.id = 'outro';
-  const q = el('div', 'q fredoka', 'Te hányat tudtál<br><b>megfejteni?</b>'); s.appendChild(q);
+  const qEl = el('div', 'q fredoka', 'Te hányat tudtál<br><b>megfejteni?</b>'); s.appendChild(qEl);
   const count = el('div', 'count');
   const cells = [];
   for (let i = 0; i < N; i++) { const c = el('i', '', String(i + 1)); count.appendChild(c); cells.push(c); }
@@ -288,7 +357,9 @@ data.puzzles.forEach((pz, idx) => {
   const lw = el('div', 'logo-wrap center'); lw.appendChild(wordmark(96)); s.appendChild(lw);
   const url = el('div', 'url fredoka', 'napititkos.hu'); s.appendChild(url);
   stage.appendChild(s);
-  scenes.push({ kind: 'outro', node: s, dur: 4.6, parts: { q, cells, lw, url } });
+  // UP: amíg a napititkos.hu felúszik (közben minden más elhalványul); utána jön a kérdés.
+  const UP = q(1.1);
+  scenes.push({ kind: 'outro', node: s, dur: 4.6 + UP, up: UP, parts: { q: qEl, cells, lw, url } });
 }
 
 // ---------------------------------------------------------------- mérés (a betűk betöltése után)
@@ -307,20 +378,27 @@ function fit(sc) {
   // függőlegesen a rendelkezésre álló sávban középre
   const room = SAFE_BOTTOM - CARD_TOP - card.offsetHeight;
   if (room > 0) card.style.top = (CARD_TOP + Math.round(room * 0.3)) + 'px';
-  url.style.top = (card.offsetTop + card.offsetHeight + 40) + 'px';
+  if (sc.parts.ask) {
+    sc.parts.ask.style.top = (card.offsetTop + card.offsetHeight + 40) + 'px';
+    url.style.top = (sc.parts.ask.offsetTop + sc.parts.ask.offsetHeight + 30) + 'px';
+  } else url.style.top = (card.offsetTop + card.offsetHeight + 40) + 'px';
 }
 function measure(sc) {
   const { card, toks, types, chips, svg } = sc.parts;
   const cr = card.getBoundingClientRect();
   svg.setAttribute('width', cr.width); svg.setAttribute('height', cr.height);
   svg.setAttribute('viewBox', '0 0 ' + cr.width + ' ' + cr.height);
-  const clueBottom = sc.parts.clue.getBoundingClientRect().bottom - cr.top;
+  // a koordináták az SVG saját bal felső sarkához mérve (a kártya kerete miatt az eltolódna)
+  const or = svg.getBoundingClientRect();
+  const clueBottom = sc.parts.clue.getBoundingClientRect().bottom - or.top;
   sc.paths = {};
+  const words = [];
+  for (const n of sc.parts.clue.children) for (const r of n.getClientRects()) if (r.width > 4 && n.textContent.trim()) words.push(r);
   types.forEach((t, li) => {
     const col = hl[t][1];
     const laneY = clueBottom + 26 + li * 34;
     const ch = chips[t].getBoundingClientRect();
-    const lx = ch.left + ch.width / 2 - cr.left, ly = ch.top - cr.top - 4;
+    const lx = ch.left + ch.width / 2 - or.left, ly = ch.top - or.top - 4;
     const xs = [lx];
     const mk = (d) => {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -334,8 +412,8 @@ function measure(sc) {
       if (!tk.m.includes(t)) continue;
       const rects = tk.node.getClientRects();
       const r = rects[rects.length - 1];
-      const x = r.left + r.width / 2 - cr.left + (tk.m.length > 1 ? (tk.m.indexOf(t) - (tk.m.length - 1) / 2) * 16 : 0);
-      drops.push(mk('M' + x.toFixed(1) + ' ' + (r.bottom - cr.top - 2).toFixed(1) + 'V' + laneY.toFixed(1)));
+      const x = dropX(r, r.left + r.width / 2 - or.left + (tk.m.length > 1 ? (tk.m.indexOf(t) - (tk.m.length - 1) / 2) * 16 : 0), words, or.left, lx);
+      drops.push(mk('M' + x.toFixed(1) + ' ' + (r.bottom - or.top - 2).toFixed(1) + 'V' + laneY.toFixed(1)));
       xs.push(x);
     }
     const lane = mk('M' + Math.min(...xs).toFixed(1) + ' ' + laneY.toFixed(1) + 'H' + Math.max(...xs).toFixed(1));
@@ -416,10 +494,14 @@ window.seek = function (t) {
   scenes.forEach((sc, i) => {
     const { lt, inP, outP } = sceneAlpha(sc, i, t);
     const visible = lt > -0.01 && lt < sc.dur + 0.01;
-    sc.node.style.opacity = visible ? String(Math.min(inP, 1 - outP)) : '0';
+    // a zárókép nem úszik be: a napititkos.hu felirata az előző kép helyéről indul
+    const inA = sc.kind === 'outro' && sc.urlFrom ? 1 : inP;
+    sc.node.style.opacity = visible ? String(Math.min(inA, 1 - outP)) : '0';
     if (!visible) return;
-    sc.node.style.transform = 'scale(' + (0.97 + 0.03 * inP) + ')';
+    sc.node.style.transform = sc.kind === 'outro' && sc.urlFrom ? 'none' : 'scale(' + (0.97 + 0.03 * inP) + ')';
     const P2 = sc.parts;
+    // az előző kép napititkos.hu felirata a zárókép kezdetekor átadja a helyét a felúszónak
+    if (sc.urlHand && P2.url) P2.url.style.opacity = t >= sc.urlHand.start ? '0' : '1';
     if (sc.kind === 'intro') {
       P2.site.style.opacity = prog(lt, q(0.05), 0.4); P2.site.style.transform = 'translateY(' + (1 - easeOut(prog(lt, q(0.05), 0.5))) * -40 + 'px)';
       const a = easeBack(prog(lt, q(0.2), 0.7));
@@ -454,12 +536,23 @@ window.seek = function (t) {
         L.tile.style.borderColor = p >= 1 ? C.accent : '';
         L.tile.style.background = p >= 1 ? C.card : '';
       });
+    } else if (sc.kind === 'today') {
+      const ap = easeBack(prog(lt, q(1.6), 0.5));
+      P2.ask.style.opacity = prog(lt, q(1.6), 0.35); P2.ask.style.transform = 'scale(' + (0.8 + 0.2 * ap) + ')';
     } else if (sc.kind === 'outro') {
-      const a = easeBack(prog(lt, q(0.15), 0.6));
-      P2.q.style.opacity = prog(lt, q(0.15), 0.4); P2.q.style.transform = 'scale(' + (0.8 + 0.2 * a) + ')';
-      P2.cells.forEach((c, k) => { const p = prog(lt, q(0.7) + k * q(0.12), 0.35); c.style.opacity = p; c.style.transform = 'translateY(' + (1 - easeBack(p)) * -60 + 'px)'; });
-      const b = prog(lt, q(1.8), 0.5);
-      P2.lw.style.opacity = b; P2.url.style.opacity = prog(lt, q(2.1), 0.5);
+      // 1. a napititkos.hu felúszik és megnő (közben az előző kép többi része elhalványul)
+      const U = sc.urlFrom ? sc.up : 0;
+      if (sc.urlFrom) {
+        const m = easeInOut(prog(lt, 0, U));
+        const sc0 = sc.urlFrom.s + (1 - sc.urlFrom.s) * m;
+        P2.url.style.opacity = '1';
+        P2.url.style.transform = 'translateY(' + (sc.urlFrom.dy * (1 - m)).toFixed(1) + 'px) scale(' + sc0.toFixed(4) + ')';
+      } else P2.url.style.opacity = prog(lt, 0, 0.4);
+      // 2. alatta a kérdés, a számok és a logó
+      const a = easeBack(prog(lt, U + q(0.15), 0.6));
+      P2.q.style.opacity = prog(lt, U + q(0.15), 0.4); P2.q.style.transform = 'scale(' + (0.8 + 0.2 * a) + ')';
+      P2.cells.forEach((c, k) => { const p = prog(lt, U + q(0.7) + k * q(0.12), 0.35); c.style.opacity = p; c.style.transform = 'translateY(' + (1 - easeBack(p)) * -60 + 'px)'; });
+      P2.lw.style.opacity = prog(lt, U + q(1.8), 0.5);
     }
   });
 };
@@ -474,6 +567,16 @@ window.READY = (async () => {
   }
   await Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
   for (const sc of scenes) if (sc.kind === 'puzzle') { fit(sc); measure(sc); sc.node.style.opacity = 0; }
+  for (const sc of scenes) if (sc.kind === 'today') { fit(sc); sc.node.style.opacity = 0; }
+  // a zárókép napititkos.hu felirata az előző jelenet aljáról indul (annak helyéről és méretéről)
+  const oi = scenes.findIndex((sc) => sc.kind === 'outro');
+  const prevSc = scenes[oi - 1];
+  if (oi > 0 && prevSc.parts.url) {
+    const o = scenes[oi];
+    const from = prevSc.parts.url, to = o.parts.url;
+    o.urlFrom = { dy: from.offsetTop - to.offsetTop, s: parseFloat(getComputedStyle(from).fontSize) / parseFloat(getComputedStyle(to).fontSize) };
+    prevSc.urlHand = o;
+  }
   window.seek(0);
   return window.DURATION;
 })();

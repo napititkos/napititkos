@@ -993,6 +993,27 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   r = await fetch(`${BASE}/api/social/card?d=${budapestToday}&f=fb`);
   const fbImg = Buffer.from(await r.arrayBuffer());
   check('posztkép (Facebook): PNG, 1200×630', r.status === 200 && r.headers.get('content-type') === 'image/png' && fbImg.readUInt32BE(16) === 1200 && fbImg.readUInt32BE(20) === 630);
+  // a „Fejtsd meg: napititkos.hu” alatt a beküldő neve (ha van): a kép megváltozik tőle
+  {
+    const hs = await redis.get('rotation:history');
+    const hh = JSON.parse(hs);
+    const ti = hh.map((h) => h.shownDate).lastIndexOf(budapestToday);
+    if (ti >= 0) {
+      const base0 = { ...hh[ti] }; delete base0.submittedBy;
+      hh[ti] = base0; await redis.set('rotation:history', JSON.stringify(hh));
+      // az élő listában is (ha a mai rejtvény ott is szerepel, az számít)
+      const ls = await redis.get('puzzles:list');
+      const ll = JSON.parse(ls || '[]').map((p) => (p.id === base0.id ? { ...p, submittedBy: '' } : p));
+      await redis.set('puzzles:list', JSON.stringify(ll));
+      const without = Buffer.from(await (await fetch(`${BASE}/api/social/card?d=${budapestToday}&f=fb&v=nb1`)).arrayBuffer());
+      hh[ti] = { ...base0, submittedBy: 'Kitalált Beküldő' }; await redis.set('rotation:history', JSON.stringify(hh));
+      await redis.set('puzzles:list', JSON.stringify(ll.map((p) => (p.id === base0.id ? { ...p, submittedBy: 'Kitalált Beküldő' } : p))));
+      const withBy = Buffer.from(await (await fetch(`${BASE}/api/social/card?d=${budapestToday}&f=fb&v=nb2`)).arrayBuffer());
+      check('posztkép: a beküldő neve a „Fejtsd meg: napititkos.hu” alatt megjelenik', !without.equals(withBy) && withBy.readUInt32BE(20) === 630, `${without.length} ${withBy.length} ${without.slice(0, 40).toString()}`);
+      await redis.set('rotation:history', hs);
+      if (ls == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', ls);
+    }
+  }
   r = await fetch(`${BASE}/api/social/card?d=${budapestToday}&f=ig`);
   const igImg = Buffer.from(await r.arrayBuffer());
   let igDims = null;
@@ -2047,6 +2068,15 @@ section('Heti összesítő videó (Reels): adat-végpont a renderelőnek');
   check('az élő listában javított rejtvény a javított szöveggel és megfejtéssel', j.puzzles[2].answer === 'JAVÍTOTT' && j.puzzles[2].tokens[0].t === 'Szerdai');
   check('feliratok: dátumtartomány, a mai titkosírás linkje hozzászólásban, az Instagramon link nélkül', j.captions.fb.includes(`${from.replace(/-/g, '.')}.`) && /\/titkosiras$/.test(j.captions.fbComment) && !/https?:\/\//.test(j.captions.ig));
   check('karácsonyi időszak a mai nap szerint', j.xmas === (budapestToday.slice(5, 7) === '12' && Number(budapestToday.slice(8)) <= 25));
+  // a mai rejtvény a videó végére: megfejtés és tipp-kiemelés nélkül
+  {
+    const h2 = JSON.parse((await redis.get('rotation:history')) || '[]');
+    await redis.set('rotation:history', JSON.stringify([...h2, { id: 'reelma', shownDate: budapestToday, clue: 'Mai titok, szép (5)', answer: 'TITOK', hints: { definicio: { enabled: true, text: 'd', words: [0] } } }]));
+    const jt = await (await get('?dry=1')).json();
+    const tp = jt.todayPuzzle;
+    check('a mai rejtvény: dátum, betűszám, szavak tipp-jelölés nélkül, megfejtés nélkül', tp && tp.date === budapestToday && tp.enumeration === '(5)' && tp.tokens.length > 0 && tp.tokens.every((t) => !t.m) && !('answer' in tp) && !JSON.stringify(tp).includes('TITOK'), JSON.stringify(tp));
+    await redis.set('rotation:history', JSON.stringify(h2));
+  }
 
   rr = await get(); j = await rr.json();
   const themes1 = j.themes;

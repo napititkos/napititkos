@@ -11,6 +11,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import ViewportVars from '../components/ViewportVars';
 import FocusGuard from '../components/FocusGuard';
+import BackCloser from '../components/BackCloser';
 import AchievementToasts from '../components/AchievementToasts';
 import AchievementCheck from '../components/AchievementCheck';
 import localFont from 'next/font/local';
@@ -94,6 +95,7 @@ export default function RootLayout({ children }) {
         <AchievementToasts />
         <ViewportVars />
         <FocusGuard />
+        <BackCloser />
         <Analytics />
         <SpeedInsights />
       </body>
