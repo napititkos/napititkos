@@ -133,8 +133,11 @@ test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel,
     const meta = metaClient({ token: 'tok', graphBase: base, sleep: async () => {} });
     const png = path.join(os.tmpdir(), `reel-borito-${process.pid}.png`);
     fs.writeFileSync(png, Buffer.from('89504e470d0a1a0a', 'hex'));
-    const vid = await meta.facebookReel({ pageId: '111', file, description: 'Leírás', thumbnail: png });
+    // onCommit: közvetlenül a közzététel (finish) előtt, a feltöltés után
+    let fbCommitAt = -1;
+    const vid = await meta.facebookReel({ pageId: '111', file, description: 'Leírás', thumbnail: png, onCommit: () => { fbCommitAt = log.length; } });
     assert.equal(vid, 'v1');
+    assert.equal(log[fbCommitAt].form.upload_phase, 'finish');
     // a borítókép a feltöltés után, a közzététel előtt, elsődlegesként
     const th = log.findIndex((l) => l.path === '/v1/thumbnails');
     assert.ok(th > log.findIndex((l) => l.path === '/up/v1') && th < log.findIndex((l) => l.form.upload_phase === 'finish'));
@@ -154,7 +157,9 @@ test('Reels feltöltés: Facebook (start, bináris feltöltés OAuth fejléccel,
     assert.equal(fin.form.description, 'Leírás');
     assert.ok(log.every((l) => !String(l.path).includes('tok')));
 
-    const mid = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', thumbOffsetMs: 3400, pollMs: 0 });
+    let igCommitAt = -1;
+    const mid = await meta.instagramReel({ igUserId: '178', file, caption: 'IG', thumbOffsetMs: 3400, pollMs: 0, onCommit: () => { igCommitAt = log.length; } });
+    assert.equal(log[igCommitAt].path, '/178/media_publish');
     assert.equal(mid, 'm9');
     const ct = log.find((l) => l.path === '/178/media');
     assert.equal(ct.form.media_type, 'REELS');
@@ -228,7 +233,9 @@ test('TikTok: piszkozat-feltöltés (init, PUT Content-Range fejléccel, állapo
   fs.writeFileSync(file, Buffer.alloc(3000, 1));
   try {
     const tt = tiktokClient({ token: 'act.x', apiBase: `http://127.0.0.1:${srv.address().port}`, sleep: async () => {} });
-    assert.equal(await tt.inboxUpload({ file, pollMs: 0 }), 'v_inbox_file~v2.123');
+    let ttCommitAt = -1;
+    assert.equal(await tt.inboxUpload({ file, pollMs: 0, onCommit: () => { ttCommitAt = log.length; } }), 'v_inbox_file~v2.123');
+    assert.equal(log[ttCommitAt].method, 'PUT'); // az (utolsó) darab feltöltése előtt
     const init = log.find((l) => l.path.includes('/init/'));
     assert.equal(init.headers.authorization, 'Bearer act.x');
     assert.deepEqual(init.json.source_info, { source: 'FILE_UPLOAD', video_size: 3000, chunk_size: 3000, total_chunk_count: 1 });
@@ -330,7 +337,9 @@ test('YouTube: folytatható feltöltés (metaadat, majd a videó a kapott címre
   fs.writeFileSync(file, Buffer.alloc(2500, 3));
   try {
     const yt = youtubeClient({ token: 'ya29.x', apiBase: `http://127.0.0.1:${srv.address().port}` });
-    const r = await yt.upload({ file, title: 'Cím #Shorts', description: 'Leírás', tags: ['a'] });
+    let ytCommitAt = -1;
+    const r = await yt.upload({ file, title: 'Cím #Shorts', description: 'Leírás', tags: ['a'], onCommit: () => { ytCommitAt = log.length; } });
+    assert.equal(ytCommitAt, 1); // a konténer (init) után, a videó feltöltése előtt
     assert.deepEqual(r, { id: 'yt123', privacy: 'private', url: 'https://www.youtube.com/shorts/yt123' });
     const init = log[0];
     assert.equal(init.headers.authorization, 'Bearer ya29.x');

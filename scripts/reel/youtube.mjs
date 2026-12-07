@@ -19,7 +19,8 @@ export function youtubeClient({ token, apiBase, fetchImpl = fetch } = {}) {
   }
 
   // privacy: 'public' (élesben) vagy 'private' (próbafuttatásnál).
-  async function upload({ file, title, description, tags = [], privacy = 'public' }) {
+  // onCommit: a videó feltöltése előtt hívódik (utána a videó már létrejöhet a csatornán).
+  async function upload({ file, title, description, tags = [], privacy = 'public', onCommit = () => {} }) {
     const data = fs.readFileSync(file);
     const meta = {
       snippet: { title: String(title).slice(0, 100), description: String(description).slice(0, 4900), tags, categoryId: '24', defaultLanguage: 'hu' },
@@ -42,6 +43,7 @@ export function youtubeClient({ token, apiBase, fetchImpl = fetch } = {}) {
     }
     const loc = init.headers.get('location');
     if (!loc || !uploadAllowed(loc)) throw new YouTubeError(`Nem engedélyezett feltöltési cím: ${loc}`);
+    onCommit();
     const res = await fetchImpl(loc, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'video/mp4', 'Content-Length': String(data.length) },
