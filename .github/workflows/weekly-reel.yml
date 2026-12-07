@@ -18,7 +18,11 @@ name: Heti összesítő videó (Reels)
 
 on:
   schedule:
+    # magyar idő szerint télen 17:37 és 19:37, nyáron 18:37 és 20:37; a második tartalék, ha a GitHub az elsőt kihagyja.
+    # Duplán nem posztol: a kész-jelzők és a platformonkénti zár miatt a második futás kihagyja,
+    # ami már kiment.
     - cron: '37 16 * * 1'
+    - cron: '37 18 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:

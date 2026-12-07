@@ -43,7 +43,8 @@ export function tiktokClient({ token, apiBase, fetchImpl = fetch, sleep = sleepM
     }
   }
 
-  async function inboxUpload({ file, pollMs = 5000, maxPolls = 60 }) {
+  // onCommit: az utolsó darab feltöltése előtt hívódik (utána a piszkozat már létrejöhet).
+  async function inboxUpload({ file, pollMs = 5000, maxPolls = 60, onCommit = () => {} }) {
     const data = fs.readFileSync(file);
     const size = data.length;
     const { chunkSize, count } = chunkPlan(size);
@@ -53,6 +54,7 @@ export function tiktokClient({ token, apiBase, fetchImpl = fetch, sleep = sleepM
     for (let i = 0; i < count; i++) {
       const start = i * chunkSize;
       const end = i === count - 1 ? size : start + chunkSize;
+      if (i === count - 1) onCommit();
       const res = await fetchImpl(init.upload_url, {
         method: 'PUT',
         headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(end - start), 'Content-Range': `bytes ${start}-${end - 1}/${size}` },

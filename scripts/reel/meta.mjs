@@ -18,7 +18,8 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
 
   async function json(res) {
     const j = await res.json().catch(() => ({}));
-    if (!res.ok || j.error) throw new MetaError(j.error?.message || `HTTP ${res.status}`);
+    // a Graph API "error", a feltöltő (rupload) "debug_info" mezőben adja a hiba okát
+    if (!res.ok || j.error) throw new MetaError(j.error?.message || j.debug_info?.message || `HTTP ${res.status}`);
     return j;
   }
 
@@ -66,7 +67,9 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
 
   // thumbnail: borítókép fájl (nem kötelező); ha a beállítása nem sikerül, a videó attól még kimegy
   // (onWarn kapja a hibát), a Facebook ilyenkor maga választ kockát.
-  async function facebookReel({ pageId, file, description, thumbnail: thumb = null, onWarn = () => {} }) {
+  // onCommit: közvetlenül a visszafordíthatatlan közzétételi kérés előtt hívódik (a hívó ebből tudja,
+  // hogy egy hiba után a poszt kimehetett-e már).
+  async function facebookReel({ pageId, file, description, thumbnail: thumb = null, onWarn = () => {}, onCommit = () => {} }) {
     const start = await graph(`${pageId}/video_reels`, { upload_phase: 'start' });
     if (!start.video_id) throw new MetaError('Facebook: nincs video_id');
     const url = start.upload_url || `https://rupload.facebook.com/video-upload/${DEFAULT_GRAPH_VERSION}/${start.video_id}`;
@@ -79,6 +82,7 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
         onWarn(`Facebook borítókép: ${err.message}`);
       }
     }
+    onCommit();
     const fin = await graph(`${pageId}/video_reels`, { upload_phase: 'finish', video_id: start.video_id, video_state: 'PUBLISHED', description });
     if (fin.success === false) throw new MetaError('Facebook: a közzététel nem sikerült');
     return start.video_id;
@@ -89,7 +93,7 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
   }
 
   // thumbOffsetMs: a borítókép kockája a videóban (ezredmásodperc).
-  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72 }) {
+  async function instagramReel({ igUserId, file, caption, thumbOffsetMs = null, pollMs = 5000, maxPolls = 72, onCommit = () => {} }) {
     const c = await graph(`${igUserId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...(thumbOffsetMs != null ? { thumb_offset: String(Math.round(thumbOffsetMs)) } : {}) });
     if (!c.id) throw new MetaError('Instagram: nincs konténer');
     await upload(c.uri || `https://rupload.facebook.com/ig-api-upload/${DEFAULT_GRAPH_VERSION}/${c.id}`, file);
@@ -101,6 +105,7 @@ export function metaClient({ token, graphBase, fetchImpl = fetch, sleep = sleepM
       if (i >= maxPolls) throw new MetaError('Instagram: a videó feldolgozása túl sokáig tart');
       await sleep(pollMs);
     }
+    onCommit();
     const p = await graph(`${igUserId}/media_publish`, { creation_id: c.id });
     if (!p.id) throw new MetaError('Instagram: a közzététel nem adott azonosítót');
     return p.id;

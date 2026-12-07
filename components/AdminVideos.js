@@ -44,7 +44,7 @@ function CopyBox({ text, label }) {
   );
 }
 
-function PlatformList({ status }) {
+function PlatformList({ status, onUnlock, busy }) {
   return (
     <ul style={{ margin: '6px 0 10px', paddingLeft: 20, fontSize: 14, lineHeight: 1.7 }}>
       {Object.entries(NAMES).map(([p, name]) => {
@@ -64,6 +64,11 @@ function PlatformList({ status }) {
                   </>
                 )}
               </>
+            ) : s?.lockedAt ? (
+              <>
+                <span className="mini-muted">feltöltés elkezdve ({huDateTime(s.lockedAt)}), kész-jelzés nincs</span>{' '}
+                <button type="button" className="ghost small" disabled={busy} onClick={() => onUnlock(p)}>Újrapróbálható</button>
+              </>
             ) : (
               <span className="mini-muted">még nem</span>
             )}
@@ -71,6 +76,17 @@ function PlatformList({ status }) {
         );
       })}
     </ul>
+  );
+}
+
+// Figyelmeztetés, ha a videó a várható időpont után 45 perccel sem ment ki (a GitHub késik vagy kihagyta).
+function Late({ late, dueAt, workflow }) {
+  if (!late?.length) return null;
+  return (
+    <div className="feedback hint" role="status" style={{ marginLeft: 0, margin: '8px 0' }}>
+      Késik: {late.map((p) => NAMES[p]).join(', ')} (várható indulás: {huDateTime(dueAt)}). Ha a GitHub Actions fülön nincs
+      futó „{workflow}”, indítsd el kézzel (dry_run nélkül); duplán nem posztol.
+    </div>
   );
 }
 
@@ -133,6 +149,16 @@ export default function AdminVideos() {
     load();
   }
 
+  // bizonytalan feltöltés újrapróbálhatóvá tétele (csak ha a poszt tényleg nem ment ki)
+  async function unlock(kind, platform) {
+    if (!confirm(`${NAMES[platform]}: egy futás elkezdte a feltöltést, de nem jelezte, hogy kiment. Csak akkor engedélyezd az újrapróbálást, ha megnézted, és a poszt tényleg nincs fent (különben duplán megy ki). Engedélyezed?`)) return;
+    setBusy(true);
+    const r = await fetch('/api/admin/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unlock', kind, platform }) });
+    setBusy(false);
+    setMsg(r.ok ? { ok: true, text: `${NAMES[platform]}: a következő futás újrapróbálja. Indítsd el kézzel a GitHub Actions fülön.` } : { ok: false, text: 'Nem sikerült.' });
+    load();
+  }
+
   if (!state) return <div className="card">Betöltés…</div>;
   const { week } = state;
   return (
@@ -159,7 +185,8 @@ export default function AdminVideos() {
       <div className="card">
         <b>Heti összefoglaló ({dot(week.from)}-{dot(week.to)})</b>
         <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Minden hétfőn délután készül.{week.music ? ` Zene: ${week.music}` : ''}</p>
-        <PlatformList status={week.status} />
+        <Late late={week.late} dueAt={week.dueAt} workflow="Heti videó" />
+        <PlatformList status={week.status} busy={busy} onUnlock={(p) => unlock('week', p)} />
         {week.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
         <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
       </div>
@@ -168,7 +195,8 @@ export default function AdminVideos() {
         <div className="card">
           <b>Napi titkosírás videó ({dot(state.daily.date)})</b>
           <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>3 naponta délben készül.{state.daily.music ? ` Zene: ${state.daily.music}` : ''}</p>
-          <PlatformList status={state.daily.status} />
+          <Late late={state.daily.late} dueAt={state.daily.dueAt} workflow="Napi titkosírás videó" />
+          <PlatformList status={state.daily.status} busy={busy} onUnlock={(p) => unlock('daily', p)} />
           {state.daily.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
           {state.daily.caption && <CopyBox text={state.daily.caption} label="A napi TikTok-poszt szövege" />}
         </div>

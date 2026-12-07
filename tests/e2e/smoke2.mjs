@@ -2091,6 +2091,16 @@ section('Heti összesítő videó (Reels): adat-végpont a renderelőnek');
   rr = await mark({ from, platform: 'fb', id: '1234_5678' }); check('jelzés: 200', rr.status === 200);
   j = await (await get()).json();
   check('a kiment Facebook poszt jelölve, a téma megmaradt, az Instagram még hátravan', j.done.fb === '1234_5678' && !j.done.ig && j.themes.fb === themes1.fb);
+  // dupla posztolás elleni zár: egy platformot csak egy futás foglalhat le
+  await redis.del(`social:reelig:${from}:zar`, `social:reelfb:${from}:zar`);
+  rr = await mark({ action: 'claim', from, platform: 'ig' }, {}); check('zár hitelesítés nélkül: 401', rr.status === 401);
+  rr = await mark({ action: 'claim', from: addDays(from, 1), platform: 'ig' }); check('zár nem hétfői dátummal: 400', rr.status === 400);
+  rr = await mark({ action: 'claim', from, platform: 'fb' }); check('a már kiment platform nem foglalható le: 409', rr.status === 409);
+  const claims = await Promise.all([1, 2, 3].map(() => mark({ action: 'claim', from, platform: 'ig' })));
+  check('egyszerre több futás: csak egy foglalhatja le az Instagramot (200, a többi 409)', claims.filter((r) => r.status === 200).length === 1 && claims.filter((r) => r.status === 409).length === 2, claims.map((r) => r.status).join(','));
+  rr = await mark({ action: 'release', from, platform: 'ig' }); check('a zár feloldása: 200', rr.status === 200);
+  rr = await mark({ action: 'claim', from, platform: 'ig' }); check('feloldás után újra lefoglalható', rr.status === 200);
+  await redis.del(`social:reelig:${from}:zar`);
 
   rr = await get(`?from=${addDays(from, 2)}`); check('nem hétfői hét: 400', rr.status === 400);
   rr = await get(`?from=${reelWeekFor(addDays(budapestToday, 7)).from}`); check('a folyamatban lévő hét nem kérhető: 400', rr.status === 400);
@@ -2335,12 +2345,33 @@ section('Napi titkosírás videó (3 naponta): adatok a renderelőnek, megfejté
   rr = await dmark({ date: budapestToday, platform: 'fb', id: '1234_5678', music: 'Chillpeach - Taiyaki' }); check('napi videó jelzése: 200', rr.status === 200);
   j = await (await dget()).json();
   check('a kiment napi Facebook videó jelölve, a többi még hátravan', j.done.fb === '1234_5678' && !j.done.ig && !j.done.tt && !j.done.yt);
+  rr = await dmark({ action: 'claim', date: budapestToday, platform: 'fb' }); check('napi videó: a kiment platform nem foglalható le: 409', rr.status === 409);
+  const dcl = await Promise.all([1, 2].map(() => dmark({ action: 'claim', date: budapestToday, platform: 'yt' })));
+  check('napi videó: párhuzamosan csak egy futás foglalhatja le a YouTube-ot', dcl.map((r) => r.status).sort().join(',') === '200,409');
+  rr = await dmark({ action: 'claim', date: 'rossz', platform: 'yt' }); check('napi videó zár hibás dátummal: 400', rr.status === 400);
+  rr = await dmark({ action: 'release', date: budapestToday, platform: 'yt' }); check('napi videó zár feloldása: 200', rr.status === 200);
 
   const av = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
   if (budapestToday < '2026-12-08') check('Videók admin: a napi videó a kezdőnap előtt még nincs', av.daily === null, JSON.stringify(av.daily));
-  else check('Videók admin: a legutóbbi napi videó dátuma, TikTok-szövege és állapota', av.daily && dueExp(av.daily.date) && av.daily.date <= budapestToday && typeof av.daily.caption === 'string' && av.daily.status?.fb, JSON.stringify(av.daily));
+  else check('Videók admin: a legutóbbi napi videó dátuma, TikTok-szövege és állapota', av.daily && dueExp(av.daily.date) && av.daily.date <= budapestToday && typeof av.daily.caption === 'string' && av.daily.status?.fb && Array.isArray(av.daily.late), JSON.stringify(av.daily));
+  check('Videók admin: a heti videó várható indulása (hétfő 16:37 UTC) és a késés listája', /T16:37:00\.000Z$/.test(av.week.dueAt) && new Date(av.week.dueAt).getUTCDay() === 1 && Array.isArray(av.week.late), JSON.stringify({ dueAt: av.week.dueAt, late: av.week.late }));
+  {
+    const wk = av.week.from;
+    const wkeys = ['fb', 'ig', 'tt', 'yt'].map((p) => `social:reel${p}:${wk}`);
+    const saved = await Promise.all(wkeys.map((k) => redis.get(k)));
+    await redis.del(...wkeys, `social:reelyt:${wk}:zar`);
+    await redis.set(`social:reelyt:${wk}:zar`, JSON.stringify({ at: new Date().toISOString() }));
+    let a2 = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
+    check('Videók admin: a lefoglalt, kész-jelzés nélküli feltöltés bizonytalanként látszik, és nem „késik”', !!a2.week.status.yt.lockedAt && !a2.week.status.yt.id && !a2.week.late.includes('yt'));
+    rr = await post('/api/admin/videos', { action: 'unlock', kind: 'week', platform: 'yt' }); check('újrapróbálás engedélyezése admin nélkül: 401', rr.status === 401);
+    rr = await post('/api/admin/videos', { action: 'unlock', kind: 'valami', platform: 'yt' }, adm); check('újrapróbálás ismeretlen fajtával: 400', rr.status === 400);
+    rr = await post('/api/admin/videos', { action: 'unlock', kind: 'week', platform: 'yt' }, adm);
+    a2 = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
+    check('újrapróbálás engedélyezése: a zár feloldva', rr.status === 200 && !a2.week.status.yt.lockedAt && !(await redis.get(`social:reelyt:${wk}:zar`)));
+    await Promise.all(wkeys.map((k, i) => (saved[i] == null ? redis.del(k) : redis.set(k, saved[i]))));
+  }
 
-  await redis.del(...['fb', 'ig', 'tt', 'yt'].map((p) => `social:dreel${p}:${budapestToday}`));
+  await redis.del(...['fb', 'ig', 'tt', 'yt'].flatMap((p) => [`social:dreel${p}:${budapestToday}`, `social:dreel${p}:${budapestToday}:zar`]));
   if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
   if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);
 }

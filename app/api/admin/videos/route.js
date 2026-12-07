@@ -6,8 +6,9 @@ import { todayStr } from '../../../../lib/date';
 import { readJson } from '../../../../lib/validate';
 import { disconnect, redirectUri, tiktokStatus } from '../../../../lib/tiktok';
 import { ytDisconnect, ytRedirectUri, youtubeStatus } from '../../../../lib/youtube';
-import { reelCaptions, reelWeekFor } from '../../../../lib/reelData';
-import { reelKey, videoStatus } from '../../../../lib/reel';
+import { addDays, reelCaptions, reelWeekFor } from '../../../../lib/reelData';
+import { releasePost, reelKey, videoStatus } from '../../../../lib/reel';
+import { socialConfig } from '../../../../lib/social';
 import { dailyReelKey, lastDailyReelDate } from '../../../../lib/dailyReel';
 import { dailyReelCaptions, todayEntry } from '../../../../lib/reelData';
 import { kv } from '../../../../lib/kv';
@@ -21,39 +22,64 @@ export async function GET(req) {
   const siteUrl = getSiteUrl();
   const today = todayStr();
   const { from, to } = reelWeekFor(today);
+  const [tiktok, youtube] = await Promise.all([tiktokStatus(), youtubeStatus()]);
+  const active = { ...socialConfig(), tt: !!tiktok.connected, yt: !!youtube.connected };
   return Response.json(
     {
-      tiktok: { ...(await tiktokStatus()), redirectUri: redirectUri(siteUrl) },
-      youtube: { ...(await youtubeStatus()), redirectUri: ytRedirectUri(siteUrl) },
-      week: await weekInfo(from, to, siteUrl),
-      daily: await dailyInfo(today, siteUrl),
+      tiktok: { ...tiktok, redirectUri: redirectUri(siteUrl) },
+      youtube: { ...youtube, redirectUri: ytRedirectUri(siteUrl) },
+      week: await weekInfo(from, to, siteUrl, active),
+      daily: await dailyInfo(today, siteUrl, active),
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
 
+// Késik-e egy videó: a várható futás után 45 perccel a beállított platformok közül melyiken nincs
+// még kész-jelzés (és zár sincs rajta, tehát nem is folyamatban / bizonytalan).
+const GRACE_MS = 45 * 60 * 1000;
+function lateFor(status, active, dueAt, now = Date.now()) {
+  if (now < dueAt + GRACE_MS) return [];
+  return Object.keys(active).filter((p) => active[p] && !status[p]?.id && !status[p]?.lockedAt);
+}
+
 // A heti videó állapota; a TikTok-szövegbe a felhasznált zene kötelező forrásmegjelölése is bekerül.
-async function weekInfo(from, to, siteUrl) {
+// A heti videó a hét utáni hétfőn 16:37 UTC-kor indul (tartalék: 18:37).
+async function weekInfo(from, to, siteUrl, active) {
   const status = await videoStatus((p) => reelKey(p, from));
   const music = status.tt.music || status.fb.music || status.ig.music || status.yt.music || null;
   const caption = reelCaptions({ from, to, siteUrl }).tt + (music ? `\n\n🎵 ${music}` : '');
-  return { from, to, caption, music, status };
+  const dueAt = Date.parse(`${addDays(from, 7)}T16:37:00Z`);
+  return { from, to, caption, music, status, dueAt: new Date(dueAt).toISOString(), late: lateFor(status, active, dueAt) };
 }
 
 // A legutóbbi napi rövid videó (3 naponta) állapota és TikTok-szövege.
-async function dailyInfo(today, siteUrl) {
+// A napi videó délben indul (télen 11:43, nyáron 12:43 magyar idő; tartalék egy órával később).
+async function dailyInfo(today, siteUrl, active) {
   const date = lastDailyReelDate(today);
   if (!date) return null;
   const status = await videoStatus((p) => dailyReelKey(p, date));
   const entry = todayEntry({ history: (await kv.get('rotation:history')) || [], list: (await kv.get('puzzles:list')) || [], today: date });
   const music = status.tt.music || status.fb.music || status.ig.music || status.yt.music || null;
   const caption = entry ? dailyReelCaptions({ dayNumber: entry.dayNumber, date, siteUrl }).tt + (music ? `\n\n🎵 ${music}` : '') : '';
-  return { date, caption, music, status };
+  const dueAt = Date.parse(`${date}T${isSummer(date) ? '09' : '10'}:43:00Z`);
+  return { date, caption, music, status, dueAt: new Date(dueAt).toISOString(), late: lateFor(status, active, dueAt) };
 }
+// nyári időszámítás-e Budapesten az adott napon
+const isSummer = (date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', timeZoneName: 'shortOffset' }).format(new Date(`${date}T12:00:00Z`)).includes('GMT+2');
 
 export async function POST(req) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const body = await readJson(req, 1000);
+  // bizonytalan (zárolt, de kész-jelzés nélküli) feltöltés újrapróbálhatóvá tétele
+  if (body?.action === 'unlock') {
+    if (!['week', 'daily'].includes(body?.kind) || !['fb', 'ig', 'tt', 'yt'].includes(body?.platform)) return Response.json({ error: 'bad-action' }, { status: 400 });
+    const today = todayStr();
+    const key = body.kind === 'week' ? reelKey(body.platform, reelWeekFor(today).from) : (lastDailyReelDate(today) && dailyReelKey(body.platform, lastDailyReelDate(today)));
+    if (!key) return Response.json({ error: 'bad-action' }, { status: 400 });
+    await releasePost(key);
+    return Response.json({ ok: true });
+  }
   if (body?.action !== 'disconnect' || !['tt', 'yt'].includes(body?.platform)) return Response.json({ error: 'bad-action' }, { status: 400 });
   if (body.platform === 'tt') await disconnect();
   else await ytDisconnect();

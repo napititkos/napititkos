@@ -146,6 +146,23 @@ for (const p of platforms) {
   covers[p] = { png: fs.existsSync(coverFile) ? coverFile : null, t: Number(fs.existsSync(`${file}.borito`) ? fs.readFileSync(`${file}.borito`, 'utf8') : 3) || 3 };
   log(`${p}: ${file}`);
 }
+// Előellenőrzés (a próbafuttatásnál is): a Facebook-oldal és az Instagram-fiók elérhető-e ezzel a
+// tokennel. A hibaüzenetből kiderül, ha a GitHub-titkok (FB_PAGE_ID, IG_USER_ID, FB_PAGE_TOKEN)
+// rosszak; ilyenkor az a platform kimarad (a többi megy).
+const meta = metaClient({ token, graphBase: process.env.META_GRAPH_BASE });
+let failed = false;
+for (const [p, id, fields, what] of [['fb', process.env.FB_PAGE_ID, 'name', 'Facebook-oldal (FB_PAGE_ID)'], ['ig', process.env.IG_USER_ID, 'username', 'Instagram-fiók (IG_USER_ID)']]) {
+  if (!files[p]) continue;
+  try {
+    const j = await meta.graph(id, { fields }, 'GET');
+    log(`${what}: ${j[fields] || 'elérhető'}`);
+  } catch (err) {
+    failed = true;
+    delete files[p];
+    console.error(`${what} nem érhető el ezzel a tokennel (${err.message}). Nézd meg, hogy a GitHub-titkok (FB_PAGE_ID, IG_USER_ID, FB_PAGE_TOKEN) ugyanazok-e, mint a Vercelen; ${p} most kimarad.`);
+  }
+}
+
 if (dry) {
   // Próbafuttatás: a YouTube-ra (ha össze van kapcsolva) privát tesztvideó megy fel, hogy a
   // feltöltés kipróbálható legyen; ez nem számít a heti posztnak, és nem kerül az admin oldalra.
@@ -164,15 +181,24 @@ if (dry) {
     }
   }
   log('Próbafuttatás: a közösségi oldalakra nem ment ki semmi.');
-  process.exit(code);
+  process.exit(failed ? 1 : code);
 }
 
-const meta = metaClient({ token, graphBase: process.env.META_GRAPH_BASE });
 const pollMs = Number(process.env.REEL_POLL_MS) || undefined;
+const which = daily ? { date: data.date } : { from: data.from };
+const apiPost = (body) => fetch(api, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...which, ...body }), signal: AbortSignal.timeout(30000) });
+// A kiment poszt jelzése (néhány próbálkozással; ha mégsem sikerül, a zár marad, így nem megy ki kétszer).
 const mark = async (platform, id, url) => {
-  const body = { ...(daily ? { date: data.date } : { from: data.from }), platform, id, url, ...(credit ? { music: credit } : {}) };
-  const r = await fetch(api, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) console.error(`Figyelem: a(z) ${platform} poszt jelzése nem sikerült (HTTP ${r.status}).`);
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await apiPost({ platform, id, url, ...(credit ? { music: credit } : {}) });
+      if (r.ok) return;
+      console.error(`Figyelem: a(z) ${platform} poszt jelzése nem sikerült (HTTP ${r.status}).`);
+    } catch (err) {
+      console.error(`Figyelem: a(z) ${platform} poszt jelzése nem sikerült (${err.message}).`);
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
 };
 const tokenFrom = async (what) => {
   const r = await fetch(`${site}/api/social/reel/${what}`, { headers: auth, signal: AbortSignal.timeout(40000) });
@@ -181,10 +207,41 @@ const tokenFrom = async (what) => {
   return j.accessToken;
 };
 
-let failed = false;
-if (files.fb) {
+const NAMES = { fb: 'Facebook Reels', ig: 'Instagram Reels', tt: 'TikTok', yt: 'YouTube Shorts' };
+// Egy platform posztolása a dupla posztolás elleni zárral: a feltöltés előtt lefoglalja a platformot
+// (ha egy korábbi futás már lefoglalta vagy kiment, kihagyja). Hiba esetén csak akkor oldja fel a
+// zárat, ha a hiba biztosan a közzététel előtt történt; különben a zár marad, és az admin oldalon
+// lehet újrapróbálhatóvá tenni, miután ellenőrizted, hogy a poszt tényleg nem ment ki.
+async function postTo(p, fn) {
   try {
-    const id = await meta.facebookReel({ pageId: process.env.FB_PAGE_ID, file: files.fb, description: data.captions.fb, thumbnail: covers.fb.png, onWarn: log });
+    const r = await apiPost({ action: 'claim', platform: p });
+    if (r.status === 409) {
+      log(`${NAMES[p]}: egy korábbi futás már feltöltötte vagy elkezdte feltölteni, most kimarad.`);
+      return;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  } catch (err) {
+    failed = true;
+    console.error(`${NAMES[p]}: a lefoglalás nem sikerült (${err.message}), a biztonság kedvéért most nem posztol.`);
+    return;
+  }
+  let committed = false;
+  try {
+    await fn(() => { committed = true; });
+  } catch (err) {
+    failed = true;
+    console.error(`${NAMES[p]} hiba: ${err.message}`);
+    if (!committed) {
+      await apiPost({ action: 'release', platform: p }).catch(() => {});
+    } else {
+      console.error(`${NAMES[p]}: a hiba a közzététel közben történt, lehet, hogy kiment. Nem próbálja újra; ellenőrizd, és ha nem ment ki, az admin Videók oldalán engedélyezd az újrapróbálást.`);
+    }
+  }
+}
+
+if (files.fb) {
+  await postTo('fb', async (onCommit) => {
+    const id = await meta.facebookReel({ pageId: process.env.FB_PAGE_ID, file: files.fb, description: data.captions.fb, thumbnail: covers.fb.png, onWarn: log, onCommit });
     await mark('fb', id, `https://www.facebook.com/reel/${id}`);
     log(`Facebook Reels: kiment (${id}).`);
     // A link hozzászólásban (a feldolgozás alatt még elutasíthatja; ez nem hiba).
@@ -194,15 +251,12 @@ if (files.fb) {
     } catch (err) {
       log(`Facebook hozzászólás nem ment ki: ${err.message}`);
     }
-  } catch (err) {
-    failed = true;
-    console.error(`Facebook Reels hiba: ${err.message}`);
-  }
+  });
 }
 if (files.ig) {
-  try {
-    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs });
-    await mark('ig', id, (await meta.permalink(id)) || undefined);
+  await postTo('ig', async (onCommit) => {
+    const id = await meta.instagramReel({ igUserId: process.env.IG_USER_ID, file: files.ig, caption: data.captions.ig, thumbOffsetMs: covers.ig.t * 1000, pollMs, onCommit });
+    await mark('ig', id, (await meta.permalink(id).catch(() => null)) || undefined);
     log(`Instagram Reels: kiment (${id}).`);
     // A link hozzászólásban (ehhez a tokennek hozzászólási jog is kell; ha nincs, a videó attól még kiment).
     if (data.captions.igComment) {
@@ -212,31 +266,22 @@ if (files.ig) {
         log(`Instagram hozzászólás nem ment ki: ${err.message} (a Meta-tokenhez az instagram_manage_comments jogosultság kell).`);
       }
     }
-  } catch (err) {
-    failed = true;
-    console.error(`Instagram Reels hiba: ${err.message}`);
-  }
+  });
 }
 if (files.tt) {
-  try {
+  await postTo('tt', async (onCommit) => {
     const tt = tiktokClient({ token: await tokenFrom('tiktok'), apiBase: process.env.TIKTOK_API_BASE });
-    const id = await tt.inboxUpload({ file: files.tt, pollMs });
+    const id = await tt.inboxUpload({ file: files.tt, pollMs, onCommit });
     await mark('tt', id);
     log(`TikTok: piszkozat feltöltve (${id}). Közzététel a TikTok alkalmazásban, a szöveg az admin felület Videók oldalán.`);
-  } catch (err) {
-    failed = true;
-    console.error(`TikTok hiba: ${err.message}`);
-  }
+  });
 }
 if (files.yt) {
-  try {
+  await postTo('yt', async (onCommit) => {
     const yt = youtubeClient({ token: await tokenFrom('youtube'), apiBase: process.env.YT_API_BASE });
-    const r = await yt.upload({ file: files.yt, title: data.captions.ytTitle, description: data.captions.ytDescription, tags: ['napititkos', 'rejtvény', 'fejtörő'] });
+    const r = await yt.upload({ file: files.yt, title: data.captions.ytTitle, description: data.captions.ytDescription, tags: ['napititkos', 'rejtvény', 'fejtörő'], onCommit });
     await mark('yt', r.id, r.url);
     log(`YouTube Shorts: feltöltve (${r.id}, ${r.privacy || 'ismeretlen láthatóság'}).`);
-  } catch (err) {
-    failed = true;
-    console.error(`YouTube hiba: ${err.message}`);
-  }
+  });
 }
 process.exit(failed ? 1 : 0);

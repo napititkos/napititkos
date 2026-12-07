@@ -13,6 +13,8 @@ on:
   schedule:
     - cron: '43 9 * * *'
     - cron: '43 10 * * *'
+    # tartalék (télen 12:43, nyáron 13:43), ha a GitHub egy futást kihagy; duplán nem posztol
+    - cron: '43 11 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
