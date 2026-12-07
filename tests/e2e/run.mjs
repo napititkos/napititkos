@@ -82,6 +82,8 @@ try {
       YT_CLIENT_ID: 'yt-kliens',
       YT_CLIENT_SECRET: 'yt-titok',
       YT_OAUTH_BASE: 'http://127.0.0.1:3197',
+      // nyilvános tárhely (Vercel Blob) kulcsa a videó-feltöltőnek
+      BLOB_READ_WRITE_TOKEN: ' vercel_blob_rw_helyi-teszt\n',
       SOCIAL_POLL_MS: '10',
       MINI_START: '2020-01-06',
       NEXT_TELEMETRY_DISABLED: '1',

@@ -2311,6 +2311,17 @@ section('YouTube-összekapcsolás (hamis Google OAuth), linkek és a zene forrá
   ytSrv.close();
 }
 
+section('Videó-feltöltő: a nyilvános tárhely (Vercel Blob) kulcsa csak a CRON_SECRET-tel');
+{
+  let rr = await fetch(`${BASE}/api/social/reel/blob`);
+  check('Blob-kulcs hitelesítés nélkül: 401', rr.status === 401);
+  rr = await fetch(`${BASE}/api/social/reel/blob`, { headers: { authorization: 'Bearer rossz' } });
+  check('Blob-kulcs rossz titokkal: 401', rr.status === 401);
+  rr = await fetch(`${BASE}/api/social/reel/blob`, { headers: { authorization: 'Bearer helyi-cron-titok' } });
+  const j = await rr.json();
+  check('Blob-kulcs a CRON_SECRET-tel: a levágott kulcs, gyorsítótár nélkül', rr.status === 200 && j.token === 'vercel_blob_rw_helyi-teszt' && /no-store/.test(rr.headers.get('cache-control') || ''), JSON.stringify(j));
+}
+
 section('Napi titkosírás videó (3 naponta): adatok a renderelőnek, megfejtés nélkül, kiment poszt jelzése');
 {
   const CRON = { authorization: 'Bearer helyi-cron-titok' };
