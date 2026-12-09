@@ -53,7 +53,7 @@ async function weekInfo(from, to, siteUrl, active) {
   return { from, to, caption, music, status, dueAt: new Date(dueAt).toISOString(), late: lateFor(status, active, dueAt) };
 }
 
-// A legutóbbi napi rövid videó (2 naponta) állapota és TikTok-szövege.
+// A legutóbbi napi rövid videó (naponta) állapota és TikTok-szövege.
 // A napi videó délben indul (12:02 magyar idő; tartalék óránként, amíg ki nem megy).
 async function dailyInfo(today, siteUrl, active) {
   const date = lastDailyReelDate(today);

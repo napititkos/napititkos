@@ -2325,7 +2325,7 @@ section('Videó-feltöltő: a nyilvános tárhely (Vercel Blob) kulcsa csak a CR
   check('Blob-kulcs a CRON_SECRET-tel: a levágott kulcs, gyorsítótár nélkül', rr.status === 200 && j.token === 'vercel_blob_rw_helyi-teszt' && /no-store/.test(rr.headers.get('cache-control') || ''), JSON.stringify(j));
 }
 
-section('Napi titkosírás videó (2 naponta): adatok a renderelőnek, megfejtés nélkül, kiment poszt jelzése');
+section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a renderelőnek, megfejtés nélkül, kiment poszt jelzése');
 {
   const CRON = { authorization: 'Bearer helyi-cron-titok' };
   const { addDays } = await import(pathToFileURL(`${REPO}/lib/reelData.js`).href);
