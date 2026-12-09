@@ -1306,6 +1306,11 @@ a.tutorial-practice .tutorial-tile-head{ display: flex; flex-direction: column; 
 @media (max-width: 520px){ .admin-tiles{ grid-template-columns: 1fr; } }
 a.card.admin-tile{ display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; text-decoration: none; color: var(--ink); transition: transform 0.15s ease, border-color 0.15s ease; }
 a.card.admin-tile:hover{ transform: translateY(-2px); }
+/* Figyelmeztető jel a csempe jobb felső sarkában (pl. szókereső: új játékosjelzés). */
+a.card.admin-tile{ position: relative; }
+.admin-tile-alert{ position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: #C62828; color: #fff; font-weight: 900; font-size: 17px; line-height: 26px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+.admin-szo-report{ align-items: center; }
+.admin-szo-report > .admin-szo-grid.small{ flex: none; margin-right: 10px; }
 .admin-tile-icon{ font-size: 26px; line-height: 1; }
 .admin-tile-count{ font-size: 13px; font-weight: 700; color: var(--accent-text); }
 .admin-tile-desc{ font-size: 13px; color: var(--ink-soft); }
@@ -1827,9 +1832,13 @@ a.card.game-tile{ min-height: 0; }
 /* A vissza (Játék) / Főoldal gomb az aloldalak sorában: ugyanolyan, mint a játékok gombsorának
    gombjai, a sor jobb szélén. */
 .kisokos-tabrow .back-pill{ margin-left: auto; flex-shrink: 0; }
-/* A profil gomb minden oldalon ugyanott áll (nem igazodik a felirat magasságához). */
-.topnav-c .topnav-account{ align-self: start; margin-top: 6px; }
-@media (min-width: 640px){ .topnav-c .topnav-account{ margin-top: 12px; } }
+/* A profil gomb a cím függőleges közepén áll. Minden oldal címe ugyanakkora kossal (gyűrűvel)
+   jelenik meg, és a sor magasságát a gyűrű adja, így a gomb minden oldalon ugyanott van (lapváltáskor
+   nem ugrik). */
+.topnav-c .topnav-account{ align-self: center; margin-top: 0; }
+/* Asztali nézetben a címek mérete oldalanként eltér: ott a gomb fix helyen áll (a legtöbb oldal
+   címének közepén), hogy lapváltáskor ne ugorjon. */
+@media (min-width: 640px){ .topnav-c .topnav-account{ align-self: start; margin-top: 19px; } }
 
 /* Heti Mini fejléc: a kos keret nélkül (a gyűrű helye ugyanakkora marad). */
 .brand-c .brand-o.brand-o-bare{ border-color: transparent; }
@@ -2481,3 +2490,54 @@ button.stars-locked:hover{ transform: none; }
 a.lb-name-link{ color: inherit; text-decoration: none; }
 @media (hover: hover){ a.lb-name-link:hover{ color: var(--accent-text); } }
 a.lb-name-link:focus-visible{ outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
+
+/* Főoldal: a titkosírás csempéjén a mai rejtvény szövege keretben (a csempe ettől kicsit magasabb;
+   a kos ikon nem nő vele). */
+a.card.game-tile.game-tile-has-preview .game-tile-icon{ align-self: center; width: 92px; height: 92px; }
+.game-tile-preview{ display: block; margin: 4px 0 2px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--paper);
+  font-family: var(--font-nunito), 'Nunito', sans-serif; font-size: 15px; line-height: 1.35; font-weight: 800; color: var(--ink); text-align: center; max-width: 100%;
+  overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.game-tile-preview-en{ color: var(--accent-text); white-space: nowrap; }
+/* Mobilon (ahol a csempék címe balra igazított) a titkosírás csempéjén nincs kos (a rejtvény
+   szövege középen elfér), helyette a NAPITITKOS.HU feliratban áll a kos az O helyén, akkorában,
+   mint a titkosírás oldal fejlécében (TITKOSÍRÁS). */
+.brand-napi .napi-ring{ display: none; align-items: center; }
+.brand-napi .napi-ring .brand-o{ --ring: calc(1.14 * min((50vw - 56px) / 3.36, 50px)); width: var(--ring); height: var(--ring); margin: 0 0.04em; }
+@media (max-width: 560px){
+  a.card.game-tile.game-tile-has-preview .game-tile-icon{ display: none; }
+  /* rács: bal oldalt üres oszlop, középen a felirat, a rejtvény kerete és az alcím, jobb oldalt
+     ugyanolyan széles oszlopban a pipa doboza, a rejtvény keretének közepéhez igazítva; így a keret
+     két oldalán egyforma a hely */
+  a.card.game-tile.game-tile-has-preview{ --ckw: 26px; display: grid; grid-template-columns: var(--ckw) minmax(0, 1fr) var(--ckw); column-gap: 10px; row-gap: 4px; align-items: center; padding: 12px 12px; }
+  a.card.game-tile.game-tile-has-preview .game-tile-text{ display: contents; }
+  a.card.game-tile.game-tile-has-preview .game-tile-word{ grid-column: 2; grid-row: 1; justify-content: center; }
+  a.card.game-tile.game-tile-has-preview .game-tile-preview{ grid-column: 2; grid-row: 2; margin: 2px 0; }
+  a.card.game-tile.game-tile-has-preview .game-tile-sub{ grid-column: 2; grid-row: 3; text-align: center; }
+  a.card.game-tile.game-tile-has-preview .game-tile-check{ grid-column: 3; grid-row: 2; position: static; transform: none; justify-self: end; }
+  .brand-napi .napi-plain{ display: none; }
+  .brand-napi .napi-ring{ display: inline-flex; }
+}
+/* A főoldali dátum: vastagabb, sűrűbb számok; közvetlenül mögöttük nincs pöttyös háttér (a dátum
+   saját, háttérszínű alapot kap, csak a számok szélességében), hogy a pöttyök ne zavarjanak bele. */
+.hub-date{ font-weight: 800; letter-spacing: 0.005em; width: fit-content; margin-left: auto; margin-right: auto; padding: 0 8px; background: var(--paper); border-radius: 10px; }
+/* a dátum fölött és alatt kisebb a hely */
+.wrap > .hub-date{ margin-top: -8px; } /* a cím (a kos gyűrűje) alja fölé nem csúszik */
+.hub-date ~ .hub{ margin-top: 2px; }
+/* Mobilon kisebb profil gomb (ne legyen olyan közel a főcímhez); a jobb oldali oszlop is ugyanannyival
+   keskenyebb, így a cím középen marad. */
+@media (max-width: 560px){
+  nav.topnav.topnav-c{ --nav-side: 26px; gap: 6px; }
+  .account-badge{ width: 26px; height: 26px; border-radius: 7px; border-width: 1.5px; }
+  .account-badge img{ width: 13px; height: 13px; }
+}
+/* Mobilon a többi játék csempéje vékonyabb: kisebb felső és alsó belső tér, az alcím közelebb a
+   címhez (a titkosírás csempéje marad). A Korábbi / Közösségi csempe ugyanilyen magas. */
+@media (max-width: 560px){
+  a.card.game-tile.game-tile-big:not(.game-tile-has-preview){ min-height: 78px; padding-top: 4px; padding-bottom: 4px; }
+  .game-tile.game-tile-big:not(.game-tile-has-preview) .game-tile-text{ gap: 0; }
+  .game-tile.game-tile-big:not(.game-tile-has-preview) .game-tile-sub{ margin-top: -2px; }
+  a.card.game-tile.hub-extra-tile{ min-height: 78px; }
+  /* a vékonyabb csempék között kisebb a hely */
+  .hub{ gap: 10px; }
+  .hub-extra{ gap: 10px; }
+}

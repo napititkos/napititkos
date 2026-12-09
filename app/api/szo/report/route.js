@@ -5,9 +5,11 @@ import { auth } from '../../../../auth';
 import { isValidDateStr } from '../../../../lib/date';
 import { clientIp, isLimited, tooMany } from '../../../../lib/rateLimit';
 import { readJson } from '../../../../lib/validate';
+import { szoPuzzleKey } from '../../../../lib/szo';
 
 // „Problémád van?” - hibajelzés a szókeresőhöz: { date, type, text }. Típusok: hiányzó szó (nem
-// fogadja el), hibás/sértő szó a listában, egyéb. Az admin felületen jelennek meg (szo:reports).
+// fogadja el), hibás/sértő szó a listában, egyéb. Az admin felületen jelennek meg (szo:reports),
+// a jelzett nap rácsával együtt (amire a játékos a jelzést küldte).
 const REPORT_TYPES = { missing: 'Egy szót nem fogad el', wrong: 'Hibás vagy sértő szó a listában', other: 'Egyéb' };
 
 export async function POST(req) {
@@ -21,9 +23,20 @@ export async function POST(req) {
   try {
     user = (await auth())?.user || null;
   } catch {}
+  const date = isValidDateStr(String(body.date || '')) ? body.date : null;
+  // a nap rácsa a jelzés pillanatában (ha a rács később újragenerálódik, az admin akkor is látja,
+  // mire jött a jelzés)
+  let grid = null;
+  if (date) {
+    try {
+      const p = await kv.get(szoPuzzleKey(date));
+      if (Array.isArray(p?.grid) && p.grid.length === 9) grid = p.grid.map((c) => String(c).slice(0, 2));
+    } catch {}
+  }
   const item = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    date: isValidDateStr(String(body.date || '')) ? body.date : null,
+    date,
+    ...(grid ? { grid } : {}),
     type,
     text,
     at: new Date().toISOString(),
