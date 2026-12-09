@@ -1649,6 +1649,20 @@ section('Élesítés után: főoldal (játékok), /titkosiras, szókereső arch�
   j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
   const rep = j.reports?.[0];
   check('az admin látja a jelzést', rep && rep.type === 'missing' && rep.text === 'kosbéka' && rep.date === sz.date, JSON.stringify(rep));
+  {
+    const grid = JSON.parse(await redis.get('szo:puzzle:' + sz.date)).grid;
+    check('a jelzéssel a jelzett nap rácsa is elmentődik (és az admin látja)', JSON.stringify(rep.grid) === JSON.stringify(grid) && JSON.stringify(JSON.parse(await redis.get('szo:reports'))[0].grid) === JSON.stringify(grid), JSON.stringify(rep.grid));
+    // régebbi, rács nélkül mentett jelzés: az admin a nap elmentett rácsát mutatja
+    const list = JSON.parse(await redis.get('szo:reports'));
+    await redis.set('szo:reports', JSON.stringify([{ id: 'regi1', date: sz.date, type: 'other', text: 'régi', at: new Date().toISOString(), name: null }, ...list]));
+    j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
+    check('rács nélküli régi jelzés: a nap rácsa pótolva', JSON.stringify(j.reports.find((x) => x.id === 'regi1')?.grid) === JSON.stringify(grid));
+    const sm = await (await fetch(BASE + '/api/admin/szo?summary=1', { headers: adm })).json();
+    check('admin főoldal: a nyitott jelzések száma (a csempe felkiáltójeléhez)', sm.reports === list.length + 1, JSON.stringify(sm));
+    r = await fetch(BASE + '/api/admin/szo?summary=1');
+    check('a jelzések száma csak adminnak: 401', r.status === 401);
+    await post('/api/admin/szo', { action: 'dismissReport', id: 'regi1' }, adm);
+  }
   r = await post('/api/admin/szo', { action: 'dismissReport', id: rep.id }, adm);
   j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
   check('a jelzés lezárható', !j.reports.some((x) => x.id === rep.id));
@@ -2388,6 +2402,31 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
   }
 
   await redis.del(...['fb', 'ig', 'tt', 'yt'].flatMap((p) => [`social:dreel${p}:${budapestToday}`, `social:dreel${p}:${budapestToday}:zar`]));
+  if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
+  if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);
+}
+
+section('Főoldal: a mai titkosírás szövege a csempén (megfejtés nélkül), a mai szókereső-rács és szólánc az ikonokban');
+{
+  const savedH = await redis.get('rotation:history');
+  const h = JSON.parse(savedH || '[]').filter((e) => e.shownDate !== budapestToday);
+  await redis.set('rotation:history', JSON.stringify([...h, { id: 'fooldal', shownDate: budapestToday, clue: 'Fordulatos mozi, erős (4)', answer: 'KOSZ', hints: {} }]));
+  const savedL = await redis.get('puzzles:list');
+  await redis.set('puzzles:list', JSON.stringify(JSON.parse(savedL || '[]').filter((e) => e.id !== 'fooldal')));
+  await redis.hset('szolanc:sched', budapestToday, JSON.stringify({ start: 'bolt', end: 'font', level: 1, par: 2, paths: 1 }));
+  const html = await (await fetch(BASE + '/')).text();
+  const pv = (html.match(/class="game-tile-preview">([\s\S]*?)<\/span><\/span>/) || [])[1] || '';
+  check('a titkosírás csempéjén a mai rejtvény szövege és betűszáma (a szövegben lévő betűszám nélkül)', /Fordulatos mozi, erős/.test(pv) && /\(4\)/.test(pv) && !/erős \(4\)\s*<!-- -->\s*<span[^>]*>\(4\)/.test(pv), pv.slice(0, 200));
+  check('alatta „Mai kriptikus rejtvényünk”', html.includes('Mai kriptikus rejtvényünk'));
+  check('a megfejtés nincs a főoldalon', !/KOSZ/.test(html));
+  const sz = JSON.parse(await redis.get('szo:puzzle:' + budapestToday));
+  const szoIcon = (html.match(/game-tile-szo[\s\S]*?<\/svg>/) || [''])[0];
+  const letters = [...szoIcon.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
+  check('a szókereső ikonja a mai rács 9 betűje', sz && letters.join('') === sz.grid.join('').toUpperCase(), letters.join('') + ' / ' + (sz?.grid || []).join(''));
+  const lancIcon = (html.match(/game-tile-szolanc[\s\S]*?<\/svg>/) || [''])[0];
+  const ll = [...lancIcon.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]).join('');
+  check('a szólánc ikonja a mai kezdő- és célszó, a középső sor üres', ll === 'BOLTFONT' && (lancIcon.match(/<rect/g) || []).length === 12, ll);
+  await redis.hdel('szolanc:sched', budapestToday);
   if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
   if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);
 }

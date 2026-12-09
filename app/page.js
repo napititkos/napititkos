@@ -1,4 +1,9 @@
 import { miniLive } from '../lib/mini';
+import { kv } from '../lib/kv';
+import { todayStr } from '../lib/date';
+import { todayEntry } from '../lib/reelData';
+import { szoForDate } from '../lib/szo';
+import { szolancForDate } from '../lib/szolancStore';
 import DailyGame from '../components/DailyGame';
 import Hub from '../components/Hub';
 
@@ -15,6 +20,26 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: 'Napititkos.hu - Minden nap új rejtvények!', description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény' },
 };
 
-export default function HomePage() {
-  return miniLive() ? <Hub /> : <DailyGame />;
+// A főoldali csempék mai előnézete: a mai titkosírás szövege és betűszáma (megfejtés nélkül), a
+// mai szókereső rácsa és a mai szólánc kezdő- és célszava. Ha valami nem érhető el, a csempe a
+// megszokott ikonnal jelenik meg (a titkosírás szövegét a böngésző tölti be).
+async function homeToday() {
+  const today = todayStr();
+  const safe = (p) => p.catch(() => null);
+  const [szo, lanc, history, list] = await Promise.all([safe(szoForDate(today)), safe(szolancForDate(today)), safe(kv.get('rotation:history')), safe(kv.get('puzzles:list'))]);
+  let clue = null;
+  try {
+    const t = todayEntry({ history, list, today });
+    if (t) clue = { text: t.tokens.map((x) => x.t).join('').trim(), enumeration: t.enumeration };
+  } catch {}
+  return {
+    clue,
+    szoGrid: Array.isArray(szo?.grid) && szo.grid.length === 9 ? szo.grid : null,
+    lanc: lanc?.start && lanc?.end ? { start: lanc.start, end: lanc.end } : null,
+  };
+}
+
+export default async function HomePage() {
+  if (!miniLive()) return <DailyGame />;
+  return <Hub today={await homeToday()} />;
 }

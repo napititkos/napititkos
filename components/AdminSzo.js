@@ -288,7 +288,15 @@ export default function AdminSzo() {
             const w = r.text.trim().toLowerCase();
             const single = /^[a-záéíóöőúüű]{3,9}$/.test(w);
             return (
-              <li key={r.id}>
+              <li key={r.id} className={r.grid ? 'admin-szo-report' : undefined}>
+                {/* a rács, amire a játékos a jelzést küldte */}
+                {r.grid && (
+                  <span className="admin-szo-grid small" aria-label={`A jelzett nap rácsa: ${r.grid.join('').toUpperCase()}`}>
+                    {r.grid.map((ch, i) => (
+                      <span key={i}>{ch.toUpperCase()}</span>
+                    ))}
+                  </span>
+                )}
                 <span>
                   <span className="mini-src">{{ missing: 'nem fogadja el', wrong: 'hibás/sértő', other: 'egyéb' }[r.type]}</span> {r.text}
                   <span className="mini-muted">

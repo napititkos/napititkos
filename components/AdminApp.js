@@ -233,11 +233,17 @@ export default function AdminApp({ section = 'home' }) {
   const [showArchived, setShowArchived] = useState(section === 'archive');
   // A mini keresztrejtvény várólistájának hossza (a főoldali csempéhez).
   const [miniQueue, setMiniQueue] = useState(0);
+  // A szókereső nyitott játékosjelzései (a csempe sarkában felkiáltójel, ha van).
+  const [szoReports, setSzoReports] = useState(0);
   useEffect(() => {
     if (section !== 'home' || !authed) return;
     fetch('/api/admin/mini', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setMiniQueue(d.queue.length))
+      .catch(() => {});
+    fetch('/api/admin/szo?summary=1', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setSzoReports(Number(d.reports) || 0))
       .catch(() => {});
   }, [section, authed]);
   // Mentetlen módosítás a titkosírásokon: oldalváltás vagy bezárás előtt figyelmeztetünk.
@@ -917,6 +923,11 @@ export default function AdminApp({ section = 'home' }) {
                         : null;
             return (
               <a key={k} className="card admin-tile" href={sec.path}>
+                {k === 'szo' && szoReports > 0 && (
+                  <span className="admin-tile-alert" role="img" aria-label={`${szoReports} új játékosjelzés`} title={`${szoReports} új játékosjelzés`}>
+                    !
+                  </span>
+                )}
                 <span className="admin-tile-icon" aria-hidden="true">{sec.icon}</span>
                 <b>{sec.title}</b>
                 {count != null && <span className="admin-tile-count">{count} db</span>}

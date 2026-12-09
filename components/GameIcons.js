@@ -1,17 +1,20 @@
 // A játékok ikonjai a főoldali és a játékok alatti csempékhez (SVG, a paletta színeivel).
 // Szókereső: 3x3-as, lekerekített négyzetekből álló rács (mint a játékban) egy már meghúzott vonallal.
 // Mini: 4x4-es keresztrejtvény (SOK / OKOS / KOS mindkét irányban, sötétlila fekete négyzetekkel).
-export function SzoIcon({ size = 64 }) {
-  const L = ['K', 'O', 'S', 'S', 'O', 'K', 'O', 'K', 'S'];
+// letters: a mai rács 9 betűje (a főoldalon); ilyenkor is van egy húzás (mintha a játékos épp fejtene),
+// de mindig ugyanaz a három mező (fent balra, fent középen, középen), értelmes szó nélkül.
+export function SzoIcon({ size = 64, letters = null }) {
+  const today = Array.isArray(letters) && letters.length === 9;
+  const L = today ? letters.map((x) => String(x || '').toUpperCase()) : ['K', 'O', 'S', 'S', 'O', 'K', 'O', 'K', 'S'];
   const c = (i) => [20 + (i % 3) * 30, 20 + Math.floor(i / 3) * 30];
-  const path = [0, 1, 2];
+  const path = today ? [0, 1, 4] : [0, 1, 2];
   return (
     <svg width={size || undefined} height={size || undefined} viewBox="0 0 100 100" aria-hidden="true" className="game-icon">
-      <polyline points={path.map((i) => c(i).join(',')).join(' ')} fill="none" stroke="var(--btn-primary)" strokeWidth="9" strokeLinecap="round" opacity="0.75" />
+      {path.length > 0 && <polyline points={path.map((i) => c(i).join(',')).join(' ')} fill="none" stroke="var(--btn-primary)" strokeWidth="9" strokeLinecap="round" opacity="0.75" />}
       {L.map((ch, i) => (
         <g key={i}>
           <rect x={c(i)[0] - 12} y={c(i)[1] - 12} width="24" height="24" rx="5" fill={path.includes(i) ? 'var(--mini-active)' : 'var(--mini-sq)'} stroke="var(--mini-border)" strokeWidth="2" />
-          <text x={c(i)[0]} y={c(i)[1] + 5.5} textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--mini-ink)" fontFamily="var(--font-baloo), sans-serif">
+          <text x={c(i)[0]} y={c(i)[1] + 5.5} textAnchor="middle" fontSize={ch.length > 1 ? 11 : 16} fontWeight="800" fill="var(--mini-ink)" fontFamily="var(--font-baloo), sans-serif">
             {ch}
           </text>
         </g>
@@ -20,19 +23,33 @@ export function SzoIcon({ size = 64 }) {
   );
 }
 
-// Szólánc: három szó egymás alatt (BOLT → FOLT → FONT), a megváltozott betű kiemelve.
-export function SzolancIcon({ size = 64 }) {
-  const W = ['BOLT', 'FOLT', 'FONT'];
-  const changed = [[], [0], [2]];
+// Szólánc: három szó egymás alatt (BOLT → FOLT → FONT), a megváltozott betű kiemelve. A főoldalon a
+// mai feladvány: start (kezdőszó) felül, end (célszó) alul, a középső sor üres; a célszóban a
+// kezdőszótól eltérő betűk kiemelve. A dobozok négyzetesek, a méretük a szó hosszához igazodik
+// (3-6 betű); a három sor függőlegesen középen.
+export function SzolancIcon({ size = 64, start = null, end = null }) {
+  const split = (w) => Array.from(String(w || '').toUpperCase());
+  const today = !!(start && end);
+  const W = today ? [split(start), split(start).map(() => ''), split(end)] : [split('BOLT'), split('FOLT'), split('FONT')];
+  const changed = today ? [[], [], W[2].map((ch, i) => (ch !== W[0][i] ? i : -1)).filter((i) => i >= 0)] : [[], [0], [2]];
+  const n = Math.max(...W.map((w) => w.length), 1);
+  const gap = 3;
+  const bw = Math.min(26, (88 - (n - 1) * gap) / n);
+  const rgap = Math.max(4, bw * 0.22);
+  const x0 = 50 - (n * bw + (n - 1) * gap) / 2;
+  const y0 = 50 - (3 * bw + 2 * rgap) / 2;
+  const fs = Math.min(15, bw * 0.62);
   return (
     <svg width={size || undefined} height={size || undefined} viewBox="0 0 100 100" aria-hidden="true" className="game-icon">
       {W.map((w, r) =>
-        Array.from(w).map((ch, c) => (
+        w.map((ch, c) => (
           <g key={`${r}-${c}`}>
-            <rect x={6 + c * 23} y={8 + r * 30} width="20" height="24" rx="5" fill={changed[r].includes(c) ? 'var(--mini-active)' : 'var(--mini-sq)'} stroke="var(--mini-border)" strokeWidth="2" />
-            <text x={16 + c * 23} y={25 + r * 30} textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--mini-ink)" fontFamily="var(--font-baloo), sans-serif">
-              {ch}
-            </text>
+            <rect x={x0 + c * (bw + gap)} y={y0 + r * (bw + rgap)} width={bw} height={bw} rx={Math.min(5, bw / 4)} fill={changed[r].includes(c) ? 'var(--mini-active)' : 'var(--mini-sq)'} stroke="var(--mini-border)" strokeWidth="2" />
+            {ch && (
+              <text x={x0 + c * (bw + gap) + bw / 2} y={y0 + r * (bw + rgap) + bw / 2 + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="800" fill="var(--mini-ink)" fontFamily="var(--font-baloo), sans-serif">
+                {ch}
+              </text>
+            )}
           </g>
         ))
       )}

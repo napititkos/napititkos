@@ -118,11 +118,19 @@ export function KisokosWordmark() {
 }
 
 // A főoldal főcíme: NAPITITKOS.HU, kos nélkül (a kos a játékok feliratain szerepel).
+// NAPITITKOS.HU. Mobilon a kos a TITKOS O-ja helyén áll (a főoldalon ott a titkosírás csempéjén
+// nincs kos, hogy a mai rejtvény szövege elférjen); szélesebb kijelzőn sima felirat. A kettő közül
+// a CSS választ.
 export function NapiWordmark() {
   return (
     <div className="brand brand-flow brand-plain brand-napi" aria-hidden="true">
       <span className="bf-accent">NAPI</span>
-      <span className="bf-ink">TITKOS</span>
+      <span className="bf-ink napi-plain">TITKOS</span>
+      <span className="napi-ring brand-c">
+        <span className="bf-ink">TITK</span>
+        <Ring />
+        <span className="bf-ink">S</span>
+      </span>
       <span className="bf-accent">.HU</span>
     </div>
   );
