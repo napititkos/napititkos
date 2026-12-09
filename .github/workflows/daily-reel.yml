@@ -1,4 +1,4 @@
-# A napi titkosírás rövid videója (Reels / Shorts / TikTok), 2 naponta délben, 2026. december
+# A napi titkosírás rövid videója (Reels / Shorts / TikTok), naponta délben, 2026. december
 # 8-tól (az esedékességet az oldal dönti el: /api/social/daily-reel). A videóban nincs megfejtés;
 # a link hozzászólásba megy (Facebook, Instagram), a YouTube-on a leírásba, a TikTokon a profilba.
 # Mivel a GitHub UTC-ben ütemez, 10:02 és 11:02 UTC-kor indul (az egyik télen-nyáron is 12:02

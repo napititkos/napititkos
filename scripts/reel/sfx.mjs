@@ -50,16 +50,19 @@ function keySound(r, { space = false } = {}) {
   return out;
 }
 
-function popSound(k) {
-  const n = Math.round(RATE * 0.12);
+// base: az alaphang (Hz; a dobozoké 420, mélyebb pattanáshoz kisebb), k: dobozonként 2 félhanggal
+// feljebb. A mélyebb pattanás kicsit hosszabban cseng.
+function popSound(k, base = 420) {
+  const f0 = base * Math.pow(2, (k % 8) * (2 / 12)), f1 = f0 * 1.9;
+  const decay = 0.035 * Math.min(1.8, Math.sqrt(420 / base));
+  const n = Math.round(RATE * Math.max(0.12, decay * 3.5));
   const out = new Float32Array(n);
-  const f0 = 420 * Math.pow(2, (k % 8) * (2 / 12)), f1 = f0 * 1.9;
   let ph = 0;
   for (let i = 0; i < n; i++) {
     const t = i / RATE;
     const f = f1 + (f0 - f1) * Math.exp(-t / 0.018); // gyorsan felcsúszó hang
     ph += (2 * Math.PI * f) / RATE;
-    const env = Math.min(1, t / 0.003) * Math.exp(-t / 0.035);
+    const env = Math.min(1, t / 0.003) * Math.exp(-t / decay);
     out[i] = Math.sin(ph) * env * 0.5;
   }
   return out;
@@ -80,16 +83,17 @@ function mouseClick(r) {
   return out;
 }
 
-// events: [{ t (mp), kind: 'key'|'space'|'pop'|'click', i? }]; level: az egész hangsáv hangereje
+// events: [{ t (mp), kind: 'key'|'space'|'pop'|'click', i?, f? (pattanás alaphangja, Hz) }]; level: az egész hangsáv hangereje
 export function renderSfx(events, duration, { level = 0.35, seed = 7 } = {}) {
   const len = Math.ceil(duration * RATE);
   const mix = new Float32Array(len);
   const r = rng(seed);
   for (const e of events || []) {
     if (!(e.t >= 0) || e.t >= duration) continue;
-    const s = e.kind === 'pop' ? popSound(e.i || 0) : e.kind === 'click' ? mouseClick(r) : keySound(r, { space: e.kind === 'space' });
+    const s = e.kind === 'pop' ? popSound(e.i || 0, e.f || 420) : e.kind === 'click' ? mouseClick(r) : keySound(r, { space: e.kind === 'space' });
     const start = Math.round(e.t * RATE);
-    const g = e.kind === 'pop' ? 0.55 : 1;
+    // a mélyebb pattanás kicsit hangosabb, hogy ugyanolyan erősnek hallatsszon
+    const g = e.kind === 'pop' ? 0.55 * Math.min(1.5, Math.sqrt(420 / (e.f || 420))) : 1;
     for (let i = 0; i < s.length && start + i < len; i++) mix[start + i] += s[i] * g;
   }
   for (let i = 0; i < len; i++) mix[i] = Math.tanh(mix[i] * level * 1.2);

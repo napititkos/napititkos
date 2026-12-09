@@ -147,7 +147,7 @@ for (const L of lines) {
     }
     outLayer.appendChild(wrapO); faceLayer.appendChild(wrap);
     const sp = { style: new Proxy({}, { set: (o, k, val) => { sh.svg.style[k] = val; sh.out.style[k] = val; return true; } }) };
-    letters.push({ sp, t0: L.t0 + i * 0.045, i: letters.length });
+    letters.push({ sp, t0: L.t0, i: letters.length }); // a sor betűi egyszerre ugranak elő
   });
 }
 }
@@ -169,11 +169,23 @@ const enSpan = el('span', 'en', escT(enText)); clue.appendChild(document.createT
 const nums = (enText.match(/\d+/g) || []).map(Number).filter((n) => n > 0 && n < 30);
 const tilesEl = el('div', 'tiles'); card.appendChild(tilesEl);
 const nTiles = nums.reduce((a, b) => a + b, 0);
-const ts = Math.min(110, Math.floor((828 - 12 * Math.max(...nums.map((n) => n - 1), 0) - 46 * (nums.length - 1)) / Math.max(1, Math.max(...nums, 1))));
+// a dobozméret a leghosszabb szóhoz igazodik (egy szó mindig egy sorban marad); hosszú szónál
+// kisebb köz, és a lekerekítés / keret a mérettel arányos, hogy kis dobozok is négyzetesek maradjanak
+const maxLen = Math.max(1, ...nums);
+const tgap = maxLen > 10 ? 8 : 12;
+const ts = Math.min(110, Math.floor((828 - tgap * (maxLen - 1)) / maxLen));
 const tiles = [];
 for (const n of nums) {
   const w = el('div', 'word');
-  for (let i = 0; i < n; i++) { const t = el('div', 'tile'); t.style.width = t.style.height = Math.max(54, ts) + 'px'; w.appendChild(t); tiles.push(t); }
+  w.style.gap = tgap + 'px';
+  for (let i = 0; i < n; i++) {
+    const t = el('div', 'tile');
+    t.style.width = t.style.height = ts + 'px';
+    t.style.borderRadius = Math.round(ts * 0.2) + 'px';
+    t.style.borderWidth = Math.max(4, Math.round(ts * 0.06)) + 'px';
+    w.appendChild(t);
+    tiles.push(t);
+  }
   tilesEl.appendChild(w);
 }
 p2.appendChild(card);
@@ -277,7 +289,7 @@ window.seek = function (t) {
   // 1. lap: a kos beugrik, utána nem mozog
   const rp = prog(t, 0.15, 0.9);
   ram.style.transform = rp >= 1 ? 'none' : 'scale(' + elastic(rp).toFixed(4) + ')';
-  // a betűk egyenként beugranak, utána mozdulatlanok
+  // a sorok betűi egyszerre beugranak (soronként), utána mozdulatlanok
   for (const L of letters) {
     const p = prog(t, L.t0, 0.55);
     L.sp.style.opacity = clamp(p * 4);
@@ -339,10 +351,31 @@ window.READY = (async () => {
   layout();
   // a borítókép az 1. lap (renderReel: TIMELINE.main - 1,2 mp, de legalább 3 mp)
   window.TIMELINE = { main: T1, swipe2: T2, end: END };
-  // hanghatások (render.mjs keveri a zenéhez): halk pattanás a dobozok előugrásánál, egérkattintás
-  // a napititkos.hu-n (a gépelésnek nincs hangja)
+  // hanghatások (render.mjs keveri a zenéhez), mind pattanás, csak más mélységben:
+  // - 1. lap: soronként egy mély pattanás (KRIPTIKUS, REJTVÉNY, dátum, napititkos.hu), soronként
+  //   kicsit eltérő mélységgel;
+  // - 2. lap: a rejtvény szövegénél szavanként egy közepesen mély pattanás (a szó első betűjénél),
+  //   enyhén változó magassággal; a dobozoknál a megszokott, magasabb pattanás;
+  // - a betűszám, a „Meg tudod oldani?” és a 3. lap sorai is (lásd lent);
+  // - 3. lap: egérkattintás a napititkos.hu-n.
   const sfx = [];
+  const LINE_F = [190, 213, 179, 201];
+  [lines[0].t0, lines[1].t0, 1.45, 1.7].forEach((t0, k) => sfx.push({ t: t0 + 0.03, kind: 'pop', f: LINE_F[k] }));
+  {
+    const chars = Array.from(clueText);
+    const WORD_F = [290, 305, 280, 298, 285, 310];
+    let w = 0;
+    chars.forEach((c, i) => {
+      if (c !== ' ' && (i === 0 || chars[i - 1] === ' ')) sfx.push({ t: typeAt + (i + 1) / TYPE_CPS, kind: 'pop', f: WORD_F[w++ % WORD_F.length] });
+    });
+  }
   for (let k = 0; k < nTiles; k++) sfx.push({ t: tilesAt + k * tileStep + 0.03, kind: 'pop', i: k });
+  // a többi szöveges sor is pattan, soronként kicsit eltérő mélységgel: a betűszám ugrása, a
+  // „Meg tudod oldani?”, a záró lap két sora és a napititkos.hu
+  sfx.push({ t: enAt + 0.03, kind: 'pop', f: 240 });
+  sfx.push({ t: askAt + 0.03, kind: 'pop', f: 205 });
+  [0, 1].forEach((k) => sfx.push({ t: T2 + SWIPE * 0.7 + k * 0.15 + 0.03, kind: 'pop', f: [186, 198][k] }));
+  sfx.push({ t: T2 + SWIPE * 0.9 + 0.03, kind: 'pop', f: 175 });
   sfx.push({ t: clickAt, kind: 'click' });
   window.SFX = sfx;
   window.seek(0);

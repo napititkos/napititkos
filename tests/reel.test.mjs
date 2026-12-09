@@ -398,7 +398,7 @@ test('heti videó zene: alapból a saját zene, kezdőpont mp-ben vagy pp:mm-ben
 
 test('hanghatások: gépelés, dobozok, kattintás a megadott időpontokban; determinisztikus WAV', async () => {
   const { renderSfx, writeSfxWav } = await import('../scripts/reel/sfx.mjs');
-  const ev = [{ t: 0.1, kind: 'key' }, { t: 0.2, kind: 'space' }, { t: 0.5, kind: 'pop', i: 2 }, { t: 0.8, kind: 'click' }];
+  const ev = [{ t: 0.1, kind: 'key' }, { t: 0.2, kind: 'space' }, { t: 0.5, kind: 'pop', i: 2 }, { t: 0.8, kind: 'click' }, { t: 0.65, kind: 'pop', f: 190 }];
   const a = renderSfx(ev, 1), b = renderSfx(ev, 1);
   assert.equal(a.length, 48000);
   assert.deepEqual(a, b);
@@ -686,21 +686,24 @@ test('zene: a repóbeli számok titkosítva vannak, a kulccsal visszafejthetők,
   await assert.rejects(obtainTrack({ title: 'x', file: src }, dir, {}), /nincs kulcs/);
 });
 
-test('napi videó: 2 naponta 2026.12.08-tól; reeles napon nincs képes titkosírás-poszt (Facebook, Instagram), a szókereső + szólánc marad', async () => {
+test('napi videó: naponta 2026.12.08-tól, így titkosírásról nincs képes poszt (Facebook, Instagram), a szókereső + szólánc marad', async () => {
   const { dailyReelDue, socialPlan } = await import('../lib/reelData.js');
   assert.equal(dailyReelDue('2026-12-07'), false);
-  assert.equal(dailyReelDue('2026-12-08'), true);
-  assert.equal(dailyReelDue('2026-12-09'), false);
-  assert.equal(dailyReelDue('2026-12-10'), true);
-  assert.equal(dailyReelDue('2027-01-01'), true); // 24 nap múlva
-  assert.equal(dailyReelDue('2027-01-02'), false);
+  for (const d of ['2026-12-08', '2026-12-09', '2026-12-10', '2027-01-02']) assert.equal(dailyReelDue(d), true, d);
   assert.equal(dailyReelDue('rossz'), false);
-  // reeles nap: csak a szókereső + szólánc, délelőtt; Instagram nincs
+  // reeles nap (élesben minden nap): csak a szókereső + szólánc, délelőtt; Instagramon nincs kép
   assert.deepEqual(socialPlan({ date: '2026-12-10', combo: true, comboFirst: false, slot: 'am' }), { reelDay: true, fbOrder: ['combo'], withIg: false });
-  assert.deepEqual(socialPlan({ date: '2026-12-10', combo: true, comboFirst: true, slot: 'pm' }), { reelDay: true, fbOrder: [], withIg: false });
-  assert.deepEqual(socialPlan({ date: '2026-12-10', combo: false, comboFirst: true, slot: 'all' }), { reelDay: true, fbOrder: [], withIg: false });
-  // nem reeles nap: a megszokott rend
-  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'am' }), { reelDay: false, fbOrder: ['titkos'], withIg: true });
-  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'pm' }), { reelDay: false, fbOrder: ['combo'], withIg: false });
-  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: true, slot: 'all' }), { reelDay: false, fbOrder: ['combo', 'titkos'], withIg: true });
+  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: true, slot: 'pm' }), { reelDay: true, fbOrder: [], withIg: false });
+  assert.deepEqual(socialPlan({ date: '2026-12-11', combo: false, comboFirst: true, slot: 'all' }), { reelDay: true, fbOrder: [], withIg: false });
+  // a gyakoriság felülírható (a tesztekhez): 2 naponta a köztes napokon a megszokott rend
+  process.env.DAILY_REEL_EVERY = '2';
+  try {
+    assert.equal(dailyReelDue('2026-12-09'), false);
+    assert.equal(dailyReelDue('2026-12-10'), true);
+    assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'am' }), { reelDay: false, fbOrder: ['titkos'], withIg: true });
+    assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'pm' }), { reelDay: false, fbOrder: ['combo'], withIg: false });
+    assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: true, slot: 'all' }), { reelDay: false, fbOrder: ['combo', 'titkos'], withIg: true });
+  } finally {
+    delete process.env.DAILY_REEL_EVERY;
+  }
 });

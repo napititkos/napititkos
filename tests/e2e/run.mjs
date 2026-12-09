@@ -24,6 +24,7 @@ if (!fs.existsSync(path.join(root, '.next'))) {
 {
   const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   process.env.DAILY_REEL_START = new Date(Date.parse(`${t}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  process.env.DAILY_REEL_EVERY = '2'; // élesben naponta; a tesztben 2 naponta, hogy ma ne legyen esedékes
 }
 
 const children = [];
