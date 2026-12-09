@@ -1,17 +1,79 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { GameTile } from './GameFooter';
 import { loadProgress } from '../lib/progress';
 import { todayStr } from '../lib/date';
 import { dailyDone } from '../lib/dailyDone';
+import { SzoIcon, SzolancIcon } from './GameIcons';
+import { enumerationFor, stripEnum } from '../lib/format';
 
 // Főoldal: a három játék egyforma csempéje, egymás alatt, a megszokott tartalomszélességben, alattuk
 // a napi sudoku. A kos csak a NAPITITKOS.HU főcímben szerepel. Bejelentkezve a már
 // teljesített rejtvények (a mai titkosírás, a mai szókereső minden szava, a heti mini) csempéjén
 // jobbra egy lila pipa jelenik meg.
-export default function Hub() {
+export default function Hub({ today: initial = {} }) {
   const { status } = useSession();
+  // A mai titkosírás szövege a csempén (ha a szerver még nem tudta, a böngésző tölti be).
+  const [clue, setClue] = useState(initial.clue || null);
+  useEffect(() => {
+    if (clue) return;
+    fetch('/api/puzzle', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => p?.clue && p?.answer && setClue({ text: stripEnum(p.clue).trim(), enumeration: enumerationFor(p.answer) }))
+      .catch(() => {});
+  }, [clue]);
+  // Mobilon (a csempék címe balra igazított) a többi csempe címe pontosan a TITKOSÍRÁS T betűje alatt
+  // kezdődjön. A címet csak addig toljuk jobbra, amíg nem ér a pipa dobozához (legalább 8 pont hely
+  // marad); ha nem fér el, annyira, amennyire lehet.
+  const hubRef = useRef(null);
+  useLayoutEffect(() => {
+    const hub = hubRef.current;
+    if (!hub) return;
+    const apply = () => {
+      const tiles = [...hub.querySelectorAll('a.game-tile-big:not(.game-tile-has-preview)')];
+      for (const t of tiles) {
+        t.querySelector('.game-tile-text')?.style.removeProperty('padding-left');
+        t.querySelector('.game-tile-sub')?.style.removeProperty('margin-left');
+      }
+      const tk = hub.querySelector('a.game-tile-has-preview .game-tile-word .brand');
+      if (!tk || !window.matchMedia('(max-width: 560px)').matches) return;
+      const target = tk.getBoundingClientRect().left;
+      for (const t of tiles) {
+        const text = t.querySelector('.game-tile-text');
+        const word = t.querySelector('.game-tile-word .brand');
+        if (!text || !word) continue;
+        const base = parseFloat(getComputedStyle(text).paddingLeft) || 0;
+        const w = word.getBoundingClientRect();
+        // a cím jobb oldalán az első akadály: a saját pipa doboza, vagy (sudoku) a két jelölődoboz
+        const boxes = [...t.querySelectorAll('.game-tile-check'), ...(t.parentElement?.classList.contains('game-tile-wrap') ? t.parentElement.querySelectorAll('.game-tile-checks .game-tile-check') : [])];
+        const limit = Math.min(...boxes.map((b) => b.getBoundingClientRect().left), t.getBoundingClientRect().right) - 8;
+        const shift = Math.max(-base, Math.min(target - w.left, limit - w.right));
+        text.style.paddingLeft = `${Math.round((base + shift) * 10) / 10}px`;
+      }
+      // az alcímek („Minden nap új!” stb.) bal széle a „Mai kriptikus rejtvényünk” bal széle
+      const tsub = hub.querySelector('a.game-tile-has-preview .game-tile-sub');
+      if (tsub?.firstChild) {
+        const rg = document.createRange();
+        rg.selectNodeContents(tsub);
+        const subLeft = rg.getBoundingClientRect().left;
+        for (const t of tiles) {
+          const sub = t.querySelector('.game-tile-sub');
+          if (!sub) continue;
+          const boxes = [...t.querySelectorAll('.game-tile-check'), ...(t.parentElement?.classList.contains('game-tile-wrap') ? t.parentElement.querySelectorAll('.game-tile-checks .game-tile-check') : [])];
+          const limit = Math.min(...boxes.map((b) => b.getBoundingClientRect().left), t.getBoundingClientRect().right) - 8;
+          const r = sub.getBoundingClientRect();
+          const d = Math.min(subLeft - r.left, limit - r.right);
+          sub.style.marginLeft = `${Math.round(d * 10) / 10}px`;
+        }
+      }
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(hub);
+    document.fonts?.ready.then(apply).catch(() => {});
+    return () => ro.disconnect();
+  }, [clue]);
   const [done, setDone] = useState({});
   // A mai dátum csak a böngészőben (a budapesti idő szerint), hogy éjfél körül se legyen eltérés.
   const [today, setToday] = useState(null);
@@ -37,10 +99,24 @@ export default function Hub() {
         {today ? today.replace(/-/g, '.') : '\u00a0'}
       </p>
       <h1 className="sr-only">Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény</h1>
-      <div className="hub">
-        <GameTile game="titkos" big done={done.titkos} />
-        <GameTile game="szo" big isNew done={done.szo} />
-        <GameTile game="szolanc" big isNew done={done.szolanc} />
+      <div className="hub" ref={hubRef}>
+        {/* A titkosírás csempéjén a mai rejtvény szövege keretben, alatta „Mai kriptikus rejtvényünk”. */}
+        <GameTile
+          game="titkos"
+          big
+          done={done.titkos}
+          sub={clue ? 'Mai kriptikus rejtvényünk' : null}
+          preview={
+            clue ? (
+              <span className="game-tile-preview">
+                {clue.text} <span className="game-tile-preview-en">{clue.enumeration}</span>
+              </span>
+            ) : null
+          }
+        />
+        {/* A szókereső ikonja a mai rács, a szóláncé a mai kezdő- és célszó (a középső sor üres). */}
+        <GameTile game="szo" big isNew done={done.szo} icon={initial.szoGrid ? <SzoIcon size={null} letters={initial.szoGrid} /> : null} />
+        <GameTile game="szolanc" big isNew done={done.szolanc} icon={initial.lanc ? <SzolancIcon size={null} start={initial.lanc.start} end={initial.lanc.end} /> : null} />
         {/* Sudoku: két jelölődoboz (6×6 és 9×9), alattuk a méret, mindkettő a saját rejtvényére
             visz; ha az egyik kész, maga a csempe a másikra visz. */}
         <GameTile

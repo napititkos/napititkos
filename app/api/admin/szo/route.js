@@ -40,9 +40,19 @@ function matcher(q) {
   return (w) => fold(w).includes(fq);
 }
 
+// A jelzésekhez a jelzett nap rácsa (a régebbi jelzéseknél, amelyek még nem mentették, a nap
+// elmentett rácsából).
+async function reportsWithGrid(list) {
+  const dates = [...new Set(list.filter((r) => !r.grid && r.date).map((r) => r.date))];
+  const grids = Object.fromEntries(await Promise.all(dates.map(async (d) => [d, (await kv.get(szoPuzzleKey(d)))?.grid || null])));
+  return list.map((r) => (r.grid || !r.date || !grids[r.date] ? r : { ...r, grid: grids[r.date] }));
+}
+
 export async function GET(req) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const sp = new URL(req.url).searchParams;
+  // az admin főoldal csempéjéhez: csak a nyitott játékosjelzések száma
+  if (sp.get('summary') === '1') return Response.json({ reports: ((await kv.get('szo:reports')) || []).length }, { headers: { 'Cache-Control': 'no-store' } });
   const q = (sp.get('q') || '').trim().toLowerCase();
   const filter = ['all', 'required', 'bonus', 'added', 'banned'].includes(sp.get('filter')) ? sp.get('filter') : 'all';
   const len = Number(sp.get('len')) || 0;
@@ -89,7 +99,7 @@ export async function GET(req) {
       total,
       page,
       pages: Math.max(1, Math.ceil(total / PAGE)),
-      reports: ((await kv.get('szo:reports')) || []).slice(0, 100),
+      reports: await reportsWithGrid(((await kv.get('szo:reports')) || []).slice(0, 100)),
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );

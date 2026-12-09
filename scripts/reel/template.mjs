@@ -577,6 +577,29 @@ window.READY = (async () => {
     o.urlFrom = { dy: from.offsetTop - to.offsetTop, s: parseFloat(getComputedStyle(from).fontSize) / parseFloat(getComputedStyle(to).fontSize) };
     prevSc.urlHand = o;
   }
+  // hanghatások (render.mjs keveri a zenéhez): buborékszerű pattanás minden felugró elemnél, a
+  // napi videóéhoz hasonlóan; a feliratok mélyebben (soronként kicsit eltérő mélységgel), a
+  // dobozok / betűk / számok magasabban, egymás után emelkedve
+  const sfx = [];
+  const pop = (t, f, i) => { if (t >= 0) sfx.push({ t: t + 0.03, kind: 'pop', ...(f ? { f } : {}), ...(i != null ? { i } : {}) }); };
+  for (const sc of scenes) {
+    const S = sc.start;
+    if (sc.kind === 'intro') {
+      pop(S + q(0.2), 190); pop(S + q(0.7), 205); pop(S + q(1.6), 180);
+    } else if (sc.kind === 'puzzle') {
+      const { tl } = sc;
+      sc.parts.types.forEach((ty, k) => pop(S + tl.tHl0 + k * tl.step + 0.85, 300 + (k % 3) * 15));
+      pop(S + tl.tAns, 215);
+      sc.parts.letters.forEach((L, k) => pop(S + tl.tLetters + k * tl.per, null, k));
+    } else if (sc.kind === 'today') {
+      pop(S + q(1.6), 205);
+    } else if (sc.kind === 'outro') {
+      const U = sc.urlFrom ? sc.up : 0;
+      pop(S + U + q(0.15), 195);
+      sc.parts.cells.forEach((c, k) => pop(S + U + q(0.7) + k * q(0.12), null, k));
+    }
+  }
+  window.SFX = sfx;
   window.seek(0);
   return window.DURATION;
 })();

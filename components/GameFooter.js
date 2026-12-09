@@ -23,12 +23,15 @@ const CheckMark = () => (
     <path d="M6.2 12.6l3.7 3.7 7.9-8.4" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-export function GameTile({ game, isNew = false, big = false, done = false, href = null, checks = null }) {
+// icon: saját ikon (pl. a főoldalon a mai szókereső-rács); preview: a felirat alatti előnézet (a mai
+// titkosírás); sub: az alcím helyett más szöveg.
+export function GameTile({ game, isNew = false, big = false, done = false, href = null, checks = null, icon = null, preview = null, sub = null }) {
   const g = GAMES[game];
+  const subText = sub || g.sub;
   const tile = (
-    <a className={`card game-tile game-tile-${game}${big ? ' game-tile-big' : ''}`} href={href || g.href} aria-label={`${g.title} - ${g.sub}`}>
+    <a className={`card game-tile game-tile-${game}${big ? ' game-tile-big' : ''}${preview ? ' game-tile-has-preview' : ''}`} href={href || g.href} aria-label={`${g.title} - ${subText}`}>
       {/* A logók betűrácsai és a díszfeliratok ne kerüljenek a keresők találati szövegébe. */}
-      <span className="game-tile-icon" data-nosnippet="">{game === 'titkos' ? <Logo size={null} className="game-tile-logo" /> : game === 'szo' ? <SzoIcon size={null} /> : game === 'sudoku' ? <SudokuIcon size={null} /> : game === 'szolanc' ? <SzolancIcon size={null} /> : <MiniIcon size={null} />}</span>
+      <span className="game-tile-icon" data-nosnippet="">{icon || (game === 'titkos' ? <Logo size={null} className="game-tile-logo" /> : game === 'szo' ? <SzoIcon size={null} /> : game === 'sudoku' ? <SudokuIcon size={null} /> : game === 'szolanc' ? <SzolancIcon size={null} /> : <MiniIcon size={null} />)}</span>
       {/* Főoldalon: lekerekített sarkú fekete négyzet a csempe jobb szélén; teljesítéskor benne a pipa. */}
       {big && !checks && (
         <span className={`game-tile-check${done ? ' done' : ''}`} role="img" aria-label={done ? 'Teljesítve' : 'Még nincs teljesítve'}>
@@ -37,7 +40,8 @@ export function GameTile({ game, isNew = false, big = false, done = false, href 
       )}
       <span className="game-tile-text">
         <span className="game-tile-word" data-nosnippet="">{game === 'titkos' ? <TitkosWordmark ring={false} /> : game === 'szo' ? <SzoWordmark ring={false} /> : game === 'sudoku' ? <SudokuWordmark ring={false} /> : game === 'szolanc' ? <SzolancWordmark ring={false} /> : <MiniWordmark ring={false} />}</span>
-        <span className="game-tile-sub">{g.sub}</span>
+        {preview}
+        <span className="game-tile-sub">{subText}</span>
       </span>
     </a>
   );
