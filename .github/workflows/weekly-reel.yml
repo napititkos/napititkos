@@ -52,7 +52,7 @@ jobs:
           node-version: 24
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      - name: puppeteer-core (külön mappába, a projekt függőségeit nem érinti)
+      - name: puppeteer-core és @vercel/blob (külön mappába, a projekt függőségeit nem érinti)
         run: |
           mkdir -p "$RUNNER_TEMP/reeldeps"
           cd "$RUNNER_TEMP/reeldeps"

@@ -1,0 +1,116 @@
+// Hanghatások a videókhoz, programból előállítva (nincs külső hangfájl, nincs licenc):
+// - key: modern billentyűzet leütése (rövid, magas „klikk” és egy halk, mély „tokk”), minden leütés
+//   kicsit más (hangmagasság, hangerő), hogy ne legyen gépies;
+// - space: a szóköz mélyebb, tompább leütése;
+// - pop: halk, buborékszerű pattanás (a dobozok előugrásához), dobozonként kicsit feljebb;
+// - click: halk egérkattintás.
+// writeSfxWav() egy 48 kHz-es sztereó WAV-ot ír a megadott időpontokra; a render.mjs keveri a zenéhez.
+import fs from 'node:fs';
+
+const RATE = 48000;
+
+// determinisztikus álvéletlen (ugyanaz a videó mindig ugyanúgy szól)
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+// egyszerű kétpólusú sávszűrő (RBJ biquad) egy mintasorra
+function bandpass(x, f0, q) {
+  const w = (2 * Math.PI * f0) / RATE, al = Math.sin(w) / (2 * q), cw = Math.cos(w);
+  const b0 = al, b2 = -al, a0 = 1 + al, a1 = -2 * cw, a2 = 1 - al;
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = (b0 * x[i] + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+  }
+  return y;
+}
+
+function keySound(r, { space = false } = {}) {
+  const n = Math.round(RATE * (space ? 0.07 : 0.045));
+  const noise = new Float32Array(n);
+  for (let i = 0; i < n; i++) noise[i] = r() * 2 - 1;
+  const click = bandpass(noise, (space ? 1800 : 3200) * (0.85 + r() * 0.3), 1.2);
+  const thockF = (space ? 120 : 210) * (0.9 + r() * 0.2);
+  const out = new Float32Array(n);
+  const gain = (space ? 0.85 : 0.7) * (0.8 + r() * 0.4);
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const c = click[i] * Math.exp(-t / (space ? 0.006 : 0.0035)) * 2.2;
+    const th = Math.sin(2 * Math.PI * thockF * t) * Math.exp(-t / (space ? 0.02 : 0.012)) * 0.55;
+    out[i] = (c + th) * gain;
+  }
+  return out;
+}
+
+function popSound(k) {
+  const n = Math.round(RATE * 0.12);
+  const out = new Float32Array(n);
+  const f0 = 420 * Math.pow(2, (k % 8) * (2 / 12)), f1 = f0 * 1.9;
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const f = f1 + (f0 - f1) * Math.exp(-t / 0.018); // gyorsan felcsúszó hang
+    ph += (2 * Math.PI * f) / RATE;
+    const env = Math.min(1, t / 0.003) * Math.exp(-t / 0.035);
+    out[i] = Math.sin(ph) * env * 0.5;
+  }
+  return out;
+}
+
+function mouseClick(r) {
+  const n = Math.round(RATE * 0.03);
+  const noise = new Float32Array(n);
+  for (let i = 0; i < n; i++) noise[i] = r() * 2 - 1;
+  const b = bandpass(noise, 2600, 2);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    // két rövid kattanás (lenyomás és felengedés)
+    const e = Math.exp(-t / 0.0025) + (t > 0.012 ? 0.6 * Math.exp(-(t - 0.012) / 0.002) : 0);
+    out[i] = b[i] * e * 1.6;
+  }
+  return out;
+}
+
+// events: [{ t (mp), kind: 'key'|'space'|'pop'|'click', i? }]; level: az egész hangsáv hangereje
+export function renderSfx(events, duration, { level = 0.35, seed = 7 } = {}) {
+  const len = Math.ceil(duration * RATE);
+  const mix = new Float32Array(len);
+  const r = rng(seed);
+  for (const e of events || []) {
+    if (!(e.t >= 0) || e.t >= duration) continue;
+    const s = e.kind === 'pop' ? popSound(e.i || 0) : e.kind === 'click' ? mouseClick(r) : keySound(r, { space: e.kind === 'space' });
+    const start = Math.round(e.t * RATE);
+    const g = e.kind === 'pop' ? 0.55 : 1;
+    for (let i = 0; i < s.length && start + i < len; i++) mix[start + i] += s[i] * g;
+  }
+  for (let i = 0; i < len; i++) mix[i] = Math.tanh(mix[i] * level * 1.2);
+  return mix;
+}
+
+// 16 bites, 48 kHz-es sztereó WAV (a két csatorna azonos)
+export function writeSfxWav(file, events, duration, opts) {
+  const mono = renderSfx(events, duration, opts);
+  const data = Buffer.alloc(mono.length * 4);
+  for (let i = 0; i < mono.length; i++) {
+    const v = Math.max(-1, Math.min(1, mono[i]));
+    const s = Math.round(v * 32767);
+    data.writeInt16LE(s, i * 4);
+    data.writeInt16LE(s, i * 4 + 2);
+  }
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8);
+  h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22);
+  h.writeUInt32LE(RATE, 24); h.writeUInt32LE(RATE * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34);
+  h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  fs.writeFileSync(file, Buffer.concat([h, data]));
+  return file;
+}

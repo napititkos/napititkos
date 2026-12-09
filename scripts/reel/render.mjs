@@ -18,6 +18,7 @@ import { buildHtml, FPS, W, H } from './template.mjs';
 import { buildTutorialHtml } from './tutorialTemplate.mjs';
 import { buildDailyHtml } from './dailyTemplate.mjs';
 import { analyzeBeats, findMusicStart } from './music.mjs';
+import { writeSfxWav } from './sfx.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
@@ -49,13 +50,19 @@ export function musicSettings(env = process.env) {
 }
 
 // Az ffmpeg hang-bemenete és -szűrője: a zene a kezdőponttól, a videó hosszára vágva (ha rövidebb,
-// csenddel kiegészítve), rövid felúszással és a végén elhalkulással.
-export function audioArgs({ file, start, fade }, duration) {
-  if (!file) return { input: ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'], filter: [] };
-  const st = Math.max(0, duration - fade).toFixed(2);
+// csenddel kiegészítve), rövid felúszással és a végén elhalkulással. sfxFile: a hanghatások WAV-ja
+// (sfx.mjs); ha meg van adva, a zenéhez keverjük (a zene ilyenkor kicsit halkabb).
+export function audioArgs({ file, start, fade }, duration, sfxFile = null) {
+  const d = duration.toFixed(2);
+  const st = Math.max(0, duration - (fade || 0)).toFixed(2);
+  const musIn = file ? ['-ss', String(start), '-i', file] : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000'];
+  const chain = (vol) => `aresample=48000,apad,atrim=0:${d},afade=t=in:st=0:d=0.05${fade ? `,afade=t=out:st=${st}:d=${fade}` : ''},volume=${vol}`;
+  if (!sfxFile) return file ? { input: musIn, map: ['-map', '1:a'], filter: ['-af', chain('-2dB')] } : { input: musIn, map: ['-map', '1:a'], filter: [] };
+  const mus = file ? chain('-4dB') : `atrim=0:${d}`;
   return {
-    input: ['-ss', String(start), '-i', file],
-    filter: ['-af', `aresample=44100,apad,atrim=0:${duration.toFixed(2)},afade=t=in:st=0:d=0.05${fade ? `,afade=t=out:st=${st}:d=${fade}` : ''},volume=-2dB`],
+    input: [...musIn, '-i', sfxFile],
+    map: ['-map', '[a]'],
+    filter: ['-filter_complex', `[1:a]${mus}[m];[2:a]aresample=48000,apad,atrim=0:${d}[s];[m][s]amix=inputs=2:duration=first:normalize=0[a]`],
   };
 }
 
@@ -135,12 +142,19 @@ export async function renderReel({ data, out, coverOut = null, theme = 'dark', x
       await page.screenshot({ path: coverOut, type: 'png' });
     }
 
-    const audio = audioArgs(mus, frames / FPS);
+    // hanghatások (a napi videóban: gépelés, dobozok, kattintás), ha a sablon megadja őket
+    const sfx = await page.evaluate(() => window.SFX || null);
+    let sfxFile = null;
+    if (sfx?.length) {
+      sfxFile = out.replace(/\.mp4$/, '') + '.sfx.wav';
+      writeSfxWav(sfxFile, sfx, frames / FPS);
+    }
+    const audio = audioArgs(mus, frames / FPS, sfxFile);
     ff = spawn('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
       ...audio.input,
-      '-map', '0:v', '-map', '1:a', ...audio.filter, '-t', (frames / FPS).toFixed(3),
+      '-map', '0:v', ...audio.filter, ...audio.map, '-t', (frames / FPS).toFixed(3),
       // az Instagram Reels ajánlása szerint: zárt GOP, 2 mp-es kulcskockák, AAC 48 kHz, legfeljebb 128 kbps
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.1', '-r', String(FPS),
       '-g', String(FPS * 2), '-keyint_min', String(FPS * 2), '-sc_threshold', '0', '-flags', '+cgop',
@@ -157,6 +171,7 @@ export async function renderReel({ data, out, coverOut = null, theme = 'dark', x
     }
     ff.stdin.end();
     await done;
+    if (sfxFile) fs.rmSync(sfxFile, { force: true });
     const timeline = await page.evaluate(() => window.TIMELINE);
     return { duration, frames, grid, cover, timeline };
   } finally {
