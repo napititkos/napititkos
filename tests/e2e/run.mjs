@@ -17,6 +17,15 @@ if (!fs.existsSync(path.join(root, '.next'))) {
   process.exit(2);
 }
 
+// A napi videó (reel) ritmusa a tesztben: a kezdőnap a tegnapi (budapesti) nap, így tegnap
+// esedékes volt, ma nem; a mai képes posztok tesztjei így minden nap ugyanúgy futnak (reeles
+// napon a titkosírásról nincs képes poszt, azt a unit teszt ellenőrzi). A szerver és a smoke2 is
+// ezt kapja (a gyerekfolyamatok öröklik).
+{
+  const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  process.env.DAILY_REEL_START = new Date(Date.parse(`${t}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+}
+
 const children = [];
 function start(args, env = {}, cwd = root) {
   const child = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });

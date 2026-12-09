@@ -194,7 +194,7 @@ export default function AdminVideos() {
       {state.daily && (
         <div className="card">
           <b>Napi titkosírás videó ({dot(state.daily.date)})</b>
-          <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>3 naponta délben készül.{state.daily.music ? ` Zene: ${state.daily.music}` : ''}</p>
+          <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>2 naponta délben készül.{state.daily.music ? ` Zene: ${state.daily.music}` : ''}</p>
           <Late late={state.daily.late} dueAt={state.daily.dueAt} workflow="Napi titkosírás videó" />
           <PlatformList status={state.daily.status} busy={busy} onUnlock={(p) => unlock('daily', p)} />
           {state.daily.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}

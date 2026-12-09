@@ -52,6 +52,8 @@ svg.shine { position: absolute; overflow: visible; }
 .word { display: flex; gap: 12px; }
 .tile { border: 6px solid ${C.tile}; border-radius: 22px; background: ${C.paper}; }
 #ask { position: absolute; left: 0; width: 100%; text-align: center; font-size: 100px; color: ${C.accent}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; }
+/* a sorszám és a dátum a főlapon: ugyanaz a stílus, mint a „Meg tudod oldani?” */
+#p1date { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; color: ${C.date}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; transform-origin: 50% 60%; }
 /* 3. lap */
 #p3 .ram3 img { width: 100%; height: 100%; filter: drop-shadow(0 18px 30px rgba(90, 60, 110, 0.25)); }
 #p1 .holder, #p3 .holder { position: absolute; left: ${W / 2}px; width: 0; height: 0; }
@@ -150,8 +152,9 @@ for (const L of lines) {
 }
 }
 // a kos alatt a sorszám és a dátum (más színnel), alatta napititkos.hu (a cím színével)
-const dateEl = el('div', 'holder'); dateEl.style.top = (RCY + 240 + 100) + 'px'; p1.appendChild(dateEl);
-const siteEl = el('div', 'holder'); siteEl.style.top = (RCY + 240 + 205) + 'px'; p1.appendChild(siteEl);
+const dateEl = el('div', 'fredoka', escT((D.dayNumber ? '#' + D.dayNumber + ' · ' : '') + (D.longDate || D.huDate || ''))); dateEl.id = 'p1date';
+dateEl.style.top = (RCY + 240 + 30) + 'px'; p1.appendChild(dateEl);
+const siteEl = el('div', 'holder'); siteEl.style.top = (RCY + 240 + 225) + 'px'; p1.appendChild(siteEl);
 const p1Words = [];
 
 // ---------------------------------------------------------------- 2. lap
@@ -191,8 +194,11 @@ cursor.innerHTML = '<path d="M2 1 L2 23 L7.5 17.8 L11.3 26.6 L15.2 25 L11.5 16.3
 p3.appendChild(cursor);
 const leadSh = []; let urlSh = null;
 function buildP1Words() {
-  const date = (D.dayNumber ? '#' + D.dayNumber + ' · ' : '') + (D.longDate || D.huDate || '');
-  for (const [holder, text, size, fill] of [[dateEl, date, 66, C.date], [siteEl, 'napititkos.hu', 82, C.title]]) {
+  // a dátum betűmérete: 96 px, ha kifér, különben kisebb (a fehér körvonallal együtt)
+  meas.font = '700 96px Fredoka';
+  const dw = meas.measureText(dateEl.textContent).width + 28;
+  dateEl.style.fontSize = Math.min(96, Math.floor(96 * (W - 70) / dw)) + 'px';
+  for (const [holder, text, size, fill] of [[siteEl, 'napititkos.hu', 82, C.title]]) {
     const sh = shine(text, size, fill);
     for (const v of [sh.out, sh.svg]) {
       v.style.left = (-sh.w / 2) + 'px'; v.style.top = (-sh.base) + 'px';
@@ -227,18 +233,19 @@ function layout() {
   ask.style.top = (top + card.offsetHeight + 60) + 'px';
 }
 
-const TYPE_CPS = 34;
+const TYPE_CPS = 50;
 const SWIPE = q(0.7);
 const T1 = atBeat(3.4); // lapozás a 2. lapra
 const typeAt = T1 + SWIPE + q(0.2);
 const typeEnd = typeAt + Array.from(clueText).length / TYPE_CPS;
 const enAt = typeEnd + 0.12;                 // a zárójeles szám megjelenik és megugrik
 const EN_JUMP = 0.5;                         // a szám ugrása (utána leérkezik)
-// a dobozok a szám ugrásával együtt indulnak, és a szám leérkezése után 0,5 mp-cel érnek véget
-const TILE_D = 0.4;
+// a dobozok a szám ugrásával együtt, gyorsan egymás után ugranak fel (legfeljebb 0,6 mp alatt)
+const TILE_D = 0.22;
 const tilesAt = enAt;
-const tileStep = nTiles > 1 ? (EN_JUMP + 0.5 - TILE_D) / (nTiles - 1) : 0;
-const askAt = atBeat(enAt + EN_JUMP + 0.5 + 0.15);
+const tileStep = nTiles > 1 ? Math.min(0.06, (0.6 - TILE_D) / (nTiles - 1)) : 0;
+const tilesEnd = tilesAt + Math.max(0, nTiles - 1) * tileStep + TILE_D;
+const askAt = atBeat(Math.max(enAt + EN_JUMP, tilesEnd) + 0.15);
 // olvasási idő a gépelés kezdetétől (kb. 14 karakter/mp + 1 mp)
 const readEnd = typeAt + 1 + (clueText.length + enText.length + 18) / 14;
 const T2 = atBeat(Math.max(askAt + 1.6, readEnd)); // lapozás a 3. lapra
@@ -276,8 +283,10 @@ window.seek = function (t) {
     L.sp.style.opacity = clamp(p * 4);
     L.sp.style.transform = p >= 1 ? 'none' : 'scale(' + elastic(p).toFixed(4) + ')';
   }
+  const dpp = prog(t, 1.45, 0.6);
+  dateEl.style.opacity = clamp(dpp * 3); dateEl.style.transform = dpp >= 1 ? 'none' : 'scale(' + elastic(dpp).toFixed(4) + ')';
   p1Words.forEach((sh, k) => {
-    const dp = prog(t, 1.45 + k * 0.25, 0.6);
+    const dp = prog(t, 1.7 + k * 0.25, 0.6);
     for (const v of [sh.svg, sh.out]) { v.style.opacity = clamp(dp * 3); v.style.transform = dp >= 1 ? 'none' : 'scale(' + elastic(dp).toFixed(4) + ')'; }
   });
 
@@ -330,6 +339,12 @@ window.READY = (async () => {
   layout();
   // a borítókép az 1. lap (renderReel: TIMELINE.main - 1,2 mp, de legalább 3 mp)
   window.TIMELINE = { main: T1, swipe2: T2, end: END };
+  // hanghatások (render.mjs keveri a zenéhez): halk pattanás a dobozok előugrásánál, egérkattintás
+  // a napititkos.hu-n (a gépelésnek nincs hangja)
+  const sfx = [];
+  for (let k = 0; k < nTiles; k++) sfx.push({ t: tilesAt + k * tileStep + 0.03, kind: 'pop', i: k });
+  sfx.push({ t: clickAt, kind: 'click' });
+  window.SFX = sfx;
   window.seek(0);
   return END;
 })();

@@ -69,12 +69,13 @@ if (daily) {
   }
 }
 // Ütemezett napi futás: csak déli időablakban (magyar idő szerint), mert a GitHub UTC-ben ütemez, és
-// a téli/nyári időszámítás miatt két időpontban indul (REEL_ORA_ABLAK, pl. "11-14").
-if (process.env.REEL_ORA_ABLAK) {
-  const [a, b] = process.env.REEL_ORA_ABLAK.split('-').map(Number);
+// Az ütemezett napi futás a téli/nyári időszámítás miatt több UTC-időpontban indul; a magyar idő
+// szerinti REEL_KEZDO_ORA (pl. 12) előtt kimarad, utána aznap bármikor kimegy (ha a GitHub késik is).
+if (process.env.REEL_KEZDO_ORA) {
+  const a = Number(process.env.REEL_KEZDO_ORA);
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Budapest' }).format(new Date()));
-  if (!(h >= a && h < b)) {
-    log(`Most ${h} óra van (magyar idő), a videó ${a}-${b} óra között megy ki: most kimarad.`);
+  if (h < a) {
+    log(`Most ${h} óra van (magyar idő), a videó ${a} óra után megy ki: most kimarad.`);
     process.exit(0);
   }
 }

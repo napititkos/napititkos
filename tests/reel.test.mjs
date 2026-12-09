@@ -387,6 +387,42 @@ test('heti videó zene: alapból a saját zene, kezdőpont mp-ben vagy pp:mm-ben
   assert.deepEqual(a.input, ['-ss', '33', '-i', 'x.mp3']);
   assert.ok(a.filter[1].includes('atrim=0:74.00') && a.filter[1].includes('afade=t=out:st=71.00:d=3'));
   assert.ok(audioArgs({ file: null }, 10).input.join(' ').includes('anullsrc'));
+  // hanghatásokkal: a zene és a hanghatások keverése (filter_complex), a kimenet a keverék
+  const b = audioArgs({ file: 'x.mp3', start: 33, fade: 3 }, 20, '/tmp/s.wav');
+  assert.deepEqual(b.input, ['-ss', '33', '-i', 'x.mp3', '-i', '/tmp/s.wav']);
+  assert.deepEqual(b.map, ['-map', '[a]']);
+  assert.ok(b.filter[0] === '-filter_complex' && /\[m\]\[s\]amix=inputs=2:duration=first:normalize=0\[a\]$/.test(b.filter[1]));
+  const c = audioArgs({ file: null }, 20, '/tmp/s.wav');
+  assert.ok(c.input.join(' ').includes('anullsrc') && c.filter[1].includes('amix'));
+});
+
+test('hanghatások: gépelés, dobozok, kattintás a megadott időpontokban; determinisztikus WAV', async () => {
+  const { renderSfx, writeSfxWav } = await import('../scripts/reel/sfx.mjs');
+  const ev = [{ t: 0.1, kind: 'key' }, { t: 0.2, kind: 'space' }, { t: 0.5, kind: 'pop', i: 2 }, { t: 0.8, kind: 'click' }];
+  const a = renderSfx(ev, 1), b = renderSfx(ev, 1);
+  assert.equal(a.length, 48000);
+  assert.deepEqual(a, b);
+  const peak = (from, to) => Math.max(...Array.from(a.slice(from * 48000, to * 48000)).map(Math.abs));
+  assert.equal(peak(0, 0.099), 0, 'az első leütés előtt csend');
+  for (const [f, t] of [[0.1, 0.15], [0.2, 0.27], [0.5, 0.62], [0.8, 0.83]]) assert.ok(peak(f, t) > 0.02, `${f}: hallható`);
+  assert.ok(Math.max(...Array.from(a).map(Math.abs)) < 1, 'nincs túlvezérlés');
+  const f = path.join(os.tmpdir(), `sfx-${process.pid}.wav`);
+  writeSfxWav(f, ev, 1);
+  const buf = fs.readFileSync(f);
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(buf.readUInt32LE(24), 48000);
+  assert.equal(buf.length, 44 + 48000 * 4);
+  fs.rmSync(f);
+});
+
+test('heti videó témája: ISO-hét szerint, páros hét világos, páratlan sötét', async () => {
+  const { isoWeek, weekTheme } = await import('../lib/reelData.js');
+  assert.equal(isoWeek('2026-11-30'), 49);
+  assert.equal(isoWeek('2026-12-07'), 50);
+  assert.equal(isoWeek('2020-12-28'), 53);
+  assert.equal(isoWeek('2027-01-04'), 1);
+  assert.equal(weekTheme('2026-11-30'), 'dark');
+  assert.equal(weekTheme('2026-12-07'), 'light');
 });
 
 test('TikTok: darabolás (64 MB-ig egy darab, fölötte 10 MB-osak, a maradék az utolsóban)', async () => {
@@ -648,4 +684,23 @@ test('zene: a repóbeli számok titkosítva vannak, a kulccsal visszafejthetők,
   const out = await obtainTrack({ title: 'Próba szám', file: src }, path.join(dir, 'ki'), { key });
   assert.ok(fs.readFileSync(out).equals(audio));
   await assert.rejects(obtainTrack({ title: 'x', file: src }, dir, {}), /nincs kulcs/);
+});
+
+test('napi videó: 2 naponta 2026.12.08-tól; reeles napon nincs képes titkosírás-poszt (Facebook, Instagram), a szókereső + szólánc marad', async () => {
+  const { dailyReelDue, socialPlan } = await import('../lib/reelData.js');
+  assert.equal(dailyReelDue('2026-12-07'), false);
+  assert.equal(dailyReelDue('2026-12-08'), true);
+  assert.equal(dailyReelDue('2026-12-09'), false);
+  assert.equal(dailyReelDue('2026-12-10'), true);
+  assert.equal(dailyReelDue('2027-01-01'), true); // 24 nap múlva
+  assert.equal(dailyReelDue('2027-01-02'), false);
+  assert.equal(dailyReelDue('rossz'), false);
+  // reeles nap: csak a szókereső + szólánc, délelőtt; Instagram nincs
+  assert.deepEqual(socialPlan({ date: '2026-12-10', combo: true, comboFirst: false, slot: 'am' }), { reelDay: true, fbOrder: ['combo'], withIg: false });
+  assert.deepEqual(socialPlan({ date: '2026-12-10', combo: true, comboFirst: true, slot: 'pm' }), { reelDay: true, fbOrder: [], withIg: false });
+  assert.deepEqual(socialPlan({ date: '2026-12-10', combo: false, comboFirst: true, slot: 'all' }), { reelDay: true, fbOrder: [], withIg: false });
+  // nem reeles nap: a megszokott rend
+  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'am' }), { reelDay: false, fbOrder: ['titkos'], withIg: true });
+  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: false, slot: 'pm' }), { reelDay: false, fbOrder: ['combo'], withIg: false });
+  assert.deepEqual(socialPlan({ date: '2026-12-09', combo: true, comboFirst: true, slot: 'all' }), { reelDay: false, fbOrder: ['combo', 'titkos'], withIg: true });
 });
