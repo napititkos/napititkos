@@ -12,12 +12,16 @@ const FramedModal = forwardRef(function FramedModal({ title, head, children, pla
   const router = useRouter();
   const pathname = usePathname();
   function play() {
-    onClose();
     const href = (playHrefFn && playHrefFn()) || playHref;
-    if (!href) return;
     // Ha már a játék oldalán vagyunk, nem töltjük újra: az oldal az eseményből tudja meg, mit kell
     // mutatnia (pl. a sudoku a 9x9-est, ha a 9x9-es ranglistáról jöttünk).
-    if (pathname === href.split('?')[0]) window.dispatchEvent(new CustomEvent('framed-play', { detail: { href } }));
+    const samePage = !href || pathname === href.split('?')[0];
+    // Másik oldalra: előbb jelezzük az oldalváltást (BackCloser), hogy az ablak bezárása ne vonja
+    // vissza a navigációt.
+    if (!samePage) window.dispatchEvent(new Event('napi-navigate'));
+    onClose();
+    if (!href) return;
+    if (samePage) window.dispatchEvent(new CustomEvent('framed-play', { detail: { href } }));
     else router.push(href);
   }
   return (

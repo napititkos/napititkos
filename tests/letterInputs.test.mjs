@@ -17,3 +17,11 @@ test('betűmezők: nincs automatikus kiegészítés (autocomplete="off", nincs n
     }
   }
 });
+
+test('ablakból oldalváltás: a Játszom gomb előbb jelzi az oldalváltást (napi-navigate), a BackCloser ilyenkor nem lép vissza', () => {
+  const fm = fs.readFileSync(path.join(root, 'components/FramedModal.js'), 'utf8');
+  const play = fm.slice(fm.indexOf('function play()'), fm.indexOf('return (', fm.indexOf('function play()')));
+  assert.ok(play.indexOf("new Event('napi-navigate')") > -1 && play.indexOf("new Event('napi-navigate')") < play.indexOf('onClose()'), 'az esemény a bezárás előtt megy');
+  const bc = fs.readFileSync(path.join(root, 'components/BackCloser.js'), 'utf8');
+  assert.ok(/addEventListener\('napi-navigate'/.test(bc) && /Date\.now\(\) - navAt < \d+\) return/.test(bc) && /closest\?\.\('a\[href\]'\)/.test(bc));
+});
