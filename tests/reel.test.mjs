@@ -54,9 +54,11 @@ test('heti videó: a hét napjai sorban, napi utolsó bejegyzés, élő javítá
 test('heti videó: a mai rejtvény a végére, megfejtés és tipp-kiemelés nélkül', () => {
   const history = [
     { id: 'c', shownDate: '2026-12-06', clue: 'Vasárnapi', answer: 'X', hints: {} },
-    { id: 'd', shownDate: '2026-12-07', clue: 'Mai titkos rejtvény', answer: 'Szilva fa', hints: { definicio: { enabled: true, words: [0] } } },
+    { id: 'd', shownDate: '2026-12-07', clue: 'Mai titkos rejtvény', answer: 'Szilva fa', difficulty: 4, hints: { definicio: { enabled: true, words: [0] } } },
   ];
   const t = todayEntry({ history, list: [], today: '2026-12-07' });
+  assert.equal(t.difficulty, 4);
+  assert.equal(todayEntry({ history: [{ ...history[1], difficulty: 9 }], list: [], today: '2026-12-07' }).difficulty, 0);
   assert.equal(t.date, '2026-12-07');
   assert.equal(t.dayNumber, 2);
   assert.equal(t.weekday, 'hétfő');
