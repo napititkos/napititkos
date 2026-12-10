@@ -3,7 +3,7 @@
 //   kicsit más (hangmagasság, hangerő), hogy ne legyen gépies;
 // - space: a szóköz mélyebb, tompább leütése;
 // - pop: halk, buborékszerű pattanás (a dobozok előugrásához), dobozonként kicsit feljebb;
-// - click: halk egérkattintás.
+// - click: egérkattintás két részben (lenyomás és felengedés).
 // writeSfxWav() egy 48 kHz-es sztereó WAV-ot ír a megadott időpontokra; a render.mjs keveri a zenéhez.
 import fs from 'node:fs';
 
@@ -68,18 +68,33 @@ function popSound(k, base = 420) {
   return out;
 }
 
-function mouseClick(r) {
-  const n = Math.round(RATE * 0.03);
+// Valósághű egérkattintás, két részből: lenyomás (éles mikrokapcsoló-kattanás, a műanyag ház rövid
+// csengésével és egy halk, mély koppanással), majd kb. 90 ms múlva a felengedés (halkabb,
+// kicsit magasabb, rövidebb). Mindkettő elején egy nagyon rövid, magas „tick”.
+function clickPart(r, { amp, tickF, shellF, thumpF, shellDecay }) {
+  const n = Math.round(RATE * 0.05);
   const noise = new Float32Array(n);
   for (let i = 0; i < n; i++) noise[i] = r() * 2 - 1;
-  const b = bandpass(noise, 2600, 2);
+  const tick = bandpass(noise, tickF, 1.4);
+  const shell = bandpass(noise, shellF, 6);
   const out = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const t = i / RATE;
-    // két rövid kattanás (lenyomás és felengedés)
-    const e = Math.exp(-t / 0.0025) + (t > 0.012 ? 0.6 * Math.exp(-(t - 0.012) / 0.002) : 0);
-    out[i] = b[i] * e * 1.6;
+    const att = Math.min(1, t / 0.0002);
+    const v = tick[i] * Math.exp(-t / 0.0011) * 3.2
+      + shell[i] * Math.exp(-t / shellDecay) * 2.4
+      + Math.sin(2 * Math.PI * thumpF * t) * Math.exp(-t / 0.008) * 0.32;
+    out[i] = v * att * amp;
   }
+  return out;
+}
+function mouseClick(r) {
+  const press = clickPart(r, { amp: 1, tickF: 4200, shellF: 1650, thumpF: 140, shellDecay: 0.0045 });
+  const release = clickPart(r, { amp: 0.55, tickF: 5200, shellF: 2100, thumpF: 190, shellDecay: 0.003 });
+  const gap = Math.round(RATE * 0.088);
+  const out = new Float32Array(gap + release.length);
+  for (let i = 0; i < press.length; i++) out[i] += press[i];
+  for (let i = 0; i < release.length; i++) out[gap + i] += release[i];
   return out;
 }
 

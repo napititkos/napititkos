@@ -2350,7 +2350,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
   check('napi videó ritmusa a tesztben: tegnap esedékes, ma nem (lásd run.mjs)', dueExp(addDays(budapestToday, -1)) && !dueExp(budapestToday));
   const savedH = await redis.get('rotation:history');
   const h = JSON.parse(savedH || '[]').filter((e) => e.shownDate !== budapestToday);
-  await redis.set('rotation:history', JSON.stringify([...h, { id: 'napireel', shownDate: budapestToday, clue: 'Napi titok, szép (5)', answer: 'TITOK', hints: { definicio: { enabled: true, text: 'd', words: [0] } } }]));
+  await redis.set('rotation:history', JSON.stringify([...h, { id: 'napireel', shownDate: budapestToday, clue: 'Napi titok, szép (5)', answer: 'TITOK', difficulty: 4, hints: { definicio: { enabled: true, text: 'd', words: [0] } } }]));
   const savedL = await redis.get('puzzles:list');
   await redis.set('puzzles:list', JSON.stringify(JSON.parse(savedL || '[]').filter((e) => e.id !== 'napireel')));
   await redis.del(...['fb', 'ig', 'tt', 'yt'].map((p) => `social:dreel${p}:${budapestToday}`));
@@ -2359,6 +2359,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
   rr = await dget('', { authorization: 'Bearer rossz' }); check('napi videó adatai rossz titokkal: 401', rr.status === 401);
   rr = await dget(); let j = await rr.json();
   check('napi videó: a mai rejtvény, esedékesség a 2 napos ritmus szerint (2026.12.08-tól)', rr.status === 200 && j.kind === 'daily' && j.date === budapestToday && j.due === dueExp(budapestToday), JSON.stringify({ date: j.date, due: j.due }));
+  check('napi videó: a nehézségskálához a rejtvény nehézsége (1-5) is megjön', j.puzzle && j.puzzle.difficulty === 4, JSON.stringify(j.puzzle));
   check('napi videó: a rejtvényben nincs megfejtés és tipp-jelölés, van sorszám és hosszú dátum', j.puzzle && j.puzzle.enumeration === '(5)' && !('answer' in j.puzzle) && !JSON.stringify(j).includes('TITOK') && j.puzzle.tokens.every((t) => !t.m) && j.puzzle.dayNumber > 0 && /^\d{4}\. [a-zá-ű]+ \d{1,2}\.$/.test(j.puzzle.longDate), JSON.stringify(j.puzzle));
   const tags = (j.captions.tt.match(/#[^\s#]+/g) || []).filter((x) => !/^#\d+$/.test(x));
   check('napi videó feliratai: link csak hozzászólásban (FB, IG), TikTokon legfeljebb 5 hashtag', /\/titkosiras$/.test(j.captions.fbComment) && /\/titkosiras$/.test(j.captions.igComment) && !/https?:\/\//.test(j.captions.fb) && !/https?:\/\//.test(j.captions.ig) && tags.length <= 5, j.captions.tt);
@@ -2383,6 +2384,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
 
   const av = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
   if (budapestToday < START) check('Videók admin: a napi videó a kezdőnap előtt még nincs', av.daily === null, JSON.stringify(av.daily));
+  if (av.daily) check('Videók admin: a napi videó várható indulása hajnali 0:01 (magyar idő; előző nap 22:01 vagy 23:01 UTC)', /T2[23]:01:00\.000Z$/.test(av.daily.dueAt) && new Date(av.daily.dueAt).toISOString().slice(0, 10) === new Date(Date.parse(`${av.daily.date}T00:00:00Z`) - 86400000).toISOString().slice(0, 10), JSON.stringify({ date: av.daily.date, dueAt: av.daily.dueAt }));
   else check('Videók admin: a legutóbbi napi videó dátuma, TikTok-szövege és állapota', av.daily && dueExp(av.daily.date) && av.daily.date <= budapestToday && typeof av.daily.caption === 'string' && av.daily.status?.fb && Array.isArray(av.daily.late), JSON.stringify(av.daily));
   check('Videók admin: a heti videó várható indulása (hétfő 16:37 UTC) és a késés listája', /T16:37:00\.000Z$/.test(av.week.dueAt) && new Date(av.week.dueAt).getUTCDay() === 1 && Array.isArray(av.week.late), JSON.stringify({ dueAt: av.week.dueAt, late: av.week.late }));
   {
@@ -2426,6 +2428,12 @@ section('Főoldal: a mai titkosírás szövege a csempén (megfejtés nélkül),
   const lancIcon = (html.match(/game-tile-szolanc[\s\S]*?<\/svg>/) || [''])[0];
   const ll = [...lancIcon.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]).join('');
   check('a szólánc ikonja a mai kezdő- és célszó, a középső sor üres', ll === 'BOLTFONT' && (lancIcon.match(/<rect/g) || []).length === 12, ll);
+  // a játékok alatti csempék ikonjai ugyanezt kapják (külön, rövid ideig gyorsítótárazható végpont)
+  const ti = await fetch(BASE + '/api/today-icons');
+  const tj = await ti.json();
+  const cc = ti.headers.get('cache-control') || '';
+  const sm = Number((cc.match(/s-maxage=(\d+)/) || [])[1]);
+  check('a játékok alatti csempék: a mai rács és szólánc, legfeljebb 5 perc CDN-gyorsítótárral', ti.status === 200 && tj.date === budapestToday && JSON.stringify(tj.szoGrid) === JSON.stringify(sz.grid) && tj.lanc?.start === 'bolt' && tj.lanc?.end === 'font' && (cc === 'no-store' || (sm > 0 && sm <= 300)), JSON.stringify({ tj, cc }));
   await redis.hdel('szolanc:sched', budapestToday);
   if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
   if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);

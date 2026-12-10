@@ -54,7 +54,7 @@ async function weekInfo(from, to, siteUrl, active) {
 }
 
 // A legutóbbi napi rövid videó (naponta) állapota és TikTok-szövege.
-// A napi videó reggel 7-kor indul (7:02 magyar idő; tartalék futások később, amíg ki nem megy).
+// A napi videó hajnali 0:01-kor indul (magyar idő; tartalék futások később, amíg ki nem megy).
 async function dailyInfo(today, siteUrl, active) {
   const date = lastDailyReelDate(today);
   if (!date) return null;
@@ -62,8 +62,8 @@ async function dailyInfo(today, siteUrl, active) {
   const entry = todayEntry({ history: (await kv.get('rotation:history')) || [], list: (await kv.get('puzzles:list')) || [], today: date });
   const music = status.tt.music || status.fb.music || status.ig.music || status.yt.music || null;
   const caption = entry ? dailyReelCaptions({ dayNumber: entry.dayNumber, date, siteUrl }).tt + (music ? `\n\n🎵 ${music}` : '') : '';
-  // reggel indul (magyar idő szerint 7:02, télen 6:02 UTC, nyáron 5:02 UTC)
-  const dueAt = Date.parse(`${date}T${isSummer(date) ? '05' : '06'}:02:00Z`);
+  // 0:01 magyar idő = az előző nap 22:01 (nyáron) vagy 23:01 (télen) UTC
+  const dueAt = Date.parse(`${date}T00:01:00Z`) - (isSummer(date) ? 2 : 1) * 3600000;
   return { date, caption, music, status, dueAt: new Date(dueAt).toISOString(), late: lateFor(status, active, dueAt) };
 }
 // nyári időszámítás-e Budapesten az adott napon

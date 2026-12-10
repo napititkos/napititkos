@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Logo from './Logo';
 import Icon from './Icon';
 import { MiniIcon, SudokuIcon, SzoIcon, SzolancIcon } from './GameIcons';
@@ -66,7 +67,26 @@ export function GameTile({ game, isNew = false, big = false, done = false, href 
   );
 }
 
+// A mai ikonok (szókereső-rács, szólánc) egyszer töltődnek be oldalanként (az összes lábléc közösen).
+let todayIconsP = null;
+function loadTodayIcons() {
+  if (!todayIconsP)
+    todayIconsP = fetch('/api/today-icons')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  return todayIconsP;
+}
+
 export default function GameFooter({ game }) {
+  // A többi játék csempéjén is a mai szókereső-rács és a mai szólánc (mint a főoldalon).
+  const [today, setToday] = useState(null);
+  useEffect(() => {
+    let on = true;
+    loadTodayIcons().then((d) => on && d && setToday(d));
+    return () => {
+      on = false;
+    };
+  }, []);
   const tab = game === 'mini' ? '?tab=mini' : game === 'szo' ? '?tab=szo' : game === 'sudoku' ? '?tab=sudoku' : game === 'szolanc' ? '?tab=szolanc' : '';
   const others = Object.keys(GAMES).filter((k) => k !== game);
   return (
@@ -85,7 +105,11 @@ export default function GameFooter({ game }) {
       </div>
       <div className="game-tiles">
         {others.map((k) => (
-          <GameTile key={k} game={k} />
+          <GameTile
+            key={k}
+            game={k}
+            icon={k === 'szo' && today?.szoGrid ? <SzoIcon size={null} letters={today.szoGrid} /> : k === 'szolanc' && today?.lanc ? <SzolancIcon size={null} start={today.lanc.start} end={today.lanc.end} /> : null}
+          />
         ))}
       </div>
     </div>

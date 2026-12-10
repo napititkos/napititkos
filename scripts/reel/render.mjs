@@ -76,10 +76,13 @@ function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
   };
   const logoFile = xmas ? 'public/logo-xmas-384.png' : 'public/logo-384.png';
   const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: xmas ? 424 / 384 : 1 };
+  // a napi videó nehézségskálájának emojija (képként, hogy ne függjön a gép emoji betűtípusától)
+  const lvl = kind === 'daily' ? Number(data?.difficulty) : 0;
+  const emoji = lvl >= 1 && lvl <= 5 ? `data:image/png;base64,${fs.readFileSync(path.join(root, `scripts/reel/emoji/nehezseg-${lvl}.png`)).toString('base64')}` : null;
   if (kind === 'tutorial') return buildTutorialHtml({ data, theme, xmas, fonts, logo, grid });
   if (kind === 'daily') {
     // nagy kos középen, a kilógó szarvval (karácsonykor a sapkás kos)
-    return buildDailyHtml({ data, fonts, logo, grid, xmas });
+    return buildDailyHtml({ data, fonts, logo, grid, xmas, emoji });
   }
   return buildHtml({ data: { ...data, rangeText: `${dot(data.from)} - ${dot(data.to)}` }, theme, xmas, fonts, logo, grid });
 }
@@ -134,6 +137,7 @@ export async function renderReel({ data, out, coverOut = null, theme = 'dark', x
     // az első rejtvény előtt. A Facebook ezt kapja borítóképnek, az Instagram ezt a kockát.
     const cover = await page.evaluate(() => {
       const tl = window.TIMELINE;
+      if (tl && !Array.isArray(tl) && tl.cover > 0) return tl.cover; // a sablon megadja
       const next = Array.isArray(tl) ? tl[1]?.start : tl?.main;
       return next ? Math.min(6, Math.max(3, next - 1.2)) : 3;
     });
