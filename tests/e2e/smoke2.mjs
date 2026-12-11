@@ -1027,7 +1027,13 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   r = await fetch(`${BASE}/api/social/card?d=2099-01-01&f=fb`); check('posztkép jövőbeli (meg nem jelent) napra: 404', r.status === 404);
   r = await fetch(`${BASE}/api/social/card?d=holnap`); check('posztkép hibás dátummal: 400', r.status === 400);
   const vj = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
-  check('vercel.json: napi két cron (délelőtt és délután négykor) a /api/cron/social útvonalra', vj.crons?.length === 2 && vj.crons[0].path === '/api/cron/social?slot=am' && vj.crons[1].path === '/api/cron/social?slot=pm' && vj.crons.every((c) => /^\d+ \d+ \* \* \*$/.test(c.schedule)) && vj.crons[1].schedule === '0 15 * * *');
+  {
+    const soc = (vj.crons || []).filter((c) => c.path.startsWith('/api/cron/social'));
+    check('vercel.json: napi két cron (délelőtt és délután négykor) a /api/cron/social útvonalra', soc.length === 2 && soc[0].path === '/api/cron/social?slot=am' && soc[1].path === '/api/cron/social?slot=pm' && soc.every((c) => /^\d+ \d+ \* \* \*$/.test(c.schedule)) && soc[1].schedule === '0 15 * * *');
+    const rd = (vj.crons || []).filter((c) => c.path === '/api/cron/reels?kind=daily').map((c) => c.schedule);
+    const rw = (vj.crons || []).filter((c) => c.path === '/api/cron/reels?kind=weekly').map((c) => c.schedule);
+    check('vercel.json: a napi videó indítója reggel 8 órakor (télen-nyáron: 6 és 7 óra UTC) és tartalékként később; a heti hétfőn', rd.includes('0 6 * * *') && rd.includes('0 7 * * *') && rd.length >= 3 && rw.length >= 1 && rw.every((x) => / \* \* 1$/.test(x)), JSON.stringify(vj.crons));
+  }
   {
     // délelőtti és délutáni futás: az első és a második facebookos poszt külön megy ki
     await redis.del('social:fb:' + budapestToday, 'social:ig:' + budapestToday, 'social:fbcombo:' + budapestToday);
@@ -2384,7 +2390,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
 
   const av = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
   if (budapestToday < START) check('Videók admin: a napi videó a kezdőnap előtt még nincs', av.daily === null, JSON.stringify(av.daily));
-  if (av.daily) check('Videók admin: a napi videó várható indulása hajnali 0:01 (magyar idő; előző nap 22:01 vagy 23:01 UTC)', /T2[23]:01:00\.000Z$/.test(av.daily.dueAt) && new Date(av.daily.dueAt).toISOString().slice(0, 10) === new Date(Date.parse(`${av.daily.date}T00:00:00Z`) - 86400000).toISOString().slice(0, 10), JSON.stringify({ date: av.daily.date, dueAt: av.daily.dueAt }));
+  if (av.daily) check('Videók admin: a napi videó várható indulása reggel 8 óra (magyar idő; 6 vagy 7 óra UTC)', /T0[67]:00:00\.000Z$/.test(av.daily.dueAt) && av.daily.dueAt.slice(0, 10) === av.daily.date, JSON.stringify({ date: av.daily.date, dueAt: av.daily.dueAt }));
   else check('Videók admin: a legutóbbi napi videó dátuma, TikTok-szövege és állapota', av.daily && dueExp(av.daily.date) && av.daily.date <= budapestToday && typeof av.daily.caption === 'string' && av.daily.status?.fb && Array.isArray(av.daily.late), JSON.stringify(av.daily));
   check('Videók admin: a heti videó várható indulása (hétfő 16:37 UTC) és a késés listája', /T16:37:00\.000Z$/.test(av.week.dueAt) && new Date(av.week.dueAt).getUTCDay() === 1 && Array.isArray(av.week.late), JSON.stringify({ dueAt: av.week.dueAt, late: av.week.late }));
   {
@@ -2401,6 +2407,43 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
     a2 = await (await fetch(BASE + '/api/admin/videos', { headers: adm })).json();
     check('újrapróbálás engedélyezése: a zár feloldva', rr.status === 200 && !a2.week.status.yt.lockedAt && !(await redis.get(`social:reelyt:${wk}:zar`)));
     await Promise.all(wkeys.map((k, i) => (saved[i] == null ? redis.del(k) : redis.set(k, saved[i]))));
+  }
+
+  // A videók indítója (Vercel Cron): esedékes napon, ha van hátra platform, a GitHub API-n indítja a munkafolyamatot
+  {
+    const http = await import('node:http');
+    const ghLog = [];
+    let ghStatus = 204;
+    const ghSrv = http.createServer((req, res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { ghLog.push({ m: req.method, p: req.url, auth: req.headers.authorization, body: JSON.parse(b || '{}') }); res.writeHead(ghStatus); res.end(ghStatus === 204 ? '' : '{"message":"Bad credentials"}'); }); });
+    await new Promise((ok) => ghSrv.listen(3196, '127.0.0.1', ok));
+    const yday = addDays(budapestToday, -1);
+    const hy = JSON.parse((await redis.get('rotation:history')) || '[]').filter((e) => e.shownDate !== yday);
+    await redis.set('rotation:history', JSON.stringify([...hy, { id: 'napireel-tegnap', shownDate: yday, clue: 'Tegnapi titok (5)', answer: 'TEGNA', hints: {} }]));
+    const ykeys = ['fb', 'ig', 'tt', 'yt'].flatMap((p) => [`social:dreel${p}:${yday}`, `social:dreel${p}:${yday}:zar`]);
+    const savedY = await Promise.all(ykeys.map((k) => redis.get(k)));
+    await redis.del(...ykeys, `reel:dispatch:daily:${yday}`, `reel:dispatch:daily:${budapestToday}`);
+    const cr = (q, headers = CRON) => fetch(`${BASE}/api/cron/reels${q}`, { headers });
+    rr = await cr('?kind=daily', {}); check('videó-indító hitelesítés nélkül: 401', rr.status === 401);
+    rr = await cr('?kind=daily'); j = await rr.json();
+    check('videó-indító: nem esedékes napon nem indít', rr.status === 200 && j.dispatched === false && j.reason === 'not-due' && ghLog.length === 0, JSON.stringify(j));
+    rr = await cr(`?kind=daily&date=${yday}`); j = await rr.json();
+    const g = ghLog[0];
+    check('videó-indító: esedékes napon a GitHub API-n elindítja a napi munkafolyamatot (éles, auto, a nappal)', rr.status === 200 && j.dispatched === true && ghLog.length === 1 && g.m === 'POST' && g.p === '/repos/napititkos/napititkos/actions/workflows/daily-reel.yml/dispatches' && g.auth === 'Bearer gh-helyi-token' && g.body.ref === 'main' && g.body.inputs.auto === 'true' && g.body.inputs.dry_run === 'false' && g.body.inputs.date === yday, JSON.stringify({ j, g }));
+    rr = await cr(`?kind=daily&date=${yday}`); j = await rr.json();
+    check('videó-indító: az óra többi hívása már nem indít újra', j.dispatched === false && j.reason === 'recently-dispatched' && ghLog.length === 1, JSON.stringify(j));
+    await redis.del(`reel:dispatch:daily:${yday}`);
+    ghStatus = 401;
+    rr = await cr(`?kind=daily&date=${yday}`); j = await rr.json();
+    check('videó-indító: GitHub-hiba esetén 502, és a következő hívás újrapróbálhatja', rr.status === 502 && j.dispatched === false && j.reason === 'github-401' && !(await redis.get(`reel:dispatch:daily:${yday}`)), JSON.stringify(j));
+    ghStatus = 204;
+    await Promise.all(['fb', 'ig', 'tt', 'yt'].map((p) => redis.set(`social:dreel${p}:${yday}`, JSON.stringify({ postId: 'x', mediaId: 'x', publishId: 'x', videoId: 'x', id: 'x' }))));
+    rr = await cr(`?kind=daily&date=${yday}`); j = await rr.json();
+    check('videó-indító: ha minden kiment, nem indít', j.dispatched === false && j.reason === 'done' && ghLog.length === 2, JSON.stringify(j));
+    rr = await cr('?kind=weekly'); j = await rr.json();
+    check('videó-indító: a heti videónál is válaszol (indít, vagy megmondja, miért nem)', rr.status === 200 && j.kind === 'weekly' && (j.dispatched === true ? ghLog.at(-1).p.endsWith('/weekly-reel.yml/dispatches') && ghLog.at(-1).body.inputs.auto === 'true' : ['done', 'no-puzzles'].includes(j.reason)), JSON.stringify(j));
+    await redis.del(...ykeys.filter((k, i) => savedY[i] == null), `reel:dispatch:daily:${yday}`, `reel:dispatch:weekly:${j.from}`);
+    await Promise.all(ykeys.map((k, i) => (savedY[i] != null ? redis.set(k, savedY[i]) : null)));
+    await new Promise((ok) => ghSrv.close(ok));
   }
 
   await redis.del(...['fb', 'ig', 'tt', 'yt'].flatMap((p) => [`social:dreel${p}:${budapestToday}`, `social:dreel${p}:${budapestToday}:zar`]));

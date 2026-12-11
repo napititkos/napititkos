@@ -15,6 +15,9 @@ name: Heti összesítő videó (Reels)
 # belépésétől); a Mozart (scripts/reel/zene.m4a) csak tartalék, ha egyik szám sem érhető el.
 # Opcionális változók: SITE_URL; REEL_MUSIC (egy saját zenefájl útvonala a lista helyett: ha be
 # van állítva, a lofi lista NEM szól), REEL_MUSIC_START, REEL_FADE_OUT.
+# Mivel a GitHub ütemezője sokszor órákat késik vagy kimarad, az igazi indító a Vercel ütemezője
+# (vercel.json, /api/cron/reels?kind=weekly): az API-n keresztül indítja "auto" jelzéssel (éles
+# posztolás), ha a hét videója még nem ment ki mindenhova. A lenti ütemezés csak tartalék.
 
 on:
   schedule:
@@ -33,6 +36,10 @@ on:
         description: 'A hét hétfője (YYYY-MM-DD), üresen az előző hét'
         type: string
         default: ''
+      auto:
+        description: 'Automatikus indítás (a Vercel ütemezője használja; ilyenkor posztol)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,7 +73,7 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           REEL_FROM: ${{ inputs.from }}
-          REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && !inputs.auto && '1' || '' }}
           REEL_DEPS: ${{ runner.temp }}/reeldeps
           # a repóban titkosítva tárolt lofi számok kulcsa (licenc: nem tehetők közzé önállóan)
           REEL_ZENE_KULCS: ${{ secrets.REEL_ZENE_KULCS }}

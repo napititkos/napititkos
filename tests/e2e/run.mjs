@@ -94,6 +94,9 @@ try {
       YT_OAUTH_BASE: 'http://127.0.0.1:3197',
       // nyilvános tárhely (Vercel Blob) kulcsa a videó-feltöltőnek
       BLOB_READ_WRITE_TOKEN: ' vercel_blob_rw_helyi-teszt\n',
+      // a videó-munkafolyamatok indítása: a GitHub API helyett a smoke2 hamis szervere (3196) válaszol
+      GITHUB_DISPATCH_TOKEN: ' gh-helyi-token\n',
+      GITHUB_API_BASE: 'http://127.0.0.1:3196',
       SOCIAL_POLL_MS: '10',
       MINI_START: '2020-01-06',
       NEXT_TELEMETRY_DISABLED: '1',
