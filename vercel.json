@@ -7,6 +7,26 @@
     {
       "path": "/api/cron/social?slot=pm",
       "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/reels?kind=daily",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/reels?kind=daily",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/reels?kind=daily",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/reels?kind=weekly",
+      "schedule": "37 16 * * 1"
+    },
+    {
+      "path": "/api/cron/reels?kind=weekly",
+      "schedule": "37 18 * * 1"
     }
   ]
 }

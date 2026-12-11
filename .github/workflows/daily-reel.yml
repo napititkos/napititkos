@@ -1,11 +1,13 @@
-# A napi titkosírás rövid videója (Reels / Shorts / TikTok), naponta hajnali 0:01-kor (magyar idő),
-# 2026. december 8-tól (az esedékességet az oldal dönti el: /api/social/daily-reel). Ilyen korán
-# indul, hogy a GitHub késése mellett is biztosan aznap menjen ki az aznapi rejtvény. A videóban
-# nincs megfejtés; a link hozzászólásba megy (Facebook, Instagram), a YouTube-on a leírásba, a
-# TikTokon a profilba. Mivel a GitHub UTC-ben ütemez, 22:01 és 23:01 UTC-kor indul (az egyik
-# télen-nyáron is 0:01 magyar idő; a másik az előző napra esik, az már kiment, így kilép),
-# tartalékként 2:01 és 5:01 UTC-kor. Amit már kiposztolt, azt nem ismétli. Nem esedékes napon, vagy
+# A napi titkosírás rövid videója (Reels / Shorts / TikTok), naponta reggel 8 és 9 óra között
+# (magyar idő), 2026. december 8-tól (az esedékességet az oldal dönti el: /api/social/daily-reel).
+# A videóban nincs megfejtés; a link hozzászólásba megy (Facebook, Instagram), a YouTube-on a
+# leírásba, a TikTokon a profilba. A GitHub UTC-ben ütemez: 6:05 és 7:05 UTC-kor indul (az egyik
+# télen-nyáron is 8:05 magyar idő; ütemezett futás 8 óra előtt nem posztol), tartalékként 9:05 és
+# 11:05 UTC-kor. Amit már kiposztolt, azt nem ismétli. Nem esedékes napon, vagy
 # ha már minden kiment, a futás az elején, a telepítések előtt kilép (kevés GitHub-percet használ).
+# Mivel a GitHub ütemezője sokszor órákat késik vagy kimarad, az igazi indító a Vercel ütemezője
+# (vercel.json, /api/cron/reels): az API-n keresztül indítja ezt a munkafolyamatot "auto" jelzéssel
+# (ilyenkor éles posztolás, és ugyanúgy csak esedékes napon fut). A lenti ütemezés csak tartalék.
 # Szükséges titkok: ugyanazok, mint a heti videónál (weekly-reel.yml).
 # Kézi indítás: alapból próbafuttatás (renderel, a videó letölthető az Artifacts közül, és ha a
 # YouTube össze van kapcsolva, oda privát [TESZT] videót tölt fel); a "dry_run" kikapcsolásával
@@ -14,12 +16,12 @@ name: Napi titkosírás videó
 
 on:
   schedule:
-    - cron: '1 22 * * *'
-    - cron: '1 23 * * *'
-    # tartalék (télen 3:01 és 6:01, nyáron 4:01 és 7:01), ha a GitHub egy futást kihagy vagy
+    - cron: '5 6 * * *'
+    - cron: '5 7 * * *'
+    # tartalék (télen 10:05 és 12:05, nyáron 11:05 és 13:05), ha a GitHub egy futást kihagy vagy
     # nagyon késik; duplán nem posztol
-    - cron: '1 2 * * *'
-    - cron: '1 5 * * *'
+    - cron: '5 9 * * *'
+    - cron: '5 11 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -30,6 +32,10 @@ on:
         description: 'A nap (YYYY-MM-DD), üresen a mai'
         type: string
         default: ''
+      auto:
+        description: 'Automatikus indítás (a Vercel ütemezője használja; ilyenkor posztol, és csak akkor fut, ha esedékes)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,9 +59,9 @@ jobs:
           # az oldal éjfélkor, az első lekéréskor vált a mai rejtvényre: ezt itt kiváltjuk, hogy
           # hajnalban, látogató nélkül is legyen mai rejtvény
           curl -fsS --max-time 30 -o /dev/null "$SITE_URL/api/puzzle" || echo "A rejtvény lekérése nem sikerült."
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          J="$(curl -fsS --max-time 30 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/social/daily-reel" || echo '{}')"
-          RUN="$(printf '%s' "$J" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j={};try{j=JSON.parse(s)}catch{};const d=j.done||{};const left=["fb","ig","tt","yt"].some(p=>!d[p]);console.log(j.due===false||(j.due&&!left)?"false":"true")})')"
+          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ inputs.auto }}" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          J="$(curl -fsS --max-time 30 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/social/daily-reel${{ inputs.date && format('?date={0}', inputs.date) || '' }}" || echo '{}')"
+          RUN="$(printf '%s' "$J" | EV="${{ github.event_name }}" node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j={};try{j=JSON.parse(s)}catch{};const d=j.done||{};const left=["fb","ig","tt","yt"].some(p=>!d[p]);const h=Number(new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hour12:false,timeZone:"Europe/Budapest"}).format(new Date()))%24;const sched=process.env.EV==="schedule";console.log((sched&&h<8)||j.due===false||(j.due&&!left)?"false":"true")})')"
           echo "Futás szükséges: $RUN"
           echo "run=$RUN" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
@@ -83,7 +89,7 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           REEL_FROM: ${{ inputs.date }}
-          REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          REEL_DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && !inputs.auto && '1' || '' }}
           REEL_DEPS: ${{ runner.temp }}/reeldeps
           # a repóban titkosítva tárolt lofi számok kulcsa (licenc: nem tehetők közzé önállóan)
           REEL_ZENE_KULCS: ${{ secrets.REEL_ZENE_KULCS }}
@@ -95,7 +101,7 @@ jobs:
           REEL_TIKTOK_NEMA: ${{ vars.REEL_TIKTOK_NEMA }}
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE=--mindenkepp; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.auto }}" != "true" ]; then FORCE=--mindenkepp; fi
           node scripts/reel/post.mjs --napi --out "$RUNNER_TEMP/reel" ${REEL_DRY:+--dry} $FORCE
       - name: A videó mentése (7 napig letölthető)
         if: always() && steps.check.outputs.run == 'true'
