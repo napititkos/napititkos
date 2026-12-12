@@ -22,6 +22,7 @@ import { HL_TYPES, highlightMap } from '../lib/clue';
 import { enumerationFor, stripEnum } from '../lib/format';
 import DailyReactions from './DailyReactions';
 import NotificationsButton from './NotificationsButton';
+import useCommunityNew from './useCommunityNew';
 import { HINT_HELP } from '../lib/puzzleLogic';
 import FieldHelp from './FieldHelp';
 import GameBar from './GameBar';
@@ -169,29 +170,8 @@ export default function DailyGame() {
       })
       .catch(() => {});
   }, []);
-  const [communityNew, setCommunityNew] = useState(false);
-  useEffect(() => {
-    if (sessionStatus === 'loading') return;
-    // Bejelentkezve a szerver tudja, meddig láttad már a közösségi listát; vendégként ez az eszköz.
-    if (sessionStatus === 'authenticated') {
-      fetch('/api/community/seen', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => setCommunityNew(!!d && d.latestAt > d.seenAt))
-        .catch(() => {});
-      return;
-    }
-    fetch('/api/community/count')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d?.latestAt) return;
-        let seen = 0;
-        try {
-          seen = Number(localStorage.getItem('community-seen-at')) || 0;
-        } catch {}
-        setCommunityNew(d.latestAt > seen);
-      })
-      .catch(() => {});
-  }, [sessionStatus]);
+  // „Új!” a közösségi gombon: van-e még nem látott és meg nem fejtett közösségi titkosírás
+  const communityNew = useCommunityNew();
   useEffect(() => {
     if (!session?.user) return;
     fetch('/api/archive', { cache: 'no-store' })
@@ -996,8 +976,8 @@ export default function DailyGame() {
           <a className="card next-link" href="/kozossegi">
             {communityNew && <span className="next-link-badge new">Új!</span>}
             <Icon src="/icons/Kozossegi.png" size={22} />
-            <b>{miniInfo?.live ? 'Közösségi rejtvények' : 'Közösségi titkosírások'}</b>
-            <span>{miniInfo?.live ? 'Közösségi titkosírások és Minik' : 'Fejtsd meg a játékosok rejtvényeit'}</span>
+            <b>Közösségi titkosírások</b>
+            <span>Fejtsd meg a játékosok titkosírásait</span>
           </a>
           {/* A heti mini keresztrejtvény (csak élesítés után), teljes szélességben a két doboz alatt. */}
           {miniInfo?.live && miniInfo.week && (

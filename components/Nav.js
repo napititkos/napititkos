@@ -4,16 +4,44 @@ import { useSession, signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { TUTORIAL_SECTIONS, loadTutorialProgress, completedSectionsCount } from '../lib/tutorial';
 import Icon from './Icon';
+import { PROFILE_NOTIF_SEEN } from './ProfileNotifications';
 import Logo from './Logo';
 import { KisokosWordmark, KorabbiWordmark, KozossegiWordmark, MiniWordmark, NapiWordmark, ProfilWordmark, SudokuWordmark, SzolancWordmark, SzoWordmark, TitkosWordmark } from './Wordmark';
 
-const BRAND_LABEL = { titkos: 'Titkosírás', szo: 'Szókereső', mini: 'Heti Mini', napi: 'napititkos.hu - kezdőlap', kisokos: 'Kisokos', korabbi: 'Korábbi rejtvények', profil: 'Profil', kozossegi: 'Közösségi rejtvények', sudoku: 'Sudoku', szolanc: 'Szólánc' };
+const BRAND_LABEL = { titkos: 'Titkosírás', szo: 'Szókereső', mini: 'Heti Mini', napi: 'napititkos.hu - kezdőlap', kisokos: 'Kisokos', korabbi: 'Korábbi rejtvények', profil: 'Profil', kozossegi: 'Közösségi titkosírások', sudoku: 'Sudoku', szolanc: 'Szólánc' };
 
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
   const [tutorialDone, setTutorialDone] = useState(0);
   const { data: session, status } = useSession();
+  // Pötty a profil gombon, ha van a profilban még meg nem nézett személyes értesítés (pl. visszajelzés)
+  const [profileNew, setProfileNew] = useState(false);
+  useEffect(() => {
+    if (status !== 'authenticated') return setProfileNew(false);
+    let newest = 0;
+    const check = () => {
+      let seen = 0;
+      try {
+        seen = Number(localStorage.getItem(PROFILE_NOTIF_SEEN)) || 0;
+      } catch {}
+      setProfileNew(newest > seen);
+    };
+    let on = true;
+    fetch('/api/notifications/mine', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { notifications: [] }))
+      .then((d) => {
+        if (!on) return;
+        newest = (d.notifications || []).reduce((mx, n) => Math.max(mx, n.ts || 0), 0);
+        check();
+      })
+      .catch(() => {});
+    window.addEventListener('profile-notif-seen', check);
+    return () => {
+      on = false;
+      window.removeEventListener('profile-notif-seen', check);
+    };
+  }, [status]);
   // Az admin gomb láthatóságát egy osztály (html.nav-admin) vezérli: az oldal betöltésekor egy
   // apró szkript (app/layout.js) már az első megjelenés előtt beállítja az utoljára ismert
   // állapotból, így oldalváltáskor nem villan fel; a munkamenet betöltése után frissül.
@@ -106,7 +134,7 @@ export default function Nav() {
             bejelentkezést kínálja). */}
         <div className="topnav-account">
           {session?.user || status === 'loading' ? (
-            <a href="/account" className="account-badge" title="Profilom" aria-label="Profilom">
+            <a href="/account" className={`account-badge${profileNew ? ' has-new' : ''}`} title="Profilom" aria-label={profileNew ? 'Profilom (új értesítés)' : 'Profilom'}>
               <Icon src="/icons/Fiok.png" size={18} />
             </a>
           ) : (

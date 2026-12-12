@@ -1,6 +1,6 @@
 'use client';
+import ProfileNotifications from '../../components/ProfileNotifications';
 import HomePill from '../../components/HomePill';
-import MyMinis from '../../components/MyMinis';
 import { useEffect, useState } from 'react';
 import PasswordChange from '../../components/PasswordChange';
 import { loadProgress, solvedCount } from '../../lib/progress';
@@ -88,9 +88,9 @@ export default function AccountPage() {
       <div className="kisokos-tabrow">
         <HomePill className="kisokos-back" />
       </div>
-      {/* Sorrend: közösségi titkosírásaim, statisztikáim, fiókadatok (név, e-mail, jelszó),
+      <ProfileNotifications />
+      {/* Sorrend: (értesítéseim,) közösségi titkosírásaim, statisztikáim, fiókadatok (név, e-mail, jelszó),
           adataim (letöltés, törlés) - mind külön dobozban. */}
-      <MyMinis />
       <div className="card">
         <div className="help-block" style={{ marginBottom: 0 }}>
           <h3>Közösségi titkosírásaim {mySubmissions ? `(${mySubmissions.length})` : ''}</h3>
@@ -207,9 +207,6 @@ export default function AccountPage() {
               </div>
             </>
           )}
-          <button className="ghost" type="button" onClick={() => window.dispatchEvent(new Event('open-achievements'))}>
-            Trófeák megtekintése
-          </button>
         </div>
       </div>
 
