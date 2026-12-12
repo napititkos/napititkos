@@ -16,6 +16,20 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState(null);
+  // felugró, magától eltűnő üzenet (másolás, visszajelzés), mint a játékokban
+  const [toast, setToast] = useState('');
+  const toastT = useRef(null);
+  function showToast(t) {
+    setToast(t);
+    clearTimeout(toastT.current);
+    toastT.current = setTimeout(() => setToast(''), 2600);
+  }
+  useEffect(() => () => clearTimeout(toastT.current), []);
+  // visszajelzés a beküldőnek (személyes értesítésként kapja meg)
+  const [fbOpen, setFbOpen] = useState(false);
+  const [fbText, setFbText] = useState('');
+  const [fbErr, setFbErr] = useState('');
+  const [fbBusy, setFbBusy] = useState(false);
   const isAdmin = session?.user?.role === 'admin';
 
   function load() {
@@ -119,13 +133,113 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
     const stars = avg != null ? `${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))} (${avg.toLocaleString('hu-HU')})` : 'Még nincs értékelése - legyél az első!';
     const enumeration = data?.puzzle?.enumeration || enumerationFor(data?.puzzle?.answer || '');
     const text = `Fejtsd meg ezt a közösségi titkosírást:\n„${data?.puzzle?.clue || ''}” ${enumeration}\n${stars}\n${url}`;
+    let ok = false;
     try {
       await navigator.clipboard.writeText(text);
-      setMsg('Kimásoltuk a linket, beillesztheted bárhová.');
+      ok = true;
     } catch {
-      setMsg(`Másold ki a linket: ${url}`);
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch {}
+    }
+    showToast(ok ? 'Rejtvény vágólapra másolva!' : 'Nem sikerült másolni.');
+  }
+
+  function openFeedback() {
+    if (!session?.user) {
+      showToast('A visszajelzéshez jelentkezz be!');
+      return;
+    }
+    setFbErr('');
+    setFbOpen(true);
+  }
+  async function sendFeedback(e) {
+    e?.preventDefault();
+    const text = fbText.trim();
+    if (text.length < 3) {
+      setFbErr('Írj legalább néhány szót.');
+      return;
+    }
+    setFbBusy(true);
+    const res = await fetch(`/api/community/${encodeURIComponent(id)}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    }).catch(() => null);
+    const out = res ? await res.json().catch(() => ({})) : {};
+    setFbBusy(false);
+    if (res?.ok) {
+      setFbOpen(false);
+      setFbText('');
+      showToast('Visszajelzés elküldve, köszönjük!');
+    } else {
+      setFbErr(res?.status === 429 ? 'Most túl sok visszajelzést küldtél, próbáld később.' : out.message || 'Nem sikerült elküldeni.');
     }
   }
+
+  // A két kerek gomb (mint a játékok eredményénél): rejtvény másolása és visszajelzés (a saját
+  // rejtvényre nem), alattuk a felirat; az üzenetük felugró.
+  const actions = (own) => (
+    <>
+      <div className="result-actions community-actions">
+        <div className="result-action">
+          <button type="button" className="primary round-btn" onClick={share} aria-label="Rejtvény másolása">
+            <Icon src="/icons/Megosztas.png" size={20} className="icon-on-accent" />
+          </button>
+          <span>Rejtvény másolása</span>
+        </div>
+        {!own && (
+          <div className="result-action">
+            <button type="button" className="primary round-btn" onClick={openFeedback} aria-label="Visszajelzés a beküldőnek">
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5.5" width="18" height="13" rx="2.2" />
+                <path d="M3.8 7l8.2 6.2L20.2 7" />
+              </svg>
+            </button>
+            <span>Visszajelzés</span>
+          </div>
+        )}
+      </div>
+      <div className={`toast ${toast ? 'show' : ''}`} role="status">
+        {toast}
+      </div>
+      {fbOpen && (
+        <div className="modal-overlay" onClick={() => !fbBusy && setFbOpen(false)}>
+          <form className="modal-card feedback-modal" onClick={(e) => e.stopPropagation()} onSubmit={sendFeedback}>
+            <h2>Visszajelzés</h2>
+            <p className="feedback-modal-note">A beküldő értesítést kap róla (a neved nélkül).</p>
+            <textarea
+              value={fbText}
+              onChange={(e) => setFbText(e.target.value.slice(0, 400))}
+              maxLength={400}
+              rows={5}
+              autoFocus
+              placeholder="Mi tetszett, vagy min javítanál?"
+              aria-label="Visszajelzés szövege"
+            />
+            <div className="feedback-modal-count">{Array.from(fbText).length}/400</div>
+            {fbErr && <p className="feedback-modal-err" role="alert">{fbErr}</p>}
+            <div className="feedback-modal-btns">
+              <button type="button" className="ghost" onClick={() => setFbOpen(false)} disabled={fbBusy}>
+                Mégse
+              </button>
+              <button type="submit" className="primary" disabled={fbBusy || fbText.trim().length < 3}>
+                {fbBusy ? 'Küldés…' : 'Küldés'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
 
   // Törlés (az admin bármelyiket, a beküldő a sajátját), mindig visszakérdezéssel.
   async function remove() {
@@ -173,11 +287,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
             <p className="auth-prompt-text">A megfejtéshez jelentkezz be vagy regisztrálj!</p>
           </AuthPrompt>
         </div>
-        <div className="community-share">
-          <button className="ghost small" type="button" onClick={share}>
-            <Icon src="/icons/Megosztas.png" size={14} /> Rejtvény megosztása
-          </button>
-        </div>
+        {actions(false)}
         {msg && (
           <div className="feedback hint" style={{ marginLeft: 0, marginTop: 10 }}>
             {msg}
@@ -246,11 +356,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
         </div>
       )}
 
-      <div className="community-share">
-        <button className="ghost small" type="button" onClick={share}>
-          <Icon src="/icons/Megosztas.png" size={14} /> Rejtvény megosztása
-        </button>
-      </div>
+      {actions(!!data.isOwner)}
 
       {(isAdmin || data.isOwner) && (
         <div className="community-admin">

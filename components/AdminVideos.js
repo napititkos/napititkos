@@ -182,15 +182,7 @@ export default function AdminVideos() {
         </p>
       </Connection>
 
-      <div className="card">
-        <b>Heti összefoglaló ({dot(week.from)}-{dot(week.to)})</b>
-        <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Minden hétfőn délután készül.{week.music ? ` Zene: ${week.music}` : ''}</p>
-        <Late late={week.late} dueAt={week.dueAt} workflow="Heti videó" />
-        <PlatformList status={week.status} busy={busy} onUnlock={(p) => unlock('week', p)} />
-        {week.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
-        <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
-      </div>
-
+      {/* felül a napi, alatta a heti videó */}
       {state.daily && (
         <div className="card">
           <b>Napi titkosírás videó ({dot(state.daily.date)})</b>
@@ -201,6 +193,15 @@ export default function AdminVideos() {
           {state.daily.caption && <CopyBox text={state.daily.caption} label="A napi TikTok-poszt szövege" />}
         </div>
       )}
+
+      <div className="card">
+        <b>Heti összefoglaló ({dot(week.from)}-{dot(week.to)})</b>
+        <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Minden hétfőn délután készül.{week.music ? ` Zene: ${week.music}` : ''}</p>
+        <Late late={week.late} dueAt={week.dueAt} workflow="Heti videó" />
+        <PlatformList status={week.status} busy={busy} onUnlock={(p) => unlock('week', p)} />
+        {week.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
+        <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
+      </div>
 
     </>
   );

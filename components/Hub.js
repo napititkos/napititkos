@@ -6,6 +6,7 @@ import { loadProgress } from '../lib/progress';
 import { todayStr } from '../lib/date';
 import { dailyDone } from '../lib/dailyDone';
 import { SzoIcon, SzolancIcon } from './GameIcons';
+import useCommunityNew from './useCommunityNew';
 import { enumerationFor, stripEnum } from '../lib/format';
 
 // Főoldal: a három játék egyforma csempéje, egymás alatt, a megszokott tartalomszélességben, alattuk
@@ -75,6 +76,7 @@ export default function Hub({ today: initial = {} }) {
     return () => ro.disconnect();
   }, [clue]);
   const [done, setDone] = useState({});
+  const communityNew = useCommunityNew();
   // A mai dátum csak a böngészőben (a budapesti idő szerint), hogy éjfél körül se legyen eltérés.
   const [today, setToday] = useState(null);
   useEffect(() => {
@@ -130,17 +132,19 @@ export default function Hub({ today: initial = {} }) {
           ]}
         />
         <GameTile game="mini" big isNew done={done.mini} />
-        {/* Legalul a Korábbi és a Közösségi rejtvények, ketten együtt egy csempe szélességében, a
-            játékcsempék stílusában (csak felirat: „KORÁBBI / KÖZÖSSÉGI” + lila „REJTVÉNYEK”). */}
+        {/* Legalul a Korábbi rejtvények és a Közösségi titkosírások, ketten együtt egy csempe
+            szélességében, a játékcsempék stílusában (csak felirat). A közösséginél jobbra fent „Új!”,
+            ha van még nem látott és meg nem fejtett közösségi titkosírás. */}
         <div className="hub-extra">
           {[
-            ['/archive', '/icons/Korabbi_titkosirasok.png', 'KORÁBBI', 'Korábbi rejtvények'],
-            ['/kozossegi', '/icons/Kozossegi.png', 'KÖZÖSSÉGI', 'Közösségi rejtvények'],
-          ].map(([href, , w1, label]) => (
-            <a key={href} className="card game-tile hub-extra-tile" href={href} aria-label={label}>
+            ['/archive', 'KORÁBBI', 'REJTVÉNYEK', 'Korábbi rejtvények', false],
+            ['/kozossegi', 'KÖZÖSSÉGI', 'TITKOSÍRÁSOK', 'Közösségi titkosírások', communityNew],
+          ].map(([href, w1, w2, label, isNew]) => (
+            <a key={href} className="card game-tile hub-extra-tile" href={href} aria-label={isNew ? `${label} (új)` : label}>
+              {isNew && <span className="next-link-badge new" aria-hidden="true">Új!</span>}
               <span className="game-tile-text">
                 <span className="brand brand-flow brand-plain hub-extra-word" data-nosnippet="" aria-hidden="true">
-                  <span className="bf-ink">{w1}</span> <span className="bf-accent">REJTVÉNYEK</span>
+                  <span className="bf-ink">{w1}</span> <span className="bf-accent">{w2}</span>
                 </span>
               </span>
             </a>

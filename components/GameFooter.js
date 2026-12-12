@@ -4,6 +4,7 @@ import Logo from './Logo';
 import Icon from './Icon';
 import { MiniIcon, SudokuIcon, SzoIcon, SzolancIcon } from './GameIcons';
 import { MiniWordmark, SudokuWordmark, SzoWordmark, TitkosWordmark, SzolancWordmark } from './Wordmark';
+import useCommunityNew from './useCommunityNew';
 
 // A játékok alja: a játékhoz tartozó archívum és közösségi csempe (ha van), alatta a másik két
 // játék csempéje.
@@ -89,6 +90,8 @@ export default function GameFooter({ game }) {
   }, []);
   const tab = game === 'mini' ? '?tab=mini' : game === 'szo' ? '?tab=szo' : game === 'sudoku' ? '?tab=sudoku' : game === 'szolanc' ? '?tab=szolanc' : '';
   const others = Object.keys(GAMES).filter((k) => k !== game);
+  // jobbra fent „Új!”, ha van még nem látott és meg nem fejtett közösségi titkosírás
+  const communityNew = useCommunityNew();
   return (
     <div className="game-footer">
       <div className="next-links">
@@ -97,10 +100,11 @@ export default function GameFooter({ game }) {
           <b>Korábbi rejtvények</b>
           <span>{game === 'szo' ? 'A korábbi napok szókeresői' : game === 'szolanc' ? 'A korábbi napok szóláncai' : game === 'sudoku' ? 'A korábbi napok sudokui' : game === 'mini' ? 'A korábbi heti minik' : 'Játszd újra a régebbi napok rejtvényeit'}</span>
         </a>
-        <a className="card next-link" href={`/kozossegi${game === 'mini' ? '?tab=mini' : ''}`}>
+        <a className="card next-link" href="/kozossegi">
+          {communityNew && <span className="next-link-badge new">Új!</span>}
           <Icon src="/icons/Kozossegi.png" size={22} />
-          <b>Közösségi rejtvények</b>
-          <span>{game === 'mini' ? 'Fejtsd meg a játékosok minijeit' : 'Fejtsd meg a játékosok rejtvényeit'}</span>
+          <b>Közösségi titkosírások</b>
+          <span>Fejtsd meg a játékosok titkosírásait</span>
         </a>
       </div>
       <div className="game-tiles">

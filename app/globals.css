@@ -2503,7 +2503,10 @@ a.card.game-tile.game-tile-has-preview .game-tile-icon{ align-self: center; widt
    szövege középen elfér), helyette a NAPITITKOS.HU feliratban áll a kos az O helyén, akkorában,
    mint a titkosírás oldal fejlécében (TITKOSÍRÁS). */
 .brand-napi .napi-ring{ display: none; align-items: center; }
-.brand-napi .napi-ring .brand-o{ --ring: calc(1.14 * min((50vw - 56px) / 3.36, 50px)); width: var(--ring); height: var(--ring); margin: 0 0.04em; }
+.brand-napi .napi-ring .brand-o{ --ring: calc(1.14 * min((50vw - 56px) / 3.36, 50px)); width: var(--ring); height: var(--ring); margin: 0 0.04em;
+  /* a gyűrű vastagsága a gyűrű méretéhez igazodik (mint a játékok fejlécében: 0,12 / 1,14), nem a
+     kisebb betűmérethez, így ugyanolyan vastag, mint máshol */
+  border-width: calc(var(--ring) * 0.12 / 1.14); }
 @media (max-width: 560px){
   a.card.game-tile.game-tile-has-preview .game-tile-icon{ display: none; }
   /* rács: bal oldalt üres oszlop, középen a felirat, a rejtvény kerete és az alcím, jobb oldalt
@@ -2547,3 +2550,23 @@ a.card.game-tile.game-tile-has-preview .game-tile-icon{ align-self: center; widt
 :root{ --clue-fill: #E6E2F6; }
 html.xmas{ --clue-fill: #E1ECE2; }
 @media (prefers-color-scheme: dark){ :root, html.xmas{ --clue-fill: var(--paper); } }
+/* Közösségi titkosírás: a két kerek gomb (másolás, visszajelzés), mint a játékok eredményénél */
+.result-actions.community-actions{ margin-top: 16px; gap: 10px 28px; }
+/* Visszajelzés ablak */
+.feedback-modal h2{ font-family: var(--font-baloo), 'Baloo 2', sans-serif; color: var(--accent-text); margin: 0 0 4px; }
+.feedback-modal-note{ margin: 0 0 10px; color: var(--ink-soft); font-size: 14px; }
+.feedback-modal textarea{ width: 100%; box-sizing: border-box; min-height: 120px; }
+.feedback-modal-count{ text-align: right; font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+.feedback-modal-err{ color: var(--danger, #c0392b); margin: 6px 0 0; font-size: 14px; }
+.feedback-modal-btns{ display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+/* a személyes értesítések (pl. visszajelzés) sortörései megmaradnak */
+.notif-item .notif-text{ white-space: pre-line; }
+/* Profil gomb: pötty, ha a profilban új személyes értesítés van */
+.account-badge{ position: relative; }
+.account-badge.has-new::after{ content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--btn-primary); border: 2px solid var(--paper); }
+/* Profil: Értesítéseim */
+.profile-notifs .profile-notif-list{ list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.profile-notif{ padding: 10px 12px; border-radius: 12px; background: var(--accent2-soft); }
+.profile-notif-time{ font-size: 12px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+.profile-notif-text{ margin-top: 3px; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-notif-link{ display: inline-block; margin-top: 4px; font-weight: 700; color: var(--accent-text); text-decoration: none; }

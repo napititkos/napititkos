@@ -89,7 +89,9 @@ test('heti videó: a link hozzászólásban (FB és IG), TikTokon legfeljebb 5 h
 
 test('napi videó: feliratok a sorszámmal és dátummal, link csak hozzászólásban, TikTokon max. 5 hashtag', () => {
   const c = dailyReelCaptions({ dayNumber: 303, date: '2026-12-08', siteUrl: 'https://www.napititkos.hu' });
-  assert.ok(c.fb.startsWith('Kriptikus rejtvény #303 · 2026. december 8.'), c.fb);
+  assert.ok(c.fb.startsWith('Napi Titkosírás #303 · 2026. december 8.'), c.fb);
+  // TikTokon a sorszám (#303) is hashtagnek számít: vele együtt legfeljebb 5
+  assert.ok(c.tt.includes('#303') && (c.tt.match(/#[^\s#]+/g) || []).length <= 5, c.tt);
   assert.ok(!c.fb.includes('https://') && !c.ig.includes('https://'));
   assert.ok(c.fbComment.endsWith('https://www.napititkos.hu/titkosiras'));
   assert.ok(c.igComment.endsWith('https://www.napititkos.hu/titkosiras'));

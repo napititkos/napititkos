@@ -3,9 +3,9 @@
 //     beugró kos körül; fölötte két sorban, enyhe ívben, ugrálva: KRIPTIKUS / REJTVÉNY; a kos
 //     alatt a sorszám és a dátum, alatta napititkos.hu.
 //  2. A mai rejtvény begépelődik; a zárójeles szám a végén megugrik és színt vált, majd egyesével
-//     felugranak az üres betűdobozok. Alatta: „Meg tudod oldani?”. Fent a nehézségskála („Nehézség”,
+//     felugranak az üres betűdobozok. Fent a nehézségskála („Nehézség”,
 //     5 egyre nagyobb kör, mint egy fordított hőmérő): gyorsan feltöltődik a rejtvény nehézségéig,
-//     ott felpattan a szinthez tartozó emoji, és a visszaesése indítja a lapozást.
+//     ott felpattan a szinthez tartozó emoji; amint visszaesett, alul felugrik a „Sikerült? Írd meg kommentben!”.
 //  3. „Megoldásért és további napi rejtvényekért:” napititkos.hu
 // Determinisztikus: window.seek(t) rajzol ki egy időpontot (a render.mjs kockánként hívja).
 // A megfejtés nem kerül a videóba (az adatban sincs benne).
@@ -60,9 +60,10 @@ svg.shine { position: absolute; overflow: visible; }
 .lvl-fill { background: ${C.title}; transform-origin: 0 50%; }
 .lvl-dot { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px ${C.tile}, 0 10px 24px rgba(90, 60, 110, 0.14); }
 .lvl-dot i { position: absolute; inset: 0; border-radius: 50%; background: ${C.title}; transform: scale(0); }
-#lvlEmoji { position: absolute; left: 0; top: 0; width: 170px; height: 170px; filter: drop-shadow(0 14px 22px rgba(60, 40, 80, 0.3)); }
-#ask { position: absolute; left: 0; width: 100%; text-align: center; font-size: 100px; color: ${C.accent}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; }
-/* a sorszám és a dátum a főlapon: ugyanaz a stílus, mint a „Meg tudod oldani?” */
+#lvlEmoji { position: absolute; left: 0; top: 0; width: 109px; height: 109px; /* = EMO_S */ filter: drop-shadow(0 14px 22px rgba(60, 40, 80, 0.3)); }
+#ask { position: absolute; left: 0; width: 100%; text-align: center; font-size: 100px; line-height: 1.05; color: ${C.accent}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; }
+#ask small { display: block; font-size: 70px; -webkit-text-stroke: 12px #fff; }
+/* a sorszám és a dátum a főlapon: ugyanaz a stílus, mint a „Sikerült? Írd meg kommentben!” */
 #p1date { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; color: ${C.date}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; transform-origin: 50% 60%; }
 /* 3. lap */
 #p3 .ram3 img { width: 100%; height: 100%; filter: drop-shadow(0 18px 30px rgba(90, 60, 110, 0.25)); }
@@ -204,7 +205,7 @@ for (const n of nums) {
   tilesEl.appendChild(w);
 }
 p2.appendChild(card);
-const ask = el('div', 'fredoka', 'Meg tudod oldani?'); ask.id = 'ask'; p2.appendChild(ask);
+const ask = el('div', 'fredoka'); ask.id = 'ask'; ask.innerHTML = 'Sikerült?<small>Írd meg kommentben!</small>'; p2.appendChild(ask);
 // nehézségskála: „Nehézség”, alatta 5 kör egy csövön, a végén a legnagyobb (fordított hőmérő)
 const LVL = P.emoji && D.difficulty >= 1 && D.difficulty <= 5 ? D.difficulty : 0;
 const LVL_Y = 385, LVL_R = [32, 35, 38, 42, 46], LVL_X = [0, 1, 2, 3, 4].map((i) => W / 2 - 330 + i * 165 + 18);
@@ -274,7 +275,7 @@ function layout() {
   typedSpan.textContent = clueText; // teljes szöveggel mérünk, hogy gépelés közben ne ugráljon
   let fs = clueText.length <= 50 ? 72 : clueText.length <= 90 ? 64 : 56;
   for (; fs >= 40; fs -= 2) { clue.style.fontSize = fs + 'px'; if (card.offsetHeight <= 980) break; }
-  const total = card.offsetHeight + 60 + 120;
+  const total = card.offsetHeight + 60 + 190; // a kérdés két sora
   const top = Math.max(LVL ? 510 : 380, Math.round((H - total) / 2) - (LVL ? 0 : 40));
   card.style.top = top + 'px';
   ask.style.top = (top + card.offsetHeight + 60) + 'px';
@@ -299,17 +300,18 @@ const tilesEnd = tilesAt + Math.max(0, nTiles - 1) * tileStep + TILE_D;
 // olvasási idő a gépelés kezdetétől (kb. 18 karakter/mp + 0,3 mp); a várakozás a „Meg tudod
 // oldani?” előtt van, utána a skála már egyből jön
 const readEnd = typeAt + 0.3 + (clueText.length + enText.length + 18) / 18;
-const askAt = Math.max(tilesEnd, readEnd);
-// nehézségskála: a felirat és a körök beugranak, a töltés körönként halad a szintig, ott
-// felpattan az emoji: felfelé lassul, lefelé gyorsulva esik; amikor visszaér az indulási
-// magasságba, indul a lapozás (az emoji tovább esik a lappal együtt)
-// az emoji a skála mögül pattan ki, és a skála mögé esik vissza: amikor teljesen eltűnt, indul a lapozás
-const LV_IN = 0.45, LV_STEP = 0.17, EMO_UP = 0.45, EMO_S = 170, EMO_H = 300;
-const lvAt = LVL ? askAt + 0.3 : 0;
+// nehézségskála fél másodperccel a rejtvény kiírása (a dobozok) után: a felirat és a körök beugranak,
+// a töltés körönként halad a szintig, ott a skála mögül kipattan az emoji (felfelé lassul, lefelé
+// gyorsulva esik vissza mögé); eltűnése után fél mp-cel felugrik a „Sikerült? Írd meg kommentben!”
+const LV_IN = 0.45, LV_STEP = 0.17, EMO_UP = 0.45, EMO_S = 109, EMO_H = 280; // EMO_S: az emoji mérete (a CSS-ben is)
+const lvAt = LVL ? tilesEnd + 0.5 : 0;
 const fillAt = lvAt + LV_IN;                       // az 1. kör ekkor telik meg
 const dotAt = (i) => fillAt + i * LV_STEP;
 const emoAt = LVL ? dotAt(LVL - 1) + 0.12 : 0;     // az emoji felpattan
-const T2 = LVL ? emoAt + 2 * EMO_UP : atBeat(askAt + 1.6); // lapozás a 3. lapra
+const askAt = LVL ? emoAt + 2 * EMO_UP + 0.5 : tilesEnd + 0.5; // az emoji eltűnése után fél mp-cel
+// a rejtvény annyi ideig van a képernyőn, mint eddig (olvasási idő + a skála), de a kérdés
+// után legalább 1,5 mp
+const T2 = atBeat(Math.max(askAt + 1.5, Math.max(tilesEnd, readEnd) + 0.3 + (askAt - lvAt))); // lapozás a 3. lapra
 // 3. lap: a kurzor odamegy a napititkos.hu-hoz és rákattint, az megugrik
 const P3 = T2 + SWIPE;
 const curFrom = P3 + q(0.6), curTo = curFrom + 0.9, clickAt = curTo + 0.25;
@@ -441,7 +443,7 @@ window.READY = (async () => {
   //   kicsit eltérő mélységgel;
   // - 2. lap: a rejtvény szövegénél szavanként egy közepesen mély pattanás (a szó első betűjénél),
   //   enyhén változó magassággal; a dobozoknál a megszokott, magasabb pattanás;
-  // - a betűszám, a „Meg tudod oldani?” és a 3. lap sorai is (lásd lent);
+  // - a betűszám, a „Sikerült? Írd meg kommentben!” és a 3. lap sorai is (lásd lent);
   // - 3. lap: egérkattintás a napititkos.hu-n.
   const sfx = [];
   const LINE_F = [190, 213, 179, 201];
@@ -456,7 +458,7 @@ window.READY = (async () => {
   }
   for (let k = 0; k < nTiles; k++) sfx.push({ t: tilesAt + k * tileStep + 0.03, kind: 'pop', i: k });
   // a többi szöveges sor is pattan, soronként kicsit eltérő mélységgel: a betűszám ugrása, a
-  // „Meg tudod oldani?”, a záró lap két sora és a napititkos.hu
+  // „Sikerült? Írd meg kommentben!”, a záró lap két sora és a napititkos.hu
   sfx.push({ t: enAt + 0.03, kind: 'pop', f: 240 });
   sfx.push({ t: askAt + 0.03, kind: 'pop', f: 205 });
   if (LVL) {
