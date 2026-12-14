@@ -23,7 +23,7 @@ export default function MiniKisokos() {
   const cur = STEPS[step];
   return (
     <div className="card mini-kisokos mini-side">
-      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rejtvényen, hogyan működik a heti mini keresztrejtvény!</p>
+      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rejtvényen, hogyan működik a Heti Mini keresztrejtvény!</p>
       <MiniPlayer key={round} rows={ROWS} entries={ENTRIES} />
       <div className="mini-list-actions">
         <button type="button" className="ghost small" onClick={() => { setStep(0); setRound((r) => r + 1); }}>

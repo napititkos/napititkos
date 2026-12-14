@@ -229,19 +229,19 @@ export default function ArchivePage() {
       <div className="card archive-card">
         {error && <p style={{ color: 'var(--bad)' }}>{error}</p>}
         {unverified && (
-          <ResendVerification text="A korábbi titkosírások megerősített e-mail-címmel érhetők el. Nézd meg a postaládádat, vagy kérj új visszaigazoló levelet:" />
+          <ResendVerification text="A korábbi Titkosírások megerősített e-mail-címmel érhetők el. Nézd meg a postaládádat, vagy kérj új visszaigazoló levelet:" />
         )}
         {items === null && !error && <p>Betöltés…</p>}
         {items && items.length === 0 && (
           <p style={{ color: 'var(--ink-soft)' }}>
-            Még nincs egyetlen lezárt titkosírás sem - nézz vissza holnap!
+            Még nincs egyetlen lezárt Titkosírás sem - nézz vissza holnap!
           </p>
         )}
 
 
         {items && items.length > 0 && years.length === 0 && (
           <p style={{ color: 'var(--ink-soft)', textAlign: 'center', margin: '8px 0 0' }}>
-            {levelF !== 'all' ? 'Nincs a szűrésnek megfelelő korábbi titkosírás.' : filter === 'solved' ? 'Még nincs megfejtett korábbi titkosírásod.' : 'Minden korábbi titkosírást megfejtettél - szép munka!'}
+            {levelF !== 'all' ? 'Nincs a szűrésnek megfelelő korábbi Titkosírás.' : filter === 'solved' ? 'Még nincs megfejtett korábbi Titkosírásod.' : 'Minden korábbi Titkosírást megfejtettél - szép munka!'}
           </p>
         )}
 
@@ -333,8 +333,8 @@ export default function ArchivePage() {
                                           {/* Megfejtés után: megosztás és a mai titkosírás. */}
                                           {solved && (
                                             <div className="result-actions game-result-actions">
-                                              <CopyResultButton round text={`🔐 Titkosírás\n${formatDay(it.shownDate)}\nMegfejtettem egy korábbi titkosírást!\nnapititkos.hu/titkosiras`} />
-                                              <TodayButton href="/titkosiras" label="Mai titkosírás" />
+                                              <CopyResultButton round text={`🔐 Titkosírás\n${formatDay(it.shownDate)}\nMegfejtettem egy korábbi Titkosírást!\nnapititkos.hu/titkosiras`} />
+                                              <TodayButton href="/titkosiras" label="Mai Titkosírás" />
                                             </div>
                                           )}
                                           {/* Kinagyítva látszanak a reakciók; reagálni megfejtés után lehet. */}

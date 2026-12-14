@@ -98,13 +98,13 @@ export default function GameFooter({ game }) {
         <a className="card next-link" href={`/archive${tab}`}>
           <Icon src="/icons/Korabbi_titkosirasok.png" size={22} />
           <b>Korábbi rejtvények</b>
-          <span>{game === 'szo' ? 'A korábbi napok szókeresői' : game === 'szolanc' ? 'A korábbi napok szóláncai' : game === 'sudoku' ? 'A korábbi napok sudokui' : game === 'mini' ? 'A korábbi heti minik' : 'Játszd újra a régebbi napok rejtvényeit'}</span>
+          <span>{game === 'szo' ? 'A korábbi napok Szókeresői' : game === 'szolanc' ? 'A korábbi napok Szóláncai' : game === 'sudoku' ? 'A korábbi napok Sudokui' : game === 'mini' ? 'A korábbi Heti Minik' : 'Játszd újra a régebbi napok rejtvényeit'}</span>
         </a>
         <a className="card next-link" href="/kozossegi">
           {communityNew && <span className="next-link-badge new">Új!</span>}
           <Icon src="/icons/Kozossegi.png" size={22} />
-          <b>Közösségi titkosírások</b>
-          <span>Fejtsd meg a játékosok titkosírásait</span>
+          <b>Közösségi Titkosírások</b>
+          <span>Fejtsd meg a játékosok Titkosírásait</span>
         </a>
       </div>
       <div className="game-tiles">

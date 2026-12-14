@@ -243,7 +243,7 @@ export default function DailyGame() {
     fetchPuzzle()
       .then((data) => {
         if (data.error) {
-          setErrorMsg('Még nincs feltöltve egyetlen titkosírás sem. Nézz vissza hamarosan!');
+          setErrorMsg('Még nincs feltöltve egyetlen Titkosírás sem. Nézz vissza hamarosan!');
           setLoading(false);
           return;
         }
@@ -307,7 +307,7 @@ export default function DailyGame() {
         setLoading(false);
       })
       .catch(() => {
-        setErrorMsg('Nem sikerült betölteni a mai titkosírást. Próbáld frissíteni az oldalt.');
+        setErrorMsg('Nem sikerült betölteni a mai Titkosírást. Próbáld frissíteni az oldalt.');
         setLoading(false);
       });
   }, [sessionStatus]);
@@ -755,7 +755,7 @@ export default function DailyGame() {
         <div className="topbar">
           <div className="topbar-main">
             <div className="puzzle-title">
-              Napi titkosírás{puzzleMeta?.dayNumber ? ` #${puzzleMeta.dayNumber}` : ''}
+              Napi Titkosírás{puzzleMeta?.dayNumber ? ` #${puzzleMeta.dayNumber}` : ''}
             </div>
             {/* Bal oldalt a cím alatt az időzítő és a nehézség, jobb oldalt felül a dátum, alul a beküldő. */}
             <div className="topbar-sub">
@@ -933,7 +933,7 @@ export default function DailyGame() {
             <span className="pill result-streak">
               <Icon src="/icons/Streak.png" size={14} /> {progress.streak} napos sorozat
             </span>
-            <span className="pill"><Icon src="/icons/Kovetkezo_rejtveny.png" size={14} /> Kövi titkosírásig: {hoursLeft || '…'}</span>
+            <span className="pill"><Icon src="/icons/Kovetkezo_rejtveny.png" size={14} /> Kövi Titkosírásig: {hoursLeft || '…'}</span>
           </div>
           {/* A napi statisztikák buborékban, szorosan a sorozat és a visszaszámláló alatt. */}
           {(solverCount !== null || playingCount !== null || avgHints !== null) && (
@@ -965,26 +965,26 @@ export default function DailyGame() {
         <div className="next-links">
           <a className="card next-link" href="/archive">
             {archiveCount && (
-              <span className="next-link-badge" aria-label={`${archiveCount.solved} / ${archiveCount.total} korábbi titkosírást fejtettél meg`}>
+              <span className="next-link-badge" aria-label={`${archiveCount.solved} / ${archiveCount.total} korábbi Titkosírást fejtettél meg`}>
                 {archiveCount.solved}/{archiveCount.total}
               </span>
             )}
             <Icon src="/icons/Korabbi_titkosirasok.png" size={22} />
-            <b>{miniInfo?.live ? 'Korábbi rejtvények' : 'Korábbi titkosírások'}</b>
+            <b>{miniInfo?.live ? 'Korábbi rejtvények' : 'Korábbi Titkosírások'}</b>
             <span>{miniInfo?.live ? 'Titkosírások és Minik' : 'Játszd újra a régebbi napok rejtvényeit'}</span>
           </a>
           <a className="card next-link" href="/kozossegi">
             {communityNew && <span className="next-link-badge new">Új!</span>}
             <Icon src="/icons/Kozossegi.png" size={22} />
-            <b>Közösségi titkosírások</b>
-            <span>Fejtsd meg a játékosok titkosírásait</span>
+            <b>Közösségi Titkosírások</b>
+            <span>Fejtsd meg a játékosok Titkosírásait</span>
           </a>
           {/* A heti mini keresztrejtvény (csak élesítés után), teljes szélességben a két doboz alatt. */}
           {miniInfo?.live && miniInfo.week && (
             <a className="card next-link next-link-wide" href="/mini">
               <span className={`next-link-badge${miniInfo.solved ? '' : ' new'}`}>{miniInfo.solved ? 'Kész' : 'Új!'}</span>
               <span className="next-link-emoji" aria-hidden="true">🧩</span>
-              <b>Heti mini keresztrejtvény</b>
+              <b>Heti Mini keresztrejtvény</b>
               <span>Minden hétfőn új 5×5-ös rejtvény</span>
             </a>
           )}
@@ -1014,7 +1014,7 @@ export default function DailyGame() {
                 </div>
               ))}
               {!HINT_ORDER.some((t) => t !== 'betu' && puzzle.hints?.[t]?.enabled && puzzle.hints[t].text) && (
-                <p style={{ color: 'var(--ink-soft)', margin: 0 }}>Ehhez a titkosíráshoz nem tartozik szöveges tipp.</p>
+                <p style={{ color: 'var(--ink-soft)', margin: 0 }}>Ehhez a Titkosíráshoz nem tartozik szöveges tipp.</p>
               )}
             </div>
             <div className="actions" style={{ marginTop: 14 }}>

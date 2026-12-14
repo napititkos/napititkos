@@ -47,7 +47,7 @@ export default function SzoKisokos() {
   const star = shownStar ? STAR_STEPS[shownStar] : null;
   return (
     <div className="card szo-kisokos">
-      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rácson, hogyan működik a napi szókereső!</p>
+      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rácson, hogyan működik a napi Szókereső!</p>
       <SzoGame key={round} data={DEMO} preview showReport closeKey={closeKey} onStars={onStars} onPanel={(open) => open && step === 1 && setStep(2)} />
       <div className="mini-list-actions">
         <button

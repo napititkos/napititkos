@@ -4,7 +4,7 @@ import { todayStr, isValidDateStr } from '../../../lib/date';
 import { kv } from '../../../lib/kv';
 import { auth } from '../../../auth';
 import { actorFor } from '../../../lib/reactions';
-import { SZOLANC_START, shortestPath, szolancResKey } from '../../../lib/szolancServer';
+import { SZOLANC_START, shortestPath, szolancProgKey, szolancResKey } from '../../../lib/szolancServer';
 import { szolancForDate } from '../../../lib/szolancStore';
 
 // A nap Szólánca (?date=ÉÉÉÉ-HH-NN: korábbi nap, jövőbeli nem): kezdő- és célszó, nehézség,
@@ -45,5 +45,15 @@ export async function GET(req) {
       best = shortestPath(start, end);
     } catch {}
   }
-  return Response.json({ date, start, end, level, par, paths, number, mine, best }, { headers: { 'Cache-Control': 'private, no-store' } });
+  // Ha még nincs kész: a szerveren mentett félkész lánc (máshol vagy korábban elkezdett játék)
+  let progress = null;
+  if (!mine && actor) {
+    try {
+      let raw = await r.hget(szolancProgKey(date), actor);
+      if (!raw && devActor) raw = await r.hget(szolancProgKey(date), devActor);
+      const o = JSON.parse(raw || 'null');
+      if (o && Array.isArray(o.c) && o.c[0] === start) progress = { chain: o.c, elapsed: Number(o.e) || 0, t: Number(o.t) || 0 };
+    } catch {}
+  }
+  return Response.json({ date, start, end, level, par, paths, number, mine, best, progress }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

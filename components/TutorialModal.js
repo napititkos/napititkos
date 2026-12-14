@@ -196,7 +196,7 @@ export function TutorialContent() {
               <span className="tutorial-tile-row">
                 <b>Ha még gyakorolnál…</b>
                 {archiveCount && (
-                  <span className="tutorial-tile-count" aria-label={`${archiveCount.solved} / ${archiveCount.total} korábbi titkosírást fejtettél meg`}>
+                  <span className="tutorial-tile-count" aria-label={`${archiveCount.solved} / ${archiveCount.total} korábbi Titkosírást fejtettél meg`}>
                     <b>
                       {archiveCount.solved}/{archiveCount.total}
                     </b>
@@ -205,7 +205,7 @@ export function TutorialContent() {
               </span>
               <span className="tutorial-practice-body">
                 <Icon src="/icons/Korabbi_titkosirasok.png" size={30} />
-                <b>Korábbi titkosírások</b>
+                <b>Korábbi Titkosírások</b>
               </span>
               {archiveCount && (
                 <span className="tutorial-tile-bar">

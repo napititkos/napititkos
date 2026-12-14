@@ -289,9 +289,15 @@ if (files.ig) {
 if (files.tt) {
   await postTo('tt', async (onCommit) => {
     const tt = tiktokClient({ token: await tokenFrom('tiktok'), apiBase: process.env.TIKTOK_API_BASE });
-    const id = await tt.inboxUpload({ file: files.tt, pollMs, onCommit });
+    const { id, pending } = await tt.inboxUpload({ file: files.tt, pollMs, onCommit });
     await mark('tt', id);
-    log(`TikTok: piszkozat feltöltve (${id}). Közzététel a TikTok alkalmazásban, a szöveg az admin felület Videók oldalán.`);
+    if (pending) {
+      // a feltöltés megvan, csak a TikTok még dolgozza fel: ez nem hiba (nem küld hibás futásról e-mailt)
+      log(`TikTok: a videó feltöltve (${id}), de a TikTok még feldolgozza; a piszkozat hamarosan megjelenik az alkalmazásban. Ha mégsem, az admin Videók oldalán engedélyezd az újrapróbálást.`);
+      console.log(`::warning::TikTok: a feldolgozás 10 perc után is tart (${id}); ellenőrizd az alkalmazásban.`);
+    } else {
+      log(`TikTok: piszkozat feltöltve (${id}). Közzététel a TikTok alkalmazásban, a szöveg az admin felület Videók oldalán.`);
+    }
   });
 }
 if (files.yt) {

@@ -46,14 +46,14 @@ export async function POST(req, { params }) {
     const notifyOnce = async (kind) => (await r.hsetnx(notifiedKey(id), `${uid}:${kind}`, '1')) === 1;
     if (hasStars && prevStars == null && (await notifyOnce('s'))) {
       await pushUserNotification(ownerEmail, {
-        text: `Valaki ${body.stars} csillagra értékelte a titkosírásodat („${clue}”).`,
+        text: `Valaki ${body.stars} csillagra értékelte a Titkosírásodat („${clue}”).`,
         href: '/kozossegi',
         ref: { type: 'community', id },
       });
     }
     if (hasReaction && reaction !== null && reaction !== normalizeReaction(prevReaction) && (await notifyOnce('r'))) {
       await pushUserNotification(ownerEmail, {
-        text: `Valaki reagált a titkosírásodra („${clue}”): ${reaction}`,
+        text: `Valaki reagált a Titkosírásodra („${clue}”): ${reaction}`,
         href: '/kozossegi',
         ref: { type: 'community', id },
       });

@@ -14,7 +14,7 @@ export async function POST(req) {
   const id = typeof body.id === 'string' ? body.id.slice(0, 100) : '';
   const s = (await communityList()).find((x) => x.id === id);
   if (!s) return Response.json({ error: 'not-found' }, { status: 404 });
-  if (s.promotedAt) return Response.json({ error: 'already', message: 'Ez a titkosírás már bekerült a fő listába.' }, { status: 409 });
+  if (s.promotedAt) return Response.json({ error: 'already', message: 'Ez a Titkosírás már bekerült a fő listába.' }, { status: 409 });
 
   const copy = {
     ...toPlayable(s),
@@ -46,7 +46,7 @@ export async function POST(req) {
   if (s.submitterEmail) {
     notified = await pushUserNotification(s.submitterEmail, {
       ref: { type: 'accepted', puzzleId: copy.id },
-      text: `Elfogadtuk a beküldött titkosírásodat („${shortClue(s.clue)}”)! Bekerült a napi titkosírások közé, hamarosan sorra kerül.`,
+      text: `Elfogadtuk a beküldött Titkosírásodat („${shortClue(s.clue)}”)! Bekerült a napi Titkosírások közé, hamarosan sorra kerül.`,
       href: '/account',
     });
   }

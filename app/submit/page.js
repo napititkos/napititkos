@@ -39,7 +39,7 @@ export default function SubmitPage() {
       .then((d) => {
         const sub = (d?.submissions || []).find((x) => x.id === id);
         if (!sub) {
-          setEdit({ error: 'Ezt a titkosírást nem találjuk a saját beküldéseid között.' });
+          setEdit({ error: 'Ezt a Titkosírást nem találjuk a saját beküldéseid között.' });
           return;
         }
         const h = sub.hints || {};
@@ -49,7 +49,7 @@ export default function SubmitPage() {
         setWords({ definicio: hw.definicio || [], indikator: hw.indikator || [], fodder: hw.fodder || [] });
         setEdit({ id, answer: sub.answer || '', promoted: !!sub.promoted });
       })
-      .catch(() => setEdit({ error: 'Nem sikerült betölteni a titkosírást.' }));
+      .catch(() => setEdit({ error: 'Nem sikerült betölteni a Titkosírást.' }));
   }, [authStatus]);
   const editing = !!edit?.id;
   const answerChanged = editing && form.answer.trim().toUpperCase() !== String(edit.answer).trim().toUpperCase();
@@ -97,7 +97,7 @@ export default function SubmitPage() {
       });
       if (res.ok && editing) {
         setEdit((e) => ({ ...e, answer: form.answer }));
-        setStatus({ ok: true, msg: 'Mentve! A módosított titkosírás már a Közösségi titkosírások között látszik.' });
+        setStatus({ ok: true, msg: 'Mentve! A módosított Titkosírás már a Közösségi Titkosírások között látszik.' });
       } else if (res.ok) {
         let extra = '';
         const prog = loadProgress();
@@ -118,7 +118,7 @@ export default function SubmitPage() {
           saveProgress(prog);
           if (newly.length) window.dispatchEvent(new CustomEvent('achievements-unlocked', { detail: newly }));
         }
-        setStatus({ ok: true, msg: 'Köszönjük! A rejtvényed megjelent a Közösségi titkosírások között, ahol mások is megfejthetik és értékelhetik.' + extra });
+        setStatus({ ok: true, msg: 'Köszönjük! A rejtvényed megjelent a Közösségi Titkosírások között, ahol mások is megfejthetik és értékelhetik.' + extra });
         setForm({ clue: '', answer: '', fodder: '', indikator: '', definicio: '', alternativ: '' });
         setEnabled({ definicio: false, fodder: false, indikator: false, alternativ: false });
         setWords({ definicio: [], indikator: [], fodder: [] });
@@ -194,7 +194,7 @@ export default function SubmitPage() {
 
   return (
     <div className="wrap">
-      <h1 className="page-title">{editing ? 'Közösségi titkosírás szerkesztése' : 'Közösségi rejtvény beküldése'}</h1>
+      <h1 className="page-title">{editing ? 'Közösségi Titkosírás szerkesztése' : 'Közösségi rejtvény beküldése'}</h1>
       <div className="card">
         {edit?.error && <div className="feedback hint" style={{ marginLeft: 0, marginTop: 0, marginBottom: 12 }}>{edit.error}</div>}
         {editing ? (
@@ -204,7 +204,7 @@ export default function SubmitPage() {
             {edit.promoted && (
               <>
                 <br />
-                Ez a titkosírás bekerült a napi titkosírások közé: az ottani példány nem változik, azt csak az admin
+                Ez a Titkosírás bekerült a napi Titkosírások közé: az ottani példány nem változik, azt csak az admin
                 módosíthatja.
               </>
             )}
@@ -220,7 +220,7 @@ export default function SubmitPage() {
             <label className="field-label" htmlFor="sub-clue">A rejtvény szövege *</label>
             <FieldHelp label="Rejtvény">
               Ide írd be magát a rejtvényt! Ha inspirálódnál, nézd meg a{' '}
-              <a href="/archive">korábbi titkosírásokat</a>!
+              <a href="/archive">korábbi Titkosírásokat</a>!
             </FieldHelp>
           </div>
           <textarea

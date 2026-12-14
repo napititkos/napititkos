@@ -80,7 +80,7 @@ export default function MiniPage() {
         {data.live && <GameBar game="mini" />}
         <h1 className="sr-only">Napititkos.hu - Minden héten új Mini Keresztrejtvény</h1>
         <div className="card">
-          <p>{data.live ? 'Ezen a héten még nincs új mini keresztrejtvény. Nézz vissza később!' : 'A mini keresztrejtvény hamarosan érkezik.'}</p>
+          <p>{data.live ? 'Ezen a héten még nincs új Mini keresztrejtvény. Nézz vissza később!' : 'A Mini keresztrejtvény hamarosan érkezik.'}</p>
         </div>
         {data.live && <GameFooter game="mini" />}
       </div>
@@ -105,7 +105,7 @@ export default function MiniPage() {
             <DailyReactions date={data.week} scope="mini" interactive />
             {/* Mint a titkosírásnál: kerek „Eredmény másolása”, mellette a következő napi játék. */}
             <div className="result-actions game-result-actions">
-              <CopyResultButton round text={`🧩 Heti mini keresztrejtvény\nMegfejtettem ${fmt(myTime)} alatt!\nPróbáld ki te is: https://napititkos.hu/mini`} />
+              <CopyResultButton round text={`🧩 Heti Mini keresztrejtvény\nMegfejtettem ${fmt(myTime)} alatt!\nPróbáld ki te is: https://napititkos.hu/mini`} />
               <NextGameButton current="mini" />
             </div>
           </>

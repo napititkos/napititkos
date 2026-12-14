@@ -189,13 +189,13 @@ function archivedList(entries, shownDateById, currentActiveId) {
 // A bejelentkezés, az adatok betöltése és mentése mindegyiken ugyanaz (ez a komponens).
 export const ADMIN_SECTIONS = {
   home: { path: '/admin', title: 'Admin felület' },
-  puzzles: { path: '/admin/titkositasok', title: 'Időzített titkosírások', icon: '🗓️', desc: 'A sorban várók, az ütemezés és új titkosírás felvitele' },
+  puzzles: { path: '/admin/titkositasok', title: 'Időzített Titkosírások', icon: '🗓️', desc: 'A sorban várók, az ütemezés és új Titkosírás felvitele' },
   users: { path: '/admin/felhasznalok', title: 'Felhasználók', icon: '👥', desc: 'Fiókok, jogok, tiltások' },
   notifications: { path: '/admin/ertesitesek', title: 'Értesítések', icon: '🔔', desc: 'A harang ikon alatti értesítések' },
-  archive: { path: '/admin/archivum', title: 'Archivált titkosírások', icon: '📦', desc: 'A már megjelent titkosírások és az archívum tisztítása' },
-  szo: { path: '/admin/szokereso', title: 'Napi szókereső', icon: '🔤', desc: 'A mai rács, a szólista, hozzáadás és tiltás' },
-  sudoku: { path: '/admin/sudoku', title: 'Napi sudoku', icon: '🔢', desc: 'A mai és a következő 7 nap rejtvénye, kipróbálás, csere' },
-  szolanc: { path: '/admin/szolanc', title: 'Napi szólánc', icon: '🔗', desc: 'Kézi válogatás: javaslatok a következő napra, beemelés, a következő 3 hét' },
+  archive: { path: '/admin/archivum', title: 'Archivált Titkosírások', icon: '📦', desc: 'A már megjelent Titkosírások és az archívum tisztítása' },
+  szo: { path: '/admin/szokereso', title: 'Napi Szókereső', icon: '🔤', desc: 'A mai rács, a szólista, hozzáadás és tiltás' },
+  sudoku: { path: '/admin/sudoku', title: 'Napi Sudoku', icon: '🔢', desc: 'A mai és a következő 7 nap rejtvénye, kipróbálás, csere' },
+  szolanc: { path: '/admin/szolanc', title: 'Napi Szólánc', icon: '🔗', desc: 'Kézi válogatás: javaslatok a következő napra, beemelés, a következő 3 hét' },
   mini: { path: '/admin/mini', title: 'Mini keresztrejtvény', icon: '🧩', desc: 'Generálás, kérdések, szóbank és a heti várólista' },
   videok: { path: '/admin/videok', title: 'Videók', icon: '🎬', desc: 'TikTok, YouTube, heti és tutorial videók' },
 };
@@ -454,7 +454,7 @@ export default function AdminApp({ section = 'home' }) {
     setJustAddedId(fresh.id);
   }
   function removeEntry(ei) {
-    if (!confirm('Biztosan törlöd ezt a titkosírást? A törlés azonnal mentésre kerül.')) return;
+    if (!confirm('Biztosan törlöd ezt a Titkosírást? A törlés azonnal mentésre kerül.')) return;
     // A törlés azonnal mentődik (korábban csak az "Összes mentése" gombbal, így mentés nélkül
     // újratöltve a törölt titkosírás visszajött, és a darabszám is visszaállt).
     const next = entries.filter((_, i) => i !== ei);
@@ -613,7 +613,7 @@ export default function AdminApp({ section = 'home' }) {
 
               {isOpen && (
                 <div style={{ marginTop: 14 }}>
-                  <label className="field-label">A titkosírás szövege</label>
+                  <label className="field-label">A Titkosírás szövege</label>
                   <textarea
                     value={e.clue}
                     onChange={(ev) => updateEntry(ei, (en) => ({ ...en, clue: capitalizeFirst(ev.target.value) }))}
@@ -950,7 +950,7 @@ export default function AdminApp({ section = 'home' }) {
           <b>
             {/* A sorban várók száma: a ma futó titkosírás nincs benne (azt külön jelezzük). */}
             {freshEntries(entries, sortMode, sortDirection, justAddedId, shownDateById, currentActiveId).filter(({ entry }) => entry.id !== currentActiveId).length} db
-            titkosírás a sorban
+            Titkosírás a sorban
             {entries.some((en) => en.id === currentActiveId) && (
               <span style={{ fontWeight: 400, fontSize: 13, color: 'var(--ink-soft)' }}> (+ 1 ma fut)</span>
             )}
@@ -961,14 +961,14 @@ export default function AdminApp({ section = 'home' }) {
             </span>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="ghost small" onClick={addEntry}>+ Új titkosírás</button>
+            <button className="ghost small" onClick={addEntry}>+ Új Titkosírás</button>
             <button className="primary small" onClick={saveAll} disabled={loading}>
               {loading ? 'Mentés…' : 'Összes mentése'}
             </button>
           </div>
         </div>
         <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginTop: 0 }}>
-          Minden nap éjfélkor (magyar idő szerint) egy új, még nem mutatott titkosírás jelenik meg a
+          Minden nap éjfélkor (magyar idő szerint) egy új, még nem mutatott Titkosírás jelenik meg a
           listából. Ha mindegyik sorra került már, a sorozat elölről kezdődik.
         </p>
         {saveStatus && (
@@ -1030,7 +1030,7 @@ export default function AdminApp({ section = 'home' }) {
       {section === 'archive' && (
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-            <b>{archivedList(entries, shownDateById, currentActiveId).length} db archivált titkosírás</b>
+            <b>{archivedList(entries, shownDateById, currentActiveId).length} db archivált Titkosírás</b>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
                 className="ghost small"
@@ -1053,7 +1053,7 @@ export default function AdminApp({ section = 'home' }) {
             </div>
           </div>
           <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginTop: 0 }}>
-            A már megjelent titkosírások. Szerkeszthetők ugyanúgy, mint a sorban várók; a módosítás az
+            A már megjelent Titkosírások. Szerkeszthetők ugyanúgy, mint a sorban várók; a módosítás az
             „Összes mentése” gombbal mentődik. Az archívum tisztítása az üres és a duplikált bejegyzéseket
             távolítja el.
           </p>
@@ -1063,7 +1063,7 @@ export default function AdminApp({ section = 'home' }) {
             </div>
           )}
         {archivedList(entries, shownDateById, currentActiveId).length === 0 && (
-          <p style={{ color: 'var(--ink-soft)', fontSize: 14 }}>Még nincs archivált titkosírás.</p>
+          <p style={{ color: 'var(--ink-soft)', fontSize: 14 }}>Még nincs archivált Titkosírás.</p>
         )}
         {archivedList(entries, shownDateById, currentActiveId).length > 0 && (
           <div className="puzzle-editor" style={{ borderStyle: 'solid' }}>
