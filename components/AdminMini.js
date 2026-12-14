@@ -135,7 +135,7 @@ export default function AdminMini() {
         ) : (
           <p style={{ fontSize: 14, color: 'var(--ink-soft)', marginBottom: 0 }}>
             Piszkozat: <b>{drafts ? drafts.length : '…'}</b> · Várólista: <b>{state.queue.length}</b> rejtvény · Bank: <b>{state.bankWords}</b> szó kézi kérdéssel, <b>{state.titkosWords}</b> szó
-            titkosírásból · Kizárt szavak: <b>{state.excluded}</b>
+            Titkosírásból · Kizárt szavak: <b>{state.excluded}</b>
             <br />
             {state.start ? (
               <>

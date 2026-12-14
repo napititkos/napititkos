@@ -49,7 +49,7 @@ export default function CommunityPage() {
           localStorage.setItem('community-seen-at', String(Math.max(latest, Number(localStorage.getItem('community-seen-at')) || 0)));
         } catch {}
       })
-      .catch(() => setError('Nem sikerült betölteni a közösségi titkosírásokat.'));
+      .catch(() => setError('Nem sikerült betölteni a közösségi Titkosírásokat.'));
   }
   // Megosztott link (/kozossegi?r=<azonosító>): betöltés után az a rejtvény nyílik meg.
   const [sharedId, setSharedId] = useState(null);
@@ -92,10 +92,10 @@ export default function CommunityPage() {
 
   return (
     <div className="wrap">
-      <h1 className="sr-only">Közösségi titkosírások</h1>
+      <h1 className="sr-only">Közösségi Titkosírások</h1>
       {/* Felül az „Írj te is” gomb, alatta egy sorban a rendezés és a főoldal gomb. */}
       <a className="community-cta" href="/submit">
-        <Icon src="/icons/Rejtveny_bekuldese.png" size={22} className="icon-on-accent" /> Írj te is titkosírást!
+        <Icon src="/icons/Rejtveny_bekuldese.png" size={22} className="icon-on-accent" /> Írj te is Titkosírást!
       </a>
       <div className="kisokos-tabrow sel-row filter-row">
         <div className="ach-filter">
@@ -113,14 +113,14 @@ export default function CommunityPage() {
       {/* Vendégnek a bejelentkezés csak a lenyitott rejtvénynél jelenik meg (ott, ahol megfejtené). */}
       {status === 'unauthenticated' && sharedLink && (
         <div className="community-guest-note">
-          <b>Valaki megosztott veled egy közösségi titkosírást!</b>
+          <b>Valaki megosztott veled egy közösségi Titkosírást!</b>
         </div>
       )}
 
       {error && <div className="card">{error}</div>}
       {!error && items === null && <div className="card">Betöltés…</div>}
       {items && items.length === 0 && (
-        <div className="card">Még nincs közösségi titkosírás. Legyél te az első!</div>
+        <div className="card">Még nincs közösségi Titkosírás. Legyél te az első!</div>
       )}
       {sorted.map((it) => {
         const open = openId === it.id;
@@ -160,7 +160,7 @@ export default function CommunityPage() {
             {open && (
               <CommunityDetail
                 id={it.id}
-                promotedNote={it.promoted ? `${it.promotedDate ? `${formatDate(`${it.promotedDate}T12:00:00Z`)} ` : ''}bekerült a napi titkosírások közé` : ''}
+                promotedNote={it.promoted ? `${it.promotedDate ? `${formatDate(`${it.promotedDate}T12:00:00Z`)} ` : ''}bekerült a napi Titkosírások közé` : ''}
                 onChanged={(patch) => setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, ...patch } : x)))}
                 onDeleted={() => {
                   setOpenId(null);

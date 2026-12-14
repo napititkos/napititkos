@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { kv } from '../../../../lib/kv';
 import { isAdminRequest } from '../../../../lib/adminAuth';
 import { readJson } from '../../../../lib/validate';
+import { freshNotifications } from '../../../../lib/notifRetention';
 
 const KEY = 'notifications:list';
 const MAX_TEXT = 1000;
@@ -20,7 +21,7 @@ function cleanText(v) {
 
 export async function GET(req) {
   if (!(await isAdminRequest(req))) return unauthorized();
-  return Response.json({ notifications: (await kv.get(KEY)) || [] });
+  return Response.json({ notifications: freshNotifications((await kv.get(KEY)) || []) });
 }
 
 export async function POST(req) {
@@ -30,7 +31,8 @@ export async function POST(req) {
   if (!text) return Response.json({ error: 'empty' }, { status: 400 });
   const item = { id: crypto.randomBytes(8).toString('hex'), text, ts: Date.now() };
   const res = await kv.withLock('notifications', async () => {
-    const list = (await kv.get(KEY)) || [];
+    // a lejártak (1 hónap; a heti Mini értesítése 1 hét) közben törlődnek
+    const list = freshNotifications((await kv.get(KEY)) || []);
     const next = [item, ...list].slice(0, MAX_ITEMS);
     await kv.set(KEY, next);
     return next;

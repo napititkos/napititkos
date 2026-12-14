@@ -206,13 +206,13 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
       <b>Szóbank és kérdésbank</b>
       {st && (
         <p className="mini-muted" style={{ marginTop: 6 }}>
-          Összesen <b>{st.words}</b> szó: <b>{st.withClues}</b> kérdéssel (<b>{st.bankWords}</b> szóhoz <b>{st.bankClues}</b> kézi kérdés, <b>{st.titkosWords}</b> szóhoz titkosírásból), <b>{st.noClue}</b> kérdés
+          Összesen <b>{st.words}</b> szó: <b>{st.withClues}</b> kérdéssel (<b>{st.bankWords}</b> szóhoz <b>{st.bankClues}</b> kézi kérdés, <b>{st.titkosWords}</b> szóhoz Titkosírásból), <b>{st.noClue}</b> kérdés
           nélkül · Alap szótár: <b>{st.dictWords}</b> szó · Kizárt: <b>{st.excluded}</b>
         </p>
       )}
       <p className="mini-muted">
         Kattints egy szóra a kérdései és a műveletek megnyitásához. A kézi kérdések szerkeszthetők és törölhetők, egy szóhoz több változat is felvihető. A bankban végzett módosítás a már várólistán lévő vagy
-        megjelent rejtvényeket nem érinti. A titkosírásból származó kérdések csak olvashatók.
+        megjelent rejtvényeket nem érinti. A Titkosírásból származó kérdések csak olvashatók.
       </p>
 
       {/* Kereső és szűrők a szókereső szóbankjával azonos elrendezésben (legördülő menük). */}
@@ -312,7 +312,7 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
                     )}
                     {r.clues.length > 0 && (
                       <span className="mini-src">
-                        {r.ownCount} kézi{titkosCount > 0 ? `, ${titkosCount} titkosírásból` : ''}
+                        {r.ownCount} kézi{titkosCount > 0 ? `, ${titkosCount} Titkosírásból` : ''}
                       </span>
                     )}
                   </div>
@@ -339,7 +339,7 @@ export default function MiniBank({ refreshKey = 0, onChanged }) {
                                 <>
                                   <span>{c.clue}</span>
                                   <span className="mini-bank-meta">
-                                    {c.src === 'titkosírás' ? 'titkosírásból (csak olvasható)' : String(c.src).startsWith('auto:') ? `automatikus: ${importLabel(c.src)}${c.editedAt ? `, szerkesztve: ${day(c.editedAt)}` : ''}` : `kézi, ${day(c.at)}${c.editedAt ? `, szerkesztve: ${day(c.editedAt)}` : ''}`}
+                                    {c.src === 'titkosírás' ? 'Titkosírásból (csak olvasható)' : String(c.src).startsWith('auto:') ? `automatikus: ${importLabel(c.src)}${c.editedAt ? `, szerkesztve: ${day(c.editedAt)}` : ''}` : `kézi, ${day(c.at)}${c.editedAt ? `, szerkesztve: ${day(c.editedAt)}` : ''}`}
                                   </span>
                                   {c.id && (
                                     <span className="mini-bank-actions">

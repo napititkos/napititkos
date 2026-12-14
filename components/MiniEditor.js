@@ -316,7 +316,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
   async function publish() {
     if (!ready || busy) return;
     const inPlace = !!initial.fromMini?.id;
-    if (!confirm(inPlace ? (initial.fromMini.week ? `Elmented a(z) ${initial.fromMini.week} kezdetű héten megjelent minit? A játékosok mostantól az új változatot látják.` : 'Elmented a várólistás minit? A helyén marad a sorban.') : 'Beemeled a várólistára? A piszkozat megszűnik; a várólistán később is szerkesztheted.')) return;
+    if (!confirm(inPlace ? (initial.fromMini.week ? `Elmented a(z) ${initial.fromMini.week} kezdetű héten megjelent Minit? A játékosok mostantól az új változatot látják.` : 'Elmented a várólistás Minit? A helyén marad a sorban.') : 'Beemeled a várólistára? A piszkozat megszűnik; a várólistán később is szerkesztheted.')) return;
     let { id, rev } = meta;
     if (dirty || !id) {
       const d = await save();
@@ -453,7 +453,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
 
       <div className="mini-meta-fields">
         <div>
-          <label className="field-label" htmlFor="mini-author">Készítette (a heti mini alatt jelenik meg; üresen hagyva nem látszik)</label>
+          <label className="field-label" htmlFor="mini-author">Készítette (a Heti Mini alatt jelenik meg; üresen hagyva nem látszik)</label>
           <input
             id="mini-author"
             value={author}
@@ -593,7 +593,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
                 <label className="field-label" htmlFor={`mini-clue-${s.key}`}>
                   <b>{nums[`${s.row},${s.col}`]}.</b> {s.letters.map((ch) => (ch ? ch.toUpperCase() : '_')).join('')} <span className="mini-len">({s.len})</span>
                   {s.complete && info[s.word]?.known === false && <span className="mini-src warn">nincs a szótárban</span>}
-                  {s.complete && inCurrent >= 0 && list[inCurrent].src === 'titkosírás' && <span className="mini-src">titkosírásból</span>}
+                  {s.complete && inCurrent >= 0 && list[inCurrent].src === 'titkosírás' && <span className="mini-src">Titkosírásból</span>}
                   {s.stale && <span className="mini-src warn">elavult kérdés</span>}
                   {s.complete && wordCount[s.word] > 1 && <span className="mini-src warn">ismétlődik</span>}
                 </label>
@@ -642,7 +642,7 @@ export default function MiniEditor({ initial, onClose, onChanged }) {
           Kipróbálom
         </button>
         <button className="primary" onClick={publish} disabled={!ready || busy}>
-          {initial.fromMini?.id ? (initial.fromMini.week ? 'Mentés a megjelent minibe' : 'Mentés a helyén (várólista)') : 'Beemelés a várólistára'}
+          {initial.fromMini?.id ? (initial.fromMini.week ? 'Mentés a megjelent Minibe' : 'Mentés a helyén (várólista)') : 'Beemelés a várólistára'}
         </button>
         <button className="ghost" onClick={close}>
           Bezárás

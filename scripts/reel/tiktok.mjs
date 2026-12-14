@@ -44,7 +44,9 @@ export function tiktokClient({ token, apiBase, fetchImpl = fetch, sleep = sleepM
   }
 
   // onCommit: az utolsó darab feltöltése előtt hívódik (utána a piszkozat már létrejöhet).
-  async function inboxUpload({ file, pollMs = 5000, maxPolls = 60, onCommit = () => {} }) {
+  // Ha a TikTok 10 perc után is még dolgozza fel a videót, az nem hiba: a feltöltés megtörtént, a
+  // piszkozat később jelenik meg az alkalmazásban. Ilyenkor { id, pending: true } jön vissza.
+  async function inboxUpload({ file, pollMs = 5000, maxPolls = 120, onCommit = () => {} }) {
     const data = fs.readFileSync(file);
     const size = data.length;
     const { chunkSize, count } = chunkPlan(size);
@@ -65,9 +67,9 @@ export function tiktokClient({ token, apiBase, fetchImpl = fetch, sleep = sleepM
     }
     for (let i = 0; ; i++) {
       const s = await api('/v2/post/publish/status/fetch/', { publish_id: init.publish_id });
-      if (s.status === 'SEND_TO_USER_INBOX' || s.status === 'PUBLISH_COMPLETE') return init.publish_id;
+      if (s.status === 'SEND_TO_USER_INBOX' || s.status === 'PUBLISH_COMPLETE') return { id: init.publish_id, pending: false };
       if (s.status === 'FAILED') throw new TikTokError(`TikTok: a feltöltés nem sikerült (${s.fail_reason || 'ismeretlen ok'})`);
-      if (i >= maxPolls) throw new TikTokError('TikTok: a feldolgozás túl sokáig tart');
+      if (i >= maxPolls) return { id: init.publish_id, pending: true };
       await sleep(pollMs);
     }
   }

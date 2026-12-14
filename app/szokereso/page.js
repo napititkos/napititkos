@@ -34,7 +34,7 @@ export default function SzokeresoPage() {
             </div>
             <h2 style={{ fontFamily: 'var(--font-baloo), Baloo 2, sans-serif', color: 'var(--accent-text)', marginTop: 0, letterSpacing: '0.015em', textAlign: 'center' }}>Üdv a Szókeresőben!</h2>
             <p style={{ fontSize: 15, lineHeight: 1.6 }}>
-              Minden nap új 3×3-as szókeresőt oldhatsz meg, azonban van pár szabály, ami ismeretlen lehet, ehhez nézd át a Kisokost!
+              Minden nap új 3×3-as Szókeresőt oldhatsz meg, azonban van pár szabály, ami ismeretlen lehet, ehhez nézd át a Kisokost!
             </p>
             <div className="intro-actions">
               <button className="ghost" onClick={dismissIntro}>
@@ -49,12 +49,12 @@ export default function SzokeresoPage() {
         </div>
       )}
       <GameBar game="szo" />
-      <h1 className="sr-only">Napititkos.hu - Minden nap új szókereső!</h1>
+      <h1 className="sr-only">Napititkos.hu - Minden nap új Szókereső!</h1>
       <div className="card">
         {!data ? (
           <p data-nosnippet="">Betöltés…</p>
         ) : !data.live || !data.grid ? (
-          <p>A napi szókereső hamarosan érkezik.</p>
+          <p>A napi Szókereső hamarosan érkezik.</p>
         ) : (
           <>
             <SzoGame key={data.date} data={data} />

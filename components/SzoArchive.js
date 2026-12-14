@@ -27,7 +27,7 @@ export default function SzoArchive({ status = 'all', level = 'all' }) {
     fetch('/api/szo/archive', { cache: 'no-store' })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (r.status === 401) setError('A korábbi szókeresőkhöz jelentkezz be.');
+        if (r.status === 401) setError('A korábbi Szókeresőkhöz jelentkezz be.');
         setItems(d.items || []);
       })
       .catch(() => setItems([]));
@@ -44,7 +44,7 @@ export default function SzoArchive({ status = 'all', level = 'all' }) {
   }
   if (error) return <p>{error} <a href="/login?callbackUrl=/archive?tab=szo">Bejelentkezés</a></p>;
   if (!items) return <p>Betöltés…</p>;
-  if (!items.length) return <p className="mini-muted">Még nincs korábbi szókereső - a mai holnaptól kerül ide.</p>;
+  if (!items.length) return <p className="mini-muted">Még nincs korábbi Szókereső - a mai holnaptól kerül ide.</p>;
   // Év és hónap szerinti bontás (mint a korábbi titkosírásoknál): a legutóbbi hónap nyitva.
   const shown = applyArchiveFilter(items, { status, level }, { isSolved: (it) => it.total && it.count >= it.total, levelOf: (it) => dayLevel(it.date) });
   if (!shown.length) return <p className="mini-muted">{filterEmptyText(status, level)}</p>;

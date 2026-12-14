@@ -28,7 +28,7 @@ export default function AdminSudoku() {
     load();
   }, []);
   async function regenerate(date) {
-    if (!confirm(`Lecseréled a(z) ${date} napi sudokut egy újra?`)) return;
+    if (!confirm(`Lecseréled a(z) ${date} napi Sudokut egy újra?`)) return;
     setRegen(date);
     const r = await fetch('/api/admin/sudoku', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'regenerate', date, size }) });
     const d = await r.json().catch(() => ({}));

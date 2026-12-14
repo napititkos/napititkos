@@ -105,7 +105,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
   }
 
   async function promote() {
-    if (!confirm('Biztosan beemeled ezt a titkosírást a fő listába? A sor végére kerül egy másolata, a közösségi rejtvény is megmarad.')) return;
+    if (!confirm('Biztosan beemeled ezt a Titkosírást a fő listába? A sor végére kerül egy másolata, a közösségi rejtvény is megmarad.')) return;
     const res = await fetch('/api/admin/community', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -132,7 +132,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
     const avg = data?.avg;
     const stars = avg != null ? `${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))} (${avg.toLocaleString('hu-HU')})` : 'Még nincs értékelése - legyél az első!';
     const enumeration = data?.puzzle?.enumeration || enumerationFor(data?.puzzle?.answer || '');
-    const text = `Fejtsd meg ezt a közösségi titkosírást:\n„${data?.puzzle?.clue || ''}” ${enumeration}\n${stars}\n${url}`;
+    const text = `Fejtsd meg ezt a közösségi Titkosírást:\n„${data?.puzzle?.clue || ''}” ${enumeration}\n${stars}\n${url}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -215,7 +215,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
         <div className="modal-overlay" onClick={() => !fbBusy && setFbOpen(false)}>
           <form className="modal-card feedback-modal" onClick={(e) => e.stopPropagation()} onSubmit={sendFeedback}>
             <h2>Visszajelzés</h2>
-            <p className="feedback-modal-note">A beküldő értesítést kap róla (a neved nélkül).</p>
+            <p className="feedback-modal-note">A beküldő értesítést kap róla a felhasználóneveddel, és a profiljában válaszolhat is rá.</p>
             <textarea
               value={fbText}
               onChange={(e) => setFbText(e.target.value.slice(0, 400))}
@@ -243,7 +243,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
 
   // Törlés (az admin bármelyiket, a beküldő a sajátját), mindig visszakérdezéssel.
   async function remove() {
-    const who = data?.isOwner ? 'a titkosírásodat' : 'ezt a közösségi titkosírást';
+    const who = data?.isOwner ? 'a Titkosírásodat' : 'ezt a közösségi Titkosírást';
     if (!confirm(`Biztosan törlöd ${who}? Az értékelései és a reakciói is törlődnek, és nem vonható vissza.`)) return;
     const res = await fetch(`/api/community/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => null);
     if (res?.ok) onDeleted && onDeleted();
@@ -256,7 +256,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
       <div className="community-detail">
         <div className="community-loading" role="status">
           <span className="loading-dots" aria-hidden="true"><i /><i /><i /></span>
-          A titkosírás betöltése…
+          A Titkosírás betöltése…
         </div>
       </div>
     );
@@ -360,7 +360,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
 
       {(isAdmin || data.isOwner) && (
         <div className="community-admin">
-          <div className="community-rate-title">{isAdmin ? 'Admin' : 'A te titkosírásod'}</div>
+          <div className="community-rate-title">{isAdmin ? 'Admin' : 'A te Titkosírásod'}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {isAdmin && (
               <button className="primary small" type="button" onClick={promote} disabled={puzzle.promoted}>

@@ -25,7 +25,7 @@ export default function SudokuKisokos() {
   const cur = STEPS[step];
   return (
     <div className="card sudoku-kisokos">
-      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rejtvényen, hogyan működik a napi sudoku!</p>
+      <p className="mini-muted" style={{ marginTop: 0 }}>Próbáld ki egy gyakorló rejtvényen, hogyan működik a napi Sudoku!</p>
       <SudokuGame key={round} data={demo} preview />
       <div className="mini-list-actions">
         <button

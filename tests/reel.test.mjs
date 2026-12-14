@@ -461,7 +461,7 @@ test('TikTok: piszkozat-feltöltés (init, PUT Content-Range fejléccel, állapo
   try {
     const tt = tiktokClient({ token: 'act.x', apiBase: `http://127.0.0.1:${srv.address().port}`, sleep: async () => {} });
     let ttCommitAt = -1;
-    assert.equal(await tt.inboxUpload({ file, pollMs: 0, onCommit: () => { ttCommitAt = log.length; } }), 'v_inbox_file~v2.123');
+    assert.deepEqual(await tt.inboxUpload({ file, pollMs: 0, onCommit: () => { ttCommitAt = log.length; } }), { id: 'v_inbox_file~v2.123', pending: false });
     assert.equal(log[ttCommitAt].method, 'PUT'); // az (utolsó) darab feltöltése előtt
     const init = log.find((l) => l.path.includes('/init/'));
     assert.equal(init.headers.authorization, 'Bearer act.x');
@@ -473,6 +473,9 @@ test('TikTok: piszkozat-feltöltés (init, PUT Content-Range fejléccel, állapo
     assert.ok(tt.uploadAllowed('https://open-upload.tiktokapis.com/upload/?id=1'));
     assert.ok(!tt.uploadAllowed('https://evil.example.com/x'));
     assert.ok(!tt.uploadAllowed('https://tiktokapis.com.evil.example/x'));
+    // ha a TikTok sokáig dolgozza fel, az nem hiba: a feltöltés megvan, „pending” jelzéssel jön vissza
+    polls = -1000;
+    assert.deepEqual(await tt.inboxUpload({ file, pollMs: 0, maxPolls: 3 }), { id: 'v_inbox_file~v2.123', pending: true });
   } finally {
     srv.close();
     fs.rmSync(file, { force: true });

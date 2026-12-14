@@ -45,14 +45,14 @@ export default function PrivacyPage() {
           <p>
             A "még fejti" számlálóhoz az eszközöd egy véletlenszerű, névtelen azonosítót kap, amit
             a böngésződ tárol. Ebből csak annyit rögzítünk, hogy az adott napon megnyitotta-e a
-            titkosírást, és befejezte-e. Nincs a fiókodhoz, a nevedhez vagy más adathoz kötve, és
+            Titkosírást, és befejezte-e. Nincs a fiókodhoz, a nevedhez vagy más adathoz kötve, és
             a szerverről két nap után törlődik.
           </p>
         </div>
         <div className="help-block">
           <h3>Ranglista</h3>
           <p>
-            Ha bejelentkezve oldasz meg egy titkosírást, és a fiókodhoz tartozik név (pl.
+            Ha bejelentkezve oldasz meg egy Titkosírást, és a fiókodhoz tartozik név (pl.
             Google-fiókkal bejelentkezve automatikusan kapott név), azt tüntetjük fel a napi
             ranglistán. Ha nincs ilyen neved, ugyanúgy egy véletlenszerűen generált, az
             eszközödön tárolt azonosítót kapsz, mint a nem bejelentkezett felhasználók (pl.
@@ -63,9 +63,9 @@ export default function PrivacyPage() {
         <div className="help-block">
           <h3>Reakciók</h3>
           <p>
-            A napi titkosírásokra emojival reagálhatsz, bejelentkezés nélkül is. Ilyenkor a
+            A napi Titkosírásokra emojival reagálhatsz, bejelentkezés nélkül is. Ilyenkor a
             reakciódat egy, az eszközödön tárolt, véletlenszerű és névtelen azonosítóhoz kötjük
-            (így titkosírásonként egy reakciód lehet, és később módosíthatod); bejelentkezve a
+            (így Titkosírásonként egy reakciód lehet, és később módosíthatod); bejelentkezve a
             fiókodhoz. A reakciók csak összesítve, darabszámként jelennek meg, név nélkül.
             Fióktörléskor a fiókodhoz kötött reakciók is törlődnek.
           </p>
@@ -73,46 +73,46 @@ export default function PrivacyPage() {
         <div className="help-block">
           <h3>Mini keresztrejtvény</h3>
           <p>
-            A heti mini keresztrejtvény megfejtésekor eltároljuk a megfejtési idődet (bejelentkezve a
+            A Heti Mini keresztrejtvény megfejtésekor eltároljuk a megfejtési idődet (bejelentkezve a
             fiókodhoz, vendégként a névtelen eszközazonosítódhoz kötve), hogy kiszámolhassuk az
             átlagidőt és a teljesítések számát. A heti ranglistán a fiókod neve, vendégként a
-            vendégneved jelenik meg az idővel; e-mail-cím soha. A minikre adott reakciók ugyanúgy
-            működnek, mint a titkosírásoknál. A heti adatok a következő hetektől már csak a korábbi
+            vendégneved jelenik meg az idővel; e-mail-cím soha. A Minikre adott reakciók ugyanúgy
+            működnek, mint a Titkosírásoknál. A heti adatok a következő hetektől már csak a korábbi
             rejtvényeknél, a saját megfejtésed jelzéseként számítanak.
           </p>
           <p>
-            Saját mini beküldésekor a rács, a kérdések, a neved (a beküldő nevének megjelenítéséhez)
+            Saját Mini beküldésekor a rács, a kérdések, a neved (a beküldő nevének megjelenítéséhez)
             és az e-mail-címed (csak a jogosultság ellenőrzéséhez, nem nyilvános) tárolódik. A saját
-            minidet bármikor törölheted; fióktörléskor a minijeid, a megfejtéseid és a reakcióid is
+            Minidet bármikor törölheted; fióktörléskor a Minijeid, a megfejtéseid és a reakcióid is
             törlődnek, és az adatletöltés ezeket is tartalmazza.
           </p>
         </div>
         <div className="help-block">
-          <h3>Közösségi titkosírások (saját rejtvény beküldése)</h3>
+          <h3>Közösségi Titkosírások (saját rejtvény beküldése)</h3>
           <p>
             A rejtvény-beküldés bejelentkezést és megerősített e-mail-címet igényel. A beküldött
-            rejtvény a beküldés után azonnal megjelenik a Közösségi titkosírások között: a szövegét,
+            rejtvény a beküldés után azonnal megjelenik a Közösségi Titkosírások között: a szövegét,
             az értékelését, a beküldés dátumát és a fiókod nevét (név nélküli fióknál „Névtelen”)
             bárki láthatja, a megfejtését és a tippjeit pedig a bejelentkezett felhasználók, akik
             megfejthetik. Az e-mail-címed soha nem jelenik meg.
           </p>
           <p>
             A beküldéssel hozzájárulsz ahhoz, hogy a rejtvényedet közzétegyük, és hogy az
-            üzemeltető szerkesztve vagy változatlanul a napi titkosírások közé emelje (ilyenkor a
+            üzemeltető szerkesztve vagy változatlanul a napi Titkosírások közé emelje (ilyenkor a
             neved is feltüntetjük mellette). A saját beküldött rejtvényeidet bármikor törölheted a
             rejtvénynél vagy a Profilom oldalon; a szabályokat sértő rejtvényeket az üzemeltető
             eltávolíthatja.
           </p>
           <p>
-            <b>Értékelés és reakció.</b> Aki bejelentkezve megfejt egy közösségi titkosírást, 1-5
+            <b>Értékelés és reakció.</b> Aki bejelentkezve megfejt egy közösségi Titkosírást, 1-5
             csillaggal értékelheti, és egy emoji-reakciót adhat rá. Ezeket a fiókodhoz kötve
             tároljuk (így egy rejtvényt csak egyszer értékelhetsz, és később módosíthatod), de
             mások - a beküldőt is beleértve - csak az összesített átlagot és a reakciók számát
             látják, azt nem, hogy ki adta.
           </p>
           <p>
-            <b>Személyes értesítések.</b> Ha valaki értékeli a titkosírásodat vagy reagál rá, illetve
-            ha bekerül a napi titkosírások közé, erről a fiókodhoz kötött, csak általad látható
+            <b>Személyes értesítések.</b> Ha valaki értékeli a Titkosírásodat vagy reagál rá, illetve
+            ha bekerül a napi Titkosírások közé, erről a fiókodhoz kötött, csak általad látható
             értesítést kapsz (az értékelő neve nélkül). Ezeket legfeljebb 180 napig őrizzük.
           </p>
         </div>
@@ -132,9 +132,9 @@ export default function PrivacyPage() {
             letöltheted a <a className="mail-link" href="/account">Fiókom és adataim</a> oldalon
             (bejelentkezve). Ha ez nem megoldható, írj nekünk a lenti email címre - a kérésedet
             belátható időn belül teljesítjük. A törlés a fiókot, a haladást, a ranglista-bejegyzéseket,
-            a személyes értesítéseket, a közösségi titkosírásaidat (azok értékeléseivel és
+            a személyes értesítéseket, a közösségi Titkosírásaidat (azok értékeléseivel és
             reakcióival együtt), valamint a más rejtvényekre adott értékeléseidet és reakcióidat
-            érinti. Ha egy rejtvényed már a napi titkosírások közé került, annak szövege megmarad,
+            érinti. Ha egy rejtvényed már a napi Titkosírások közé került, annak szövege megmarad,
             de a nevedet és az email címedet eltávolítjuk mellőle.
           </p>
         </div>
@@ -202,8 +202,8 @@ export default function PrivacyPage() {
           <p>
             A fiókot és a haladást a fiók törléséig őrizzük. A napi ranglisták legfeljebb 45 napig,
             a napi összesített statisztikák legfeljebb 120 napig maradnak meg - kivéve az egyes
-            titkosírások összesített, névtelen megfejtőszámát, amit az archívumhoz tartósan
-            megőrzünk. A napi titkosírásokra adott reakciókat, a közösségi titkosírásokat és
+            Titkosírások összesített, névtelen megfejtőszámát, amit az archívumhoz tartósan
+            megőrzünk. A napi Titkosírásokra adott reakciókat, a közösségi Titkosírásokat és
             az értékeléseket a fiók vagy a rejtvény törléséig, a személyes értesítéseket legfeljebb
             180 napig őrizzük. A megerősítő és
             belépő linkek 15 perc, illetve 24 óra után lejárnak. A visszaélések elleni védelemhez

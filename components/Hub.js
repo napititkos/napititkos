@@ -134,11 +134,11 @@ export default function Hub({ today: initial = {} }) {
         <GameTile game="mini" big isNew done={done.mini} />
         {/* Legalul a Korábbi rejtvények és a Közösségi titkosírások, ketten együtt egy csempe
             szélességében, a játékcsempék stílusában (csak felirat). A közösséginél jobbra fent „Új!”,
-            ha van még nem látott és meg nem fejtett közösségi titkosírás. */}
+            ha van még nem látott és meg nem fejtett közösségi Titkosírás. */}
         <div className="hub-extra">
           {[
             ['/archive', 'KORÁBBI', 'REJTVÉNYEK', 'Korábbi rejtvények', false],
-            ['/kozossegi', 'KÖZÖSSÉGI', 'TITKOSÍRÁSOK', 'Közösségi titkosírások', communityNew],
+            ['/kozossegi', 'KÖZÖSSÉGI', 'TITKOSÍRÁSOK', 'Közösségi Titkosírások', communityNew],
           ].map(([href, w1, w2, label, isNew]) => (
             <a key={href} className="card game-tile hub-extra-tile" href={href} aria-label={isNew ? `${label} (új)` : label}>
               {isNew && <span className="next-link-badge new" aria-hidden="true">Új!</span>}

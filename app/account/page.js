@@ -24,7 +24,7 @@ export default function AccountPage() {
 
   // Saját közösségi titkosírás törlése (visszakérdezéssel); az értékelései és reakciói is törlődnek.
   async function deleteMySubmission(sub) {
-    if (!confirm(`Biztosan törlöd ezt a titkosírásodat?\n\n„${sub.clue}”\n\nAz értékelései és a reakciói is törlődnek, és nem vonható vissza.`)) return;
+    if (!confirm(`Biztosan törlöd ezt a Titkosírásodat?\n\n„${sub.clue}”\n\nAz értékelései és a reakciói is törlődnek, és nem vonható vissza.`)) return;
     const res = await fetch(`/api/community/${encodeURIComponent(sub.id)}`, { method: 'DELETE' }).catch(() => null);
     if (res?.ok) setMySubmissions((prev) => prev.filter((x) => x.id !== sub.id));
     else alert('Nem sikerült törölni. Próbáld újra később.');
@@ -93,11 +93,11 @@ export default function AccountPage() {
           adataim (letöltés, törlés) - mind külön dobozban. */}
       <div className="card">
         <div className="help-block" style={{ marginBottom: 0 }}>
-          <h3>Közösségi titkosírásaim {mySubmissions ? `(${mySubmissions.length})` : ''}</h3>
+          <h3>Közösségi Titkosírásaim {mySubmissions ? `(${mySubmissions.length})` : ''}</h3>
           {mySubmissions === null && <p style={{ color: 'var(--ink-soft)' }}>Betöltés…</p>}
           {mySubmissions && mySubmissions.length === 0 && (
             <p style={{ color: 'var(--ink-soft)' }}>
-              Még nem küldtél be titkosírást.{' '}
+              Még nem küldtél be Titkosírást.{' '}
               <a href="/submit" style={{ color: 'var(--accent-text)' }}>
                 Írj egyet!
               </a>
@@ -113,7 +113,7 @@ export default function AccountPage() {
                   <span className="my-sub-meta">
                     {sub.avg != null ? `★ ${sub.avg.toLocaleString('hu-HU')} (${sub.ratingCount} értékelés)` : 'Még nincs értékelés'}
                     {sub.reactionCount > 0 ? ` · ${sub.reactionCount} reakció` : ''}
-                    {sub.promoted ? (sub.shownDate ? ` · napi titkosírás volt: ${sub.shownDate}` : ' · bekerült a napi titkosírások közé') : ''}
+                    {sub.promoted ? (sub.shownDate ? ` · napi Titkosírás volt: ${sub.shownDate}` : ' · bekerült a napi Titkosírások közé') : ''}
                   </span>
                 </div>
                 <a className="ghost small my-sub-edit" href={`/submit?edit=${encodeURIComponent(sub.id)}`} aria-label={`Szerkesztés: ${sub.clue}`}>

@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// A profil oldalon: a személyes értesítések (pl. visszajelzés a közösségi titkosírásodhoz,
+// A profil oldalon: a személyes értesítések (pl. visszajelzés a közösségi Titkosírásodhoz,
 // értékelés, elfogadott beküldés). Megnyitva látottnak számítanak: a fejléc profil gombján a
-// pötty eltűnik. Ha nincs értesítés, a doboz sem látszik.
+// pötty eltűnik. A visszajelzésekre (és a válaszokra) a „Válasz” gombbal lehet válaszolni: a küldő
+// személyes értesítésként kapja meg. Ha nincs értesítés, a doboz sem látszik. 1 hónap után
+// az értesítések maguktól eltűnnek.
 export const PROFILE_NOTIF_SEEN = 'profile_notifications_seen_v1';
 
 function formatTs(ts) {
@@ -14,9 +16,58 @@ function formatTs(ts) {
   }
 }
 
+function ReplyBox({ n, onDone }) {
+  const [text, setText] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send(e) {
+    e.preventDefault();
+    if (!text.trim()) return setErr('Írj valamit a válaszba.');
+    setBusy(true);
+    const res = await fetch('/api/notifications/reply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: n.id, text: text.trim() }),
+    }).catch(() => null);
+    const out = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (res?.ok) onDone(true);
+    else setErr(res?.status === 429 ? 'Most túl sok választ küldtél, próbáld később.' : out.message || 'Nem sikerült elküldeni.');
+  }
+  return (
+    <form className="profile-notif-reply" onSubmit={send}>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value.slice(0, 400))}
+        maxLength={400}
+        rows={3}
+        autoFocus
+        placeholder={n.fromName ? `Válasz neki: ${n.fromName}` : 'Válaszod'}
+        aria-label={n.fromName ? `Válasz neki: ${n.fromName}` : 'Válaszod'}
+      />
+      <div className="feedback-modal-count">{Array.from(text).length}/400</div>
+      {err && (
+        <p className="feedback-modal-err" role="alert">
+          {err}
+        </p>
+      )}
+      <div className="feedback-modal-btns">
+        <button type="button" className="ghost small" onClick={() => onDone(false)} disabled={busy}>
+          Mégse
+        </button>
+        <button type="submit" className="primary small" disabled={busy || !text.trim()}>
+          {busy ? 'Küldés…' : 'Küldés'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function ProfileNotifications() {
   const [items, setItems] = useState(null);
   const [seenBefore, setSeenBefore] = useState(Infinity);
+  const [replying, setReplying] = useState(null);
+  const [sent, setSent] = useState({});
   useEffect(() => {
     fetch('/api/notifications/mine', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { notifications: [] }))
@@ -47,10 +98,27 @@ export default function ProfileNotifications() {
                 {formatTs(n.ts)}
               </div>
               <div className="profile-notif-text">{n.text}</div>
-              {n.href && (
-                <a className="profile-notif-link" href={n.href}>
-                  Megnézem →
-                </a>
+              <div className="profile-notif-actions">
+                {n.href && (
+                  <a className="profile-notif-link" href={n.href}>
+                    Megnézem →
+                  </a>
+                )}
+                {n.canReply && replying !== n.id && (
+                  <button type="button" className="ghost small" onClick={() => setReplying(n.id)}>
+                    {sent[n.id] ? 'Újabb válasz' : 'Válasz'}
+                  </button>
+                )}
+                {sent[n.id] && replying !== n.id && <span className="profile-notif-sent">Válasz elküldve ✓</span>}
+              </div>
+              {replying === n.id && (
+                <ReplyBox
+                  n={n}
+                  onDone={(ok) => {
+                    setReplying(null);
+                    if (ok) setSent((s) => ({ ...s, [n.id]: true }));
+                  }}
+                />
               )}
             </li>
           ))}

@@ -16,8 +16,8 @@ export default function TermsPage() {
         <div className="help-block">
           <h3>A szolgáltatás</h3>
           <p>
-            A napititkos.hu ingyenes, magyar nyelvű rejtvényoldal: napi titkosírás (kriptikus
-            rejtvény), szókereső, szólánc, sudoku és heti mini keresztrejtvény, korábbi rejtvények,
+            A napititkos.hu ingyenes, magyar nyelvű rejtvényoldal: napi Titkosírás (kriptikus
+            rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény, korábbi rejtvények,
             ranglisták, trófeák, valamint a felhasználók által beküldött közösségi rejtvények. A
             játékok bejelentkezés nélkül is használhatók; egyes funkciókhoz (pl. rejtvénybeküldés,
             értékelés, a haladás szinkronizálása) fiók szükséges.

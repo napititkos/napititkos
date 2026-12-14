@@ -46,7 +46,15 @@ export default function SzolancGame({ data, preview = false, compact = false, on
   // Ha a szerver szerint a szereplő már megfejtette (más eszközön, vagy bejelentkezés előtt), a
   // megfejtett lánc jelenik meg, és nem tölthető ki újra.
   const serverChain = data.mine?.chain && data.mine.chain[0] === start && data.mine.chain[data.mine.chain.length - 1] === end ? data.mine.chain : null;
-  const [chain, setChain] = useState(() => serverChain || (Array.isArray(saved.chain) && saved.chain[0] === start ? saved.chain : data.mine ? [start, end] : [start]));
+  // Félkész lánc: a helyben mentett és a szerveren mentett (másik böngészőben/eszközön, vagy ha a
+  // böngésző törölte a helyi adatokat) közül a hosszabb.
+  const local = !saved.solved && Array.isArray(saved.chain) && saved.chain[0] === start ? saved.chain : null;
+  const remote = !preview && !compact && Array.isArray(data.progress?.chain) && data.progress.chain[0] === start ? data.progress : null;
+  const resume = remote && (!local || remote.chain.length > local.length) ? remote.chain : local;
+  const resumeElapsed = Math.max(remote && resume === remote.chain ? remote.elapsed : 0, saved.elapsed || 0);
+  const [chain, setChain] = useState(() =>
+    serverChain || (saved.solved && Array.isArray(saved.chain) && saved.chain[0] === start ? saved.chain : resume || (data.mine ? [start, end] : [start]))
+  );
   // Az üres sorba írt betűk (legfeljebb 4).
   const [typed, setTyped] = useState('');
   const [msg, setMsg] = useState(null);
@@ -57,8 +65,8 @@ export default function SzolancGame({ data, preview = false, compact = false, on
   const [practice, setPractice] = useState(false);
   const [showBest, setShowBest] = useState(false);
   const [bestPath, setBestPath] = useState(null);
-  const [elapsed, setElapsed] = useState(data.mine?.elapsed || saved.elapsed || 0);
-  const startRef = useRef(Date.now() - (data.mine?.elapsed || saved.elapsed || 0));
+  const [elapsed, setElapsed] = useState(data.mine?.elapsed || resumeElapsed || 0);
+  const startRef = useRef(Date.now() - (data.mine?.elapsed || resumeElapsed || 0));
   const [wave, playWave] = useWinWave();
   const last = chain[chain.length - 1];
   // Mobilon a napi (és a korábbi) Szóláncnál a billentyűzet a képernyő aljára rögzített, amíg nincs kész;
@@ -122,6 +130,35 @@ export default function SzolancGame({ data, preview = false, compact = false, on
       localStorage.setItem(KEY, JSON.stringify(all));
     } catch {}
   }, [chain, elapsed, solved, date, preview, compact]);
+
+  // A félkész lánc mentése a szerverre is (kis késleltetéssel; az oldal elhagyásakor azonnal).
+  const pendingSync = useRef(null);
+  const syncT = useRef(null);
+  const flushSync = useCallback((beacon = false) => {
+    const body = pendingSync.current;
+    if (!body) return;
+    pendingSync.current = null;
+    clearTimeout(syncT.current);
+    if (beacon && navigator.sendBeacon && navigator.sendBeacon('/api/szolanc/progress', new Blob([body], { type: 'application/json' }))) return;
+    fetch('/api/szolanc/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (preview || compact || practice || solved || data.mine || chain.length < 2) return;
+    pendingSync.current = JSON.stringify({ date, chain, elapsed: Date.now() - startRef.current, device: deviceId() });
+    clearTimeout(syncT.current);
+    syncT.current = setTimeout(() => flushSync(), 500);
+  }, [chain, date, preview, compact, practice, solved, flushSync, data.mine]);
+  useEffect(() => {
+    const out = () => flushSync(true);
+    const vis = () => document.visibilityState === 'hidden' && flushSync(true);
+    window.addEventListener('pagehide', out);
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      window.removeEventListener('pagehide', out);
+      document.removeEventListener('visibilitychange', vis);
+      flushSync();
+    };
+  }, [flushSync]);
 
   const flash = (text, kind = 'bad') => {
     setMsg({ text, kind });
@@ -233,7 +270,7 @@ export default function SzolancGame({ data, preview = false, compact = false, on
     <div className="szolanc" style={{ '--szl-n': N }}>
       {!preview && !compact && <GameHead title="Napi Szólánc" number={number} level={level} dateLabel={dayLabel} time={fmt(elapsed)} />}
       {/* Fent a kezdőszó, alatta a lánc, utána (amíg nincs kész) az üres sor, legalul a célszó. */}
-      <div ref={boardRef} className={`szl-board${wave ? ' win-wave' : ''}`} role="list" aria-label="A szólánc">
+      <div ref={boardRef} className={`szl-board${wave ? ' win-wave' : ''}`} role="list" aria-label="A Szólánc">
         <span className="szl-label">KEZDŐ SZÓ</span>
         {chain.map((w, r) => {
           const prev = r > 0 ? chain[r - 1] : null;

@@ -369,7 +369,8 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
     for (const w of required) (by[len(w)] = by[len(w)] || []).push(w);
     return Object.entries(by).sort((a, b) => Number(a[0]) - Number(b[0]));
   }, [required]);
-  const mask = (w) => (outer ? `${Array.from(w)[0]}${'*'.repeat(len(w) - 2)}${Array.from(w).slice(-1)}` : '*'.repeat(len(w))).toUpperCase();
+  // Az első és utolsó betű mutatása a 3 betűs szavaknál nem jár (ott szinte az egész szót elárulná).
+  const mask = (w) => (outer && len(w) > 3 ? `${Array.from(w)[0]}${'*'.repeat(len(w) - 2)}${Array.from(w).slice(-1)}` : '*'.repeat(len(w))).toUpperCase();
 
   const current = path.map((i) => grid[i]).join('').toUpperCase();
   // A haladásjelző (és a csillagok) a pontok szerint halad: hosszabb szóra nagyobbat ugrik.
@@ -423,7 +424,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
                 <input type="checkbox" checked={abc} onChange={(e) => setAbc(e.target.checked)} /> ABC-sorrend (a még meg nem talált szavak a helyükön)
               </label>
               <label className="checkbox-row">
-                <input type="checkbox" checked={outer} onChange={(e) => setOuter(e.target.checked)} /> Első és utolsó betű mutatása
+                <input type="checkbox" checked={outer} onChange={(e) => setOuter(e.target.checked)} /> Első és utolsó betű mutatása (kivéve: 3 betűs szavak)
               </label>
             </div>
           }
