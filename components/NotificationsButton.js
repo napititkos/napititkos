@@ -8,7 +8,7 @@ const PERSONAL_SEEN_KEY = 'titkositas_personal_notifications_seen_v1';
 
 function formatTs(ts) {
   try {
-    return new Date(ts).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(ts).toLocaleString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   } catch {
     return '';
   }

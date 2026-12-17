@@ -1,4 +1,5 @@
 'use client';
+import { MoreButton } from './ArchiveSingle';
 import { huCompare } from '../lib/huSort';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deviceId } from '../lib/device';
@@ -67,7 +68,7 @@ function saveDay(date, st) {
 
 // preview: admin kipróbálás - semmi nem mentődik (se az eszközön, se a szerveren, se a trófeákhoz).
 // compact: a korábbi szókeresőknél nincs sorszám, dátum és időzítő a rács fölött.
-export default function SzoGame({ data, onComplete, preview = false, showReport = !preview, onPanel, closeKey, onStars, compact = false }) {
+export default function SzoGame({ data, onComplete, preview = false, showReport = !preview, onPanel, closeKey, onStars, compact = false, moreHref = '', shareUrl = '' }) {
   const { date, grid, required, bonus, paths } = data;
   const reqSet = useMemo(() => new Set(required), [required]);
   const bonusSet = useMemo(() => new Set(bonus), [bonus]);
@@ -112,7 +113,7 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
   // A szókereső sorszáma: 2026. november 10. az 1., utána naponta eggyel több.
   const dayNo = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse('2026-11-10T12:00:00Z')) / 86400000) + 1 : 0;
   const dayLabel = /^\d{4}-\d{2}-\d{2}$/.test(date)
-    ? new Date(`${date}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(`${date}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit' })
     : 'Gyakorlás';
   // Az eredmény szövege (vágólapra): nap, időpont, idő, pontok / max pont, nehézség.
   const shareText = () => {
@@ -546,12 +547,12 @@ export default function SzoGame({ data, onComplete, preview = false, showReport 
           </div>
         ))}
       </div>
-      {!preview && (foundReq.length > 0 || done) && (
+      {!preview && (foundReq.length > 0 || done) && !(moreHref && !done) && (
         <div className="result-actions game-result-actions">
-          <CopyResultButton round text={shareText()} />
+          <CopyResultButton round text={shareUrl ? shareText().replace(/napititkos\.hu\/szokereso\S*/, shareUrl) : shareText()} />
           {/* A napi szókeresőnél fejtés közben is ott van (mint a másolás). */}
           {!compact && <NextGameButton current="szo" />}
-          {compact && <TodayButton href="/szokereso" />}
+          {compact && (moreHref ? <MoreButton href={moreHref} /> : <TodayButton href="/szokereso" />)}
         </div>
       )}
     </div>

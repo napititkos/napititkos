@@ -824,11 +824,11 @@ a.community-cta:active{ transform: scale(0.98); }
   background: var(--card); color: var(--ink);
 }
 .community-item{ padding: 0; overflow: hidden; }
-button.community-head{
+:is(button, a).community-head{
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; text-align: left; padding: 16px 18px;
   background: none; border: none; color: var(--ink); cursor: pointer; border-radius: 0; font: inherit;
 }
-button.community-head:hover:not(:disabled){ transform: none; background: var(--paper); }
+:is(button, a).community-head:hover:not(:disabled){ transform: none; background: var(--paper); }
 .community-clue{ font-size: 16.5px; font-weight: 600; line-height: 1.4; }
 .community-meta{ display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); }
 .community-rating{ display: inline-flex; align-items: center; gap: 6px; }
@@ -1129,6 +1129,13 @@ b.hint-name .field-help-pop{ left: 0; top: calc(100% + 6px); width: min(260px, 6
   .rate-line > :nth-child(2){ justify-self: center; }
   .rate-line > :nth-child(3){ justify-self: start; text-align: left; }
 }
+/* Mobilon is a csillagok vannak középen (ha a cím elfér mellettük balra); az összesítés alattuk. */
+@media (max-width: 599px){
+  .rate-line{ display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
+  .rate-line > :first-child{ justify-self: end; }
+  .rate-line > :nth-child(2){ justify-self: center; }
+  .rate-line > :nth-child(3){ grid-column: 1 / -1; justify-self: center; text-align: center; }
+}
 
 /* Reakciók: a saját reakció más színű (kattintva újraválasztható), a többiek csak kijelzők. */
 button.reaction-btn.mine{ border-color: var(--btn-primary); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--btn-primary) inset; }
@@ -1256,7 +1263,7 @@ button.tut-ram-btn:hover:not(:disabled){ transform: scale(1.06); }
   .archive-card .puzzle-editor{ padding: 4px 2px; border-width: 1px; border-color: color-mix(in srgb, var(--line) 55%, transparent); }
   .archive-month{ padding: 4px 6px 6px; margin-top: 8px; }
   .archive-month-items{ gap: 8px; }
-  .archive-item button.community-head{ padding: 8px 12px; gap: 4px; }
+  .archive-item :is(button, a).community-head{ padding: 8px 12px; gap: 4px; }
   .archive-item .daily-reactions{ margin-top: 6px; }
   .archive-item .community-clue{ font-size: 15.5px; }
   .archive-meta{ gap: 2px; }
@@ -1275,7 +1282,7 @@ button.archive-filter-btn:hover:not(:disabled){ transform: none; border-color: v
 
 /* A közösségi és a korábbi titkosírások kártyái mobilon alacsonyabbak (kevesebb üres hely alul-felül). */
 @media (max-width: 600px){
-  button.community-head{ padding: 8px 12px; gap: 4px; }
+  :is(button, a).community-head{ padding: 8px 12px; gap: 4px; }
   .community-meta{ gap: 2px; }
 }
 /* Az emojisorok sorai közel egymáshoz; a korábbi titkosírásoknál kinagyítva a kártya alja
@@ -1529,7 +1536,7 @@ a.notif-btn{
 .mini-thumb-ch{ font-size: 10px; font-weight: 800; }
 .mini-list{ display: flex; flex-direction: column; gap: 10px; }
 .card.mini-list-item{ margin: 0; padding: 0; overflow: hidden; }
-button.mini-list-head{ display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: none; border-radius: 0; background: transparent; text-align: left; white-space: normal; }
+:is(button, a).mini-list-head{ display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: none; border-radius: 0; background: transparent; text-align: left; white-space: normal; }
 .mini-list-meta{ display: flex; flex-direction: column; gap: 2px; flex: 1; font-size: 13.5px; color: var(--ink-soft); }
 .mini-list-meta b{ color: var(--ink); font-size: 15px; }
 .mini-list-chev{ color: var(--ink-soft); }
@@ -1981,7 +1988,7 @@ select.pretty-select:focus-visible, .ach-filter select:focus-visible, .admin-szo
 .solved-mark svg{ width: 100%; height: 100%; }
 @media (prefers-color-scheme: dark){ .solved-mark{ background: #0E0B14; box-shadow: inset 0 0 0 1px var(--line); } }
 /* Korábbi titkosírások: kicsinyítve csak a kérdés (és a pipa), tömörebb csempék. */
-button.community-head.archive-head-compact{ display: flex; flex-direction: row; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+:is(button, a).community-head.archive-head-compact{ display: flex; flex-direction: row; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
 .archive-head-compact .community-clue{ flex: 1; min-width: 0; }
 .archive-meta-open{ margin: 0 0 8px; }
 .mini-list-head .solved-mark{ margin-left: 4px; }
@@ -2211,9 +2218,9 @@ button.community-close.with-mark{ display: flex; align-items: center; justify-co
 button.community-close.with-mark .solved-mark{ width: 20px; height: 20px; border-radius: 6px; }
 .solved-mark.empty{ background: #1F1A2B; }
 /* Közösségi lista: a megfejtve-doboz a sor jobb szélén, középen. */
-button.community-head{ position: relative; }
-button.community-head > .solved-mark{ position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
-button.community-head:has(> .solved-mark){ padding-right: 48px; }
+:is(button, a).community-head{ position: relative; }
+:is(button, a).community-head > .solved-mark{ position: absolute; right: 14px; top: 50%; transform: translateY(-50%); }
+:is(button, a).community-head:has(> .solved-mark){ padding-right: 48px; }
 /* Ranglista: érmek az első háromnak, dicséret a címben, rövid gombfelirat keskeny kijelzőn. */
 .lb-who{ display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lb-rank{ flex: none; width: 2em; text-align: center; font-variant-numeric: tabular-nums; }
@@ -2575,3 +2582,44 @@ html.xmas{ --clue-fill: #E1ECE2; }
 .profile-notif-sent{ font-size: 13px; color: var(--accent-text); font-weight: 700; }
 .profile-notif-reply{ margin-top: 8px; }
 .profile-notif-reply textarea{ width: 100%; box-sizing: border-box; min-height: 80px; }
+/* Közösségi előnézet (vendég): a „jelentkezz be” szöveg akkora, mint az „Értékelés:” felirat */
+.community-rate .auth-prompt-text{ font-size: 14px; }
+/* Főoldal mobilon: a csempecímek az igazítás után jelennek meg (különben betöltéskor ugranak). Ha
+   a szkript nem fut le, 2,5 mp után akkor is megjelennek. */
+@media (max-width: 560px){
+  .hub:not(.hub-aligned) a.game-tile-big:not(.game-tile-has-preview) .game-tile-text{ visibility: hidden; animation: hub-late-reveal 0s linear 2.5s forwards; }
+  .hub.hub-aligned a.game-tile-big:not(.game-tile-has-preview) .game-tile-text{ animation: hub-fade-in .18s ease-out; }
+}
+@keyframes hub-late-reveal{ to{ visibility: visible; } }
+@keyframes hub-fade-in{ from{ opacity: 0; } to{ opacity: 1; } }
+/* A lábléc a betöltés alatt (rövid oldal, „Betöltés…”) nem látszik a képernyő alján, hogy ne
+   ugorjon le, amikor megjön a tartalom: kb. 1,6 mp után, illetve amíg tölt, rejtve marad. */
+.site-footer{ animation: footer-late 0s linear 1.6s both; }
+@keyframes footer-late{ from{ visibility: hidden; } to{ visibility: visible; } }
+body:has(.community-loading, .loading-dots) .site-footer{ visibility: hidden; }
+/* a két kerek gomb egyforma szélességű oszlopban, így az ikonok pontosan középre esnek
+   (a feliratok eltérő hossza nem tolja el őket) */
+.result-actions.community-actions .result-action{ width: 128px; }
+.result-actions.community-actions{ gap: 10px 8px; }
+/* Korábbi Titkosírás külön oldala */
+.archive-single .archive-single-stats{ margin: 10px 0 2px; }
+.archive-single .result-actions{ margin-top: 14px; }
+a.community-head{ text-decoration: none; box-sizing: border-box; }
+/* A többi játék korábbi rejtvényeinek listájában az elem egy link a rejtvény saját oldalára. */
+a.mini-list-head{ text-decoration: none; color: inherit; box-sizing: border-box; }
+.archive-single .szo-game, .archive-single .szolanc, .archive-single .sudoku-game, .archive-single .mini-player{ margin-top: 10px; }
+.archive-single-loading{ text-align: center; color: var(--ink-soft); }
+/* A közösségi Titkosírás saját oldalán a kártya már keretez: a belső rész nem kap külön oldalsó
+   margót (mint a korábbi Titkosírás oldalán), így mobilon is elfér a cím a középre igazított
+   csillagok mellett. */
+.community-single .community-detail{ padding: 0 0 4px; border-top: none; }
+@media (max-width: 599px){
+  .community-single .rate-line{ column-gap: 6px; }
+  .community-single .rate-line button.star-btn{ padding: 2px 2px; }
+}
+/* Az értékelés sora: ha elfér, a csillagok pontosan középen vannak, a cím balra mellettük (két
+   egyenlő szélső oszlop); ha nem fér el, a cím kiszorítja a csillagokat kissé jobbra. */
+.community-rate{ container-type: inline-size; }
+@container (min-width: 336px){
+  .rate-line{ grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+}

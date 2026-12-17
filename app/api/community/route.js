@@ -4,7 +4,7 @@ import { auth } from '../../../auth';
 import { kv } from '../../../lib/kv';
 import { todayStr } from '../../../lib/date';
 import { enumerationFor } from '../../../lib/format';
-import { communityList, migrateLegacyOnce, solvedKey, summaries } from '../../../lib/community';
+import { communityList, communityNumbers, migrateLegacyOnce, solvedKey, summaries } from '../../../lib/community';
 
 // A Közösségi titkosírások listája: csak a lista-nézethez szükséges adatok (rejtvény, beküldő,
 // dátum, értékelés). A megoldás és a tippek csak a rejtvény megnyitásakor töltődnek le.
@@ -14,6 +14,7 @@ export async function GET() {
   await migrateLegacyOnce();
   const list = await communityList();
   const sums = await summaries(list.map((s) => s.id));
+  const nums = await communityNumbers(list);
   const today = todayStr();
   const shownList = ((await kv.get('rotation:history')) || []).filter((h) => h?.shownDate && h.shownDate < today);
   const shownBefore = new Set(shownList.map((h) => h.id));
@@ -31,6 +32,7 @@ export async function GET() {
     {
       items: list.map((s) => ({
         id: s.id,
+        number: nums[s.id] || 0,
         clue: s.clue,
         // A betűszám (pl. "(5)") a kicsinyített nézethez; a megfejtést nem árulja el.
         enumeration: enumerationFor(s.answer),

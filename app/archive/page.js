@@ -296,10 +296,10 @@ export default function ArchivePage() {
                                 .sort((a, b) => b.shownDate.localeCompare(a.shownDate))
                                 .map((it, i) => {
                                   const solved = isSolved(it);
-                                  const itemKey = it.id + i;
+                                  const itemKey = `${it.id}@${it.shownDate}`;
                                   const isPlaying = playingId === itemKey;
                                   return (
-                                    <div className={`card community-item archive-item${isPlaying ? ' open' : ''}`} key={itemKey}>
+                                    <div className={`card community-item archive-item${isPlaying ? ' open' : ''}`} key={itemKey} id={`a-${it.shownDate}`}>
                                       {isPlaying ? (
                                         <button type="button" className="community-close with-mark" aria-expanded={true} onClick={() => setPlayingId(null)}>
                                           {/* Balra a Bezárás, jobbra a megfejtve-doboz (pipával vagy üresen). */}
@@ -307,11 +307,12 @@ export default function ArchivePage() {
                                           <SolvedMark done={solved} />
                                         </button>
                                       ) : (
-                                        <button type="button" className="community-head archive-head-compact" aria-expanded={false} onClick={() => setPlayingId(itemKey)}>
+                                        /* A rejtvényre kattintva a saját oldala nyílik meg (a listán kívül). */
+                                        <a className="community-head archive-head-compact" href={`/archive/titkosiras/${it.shownDate}`}>
                                           {/* Kicsinyítve csak a kérdés látszik; ha megfejtette, jobbra egy pipa. */}
                                           <ClueLine text={`${stripEnum(it.clue)} ${enumerationFor(it.answer)}`} className="community-clue" lines={8} />
                                           {solved && <SolvedMark />}
-                                        </button>
+                                        </a>
                                       )}
                                       {isPlaying && (
                                         <div className="community-detail">
@@ -331,10 +332,15 @@ export default function ArchivePage() {
                                             onGaveUp={() => setGaveUpIds((prev) => [...prev, it.id])}
                                           />
                                           {/* Megfejtés után: megosztás és a mai titkosírás. */}
-                                          {solved && (
+                                          {solved ? (
                                             <div className="result-actions game-result-actions">
-                                              <CopyResultButton round text={`🔐 Titkosírás\n${formatDay(it.shownDate)}\nMegfejtettem egy korábbi Titkosírást!\nnapititkos.hu/titkosiras`} />
+                                              <CopyResultButton round text={`🔐 Titkosírás\n${formatDay(it.shownDate)}\nMegfejtettem egy korábbi Titkosírást!\nhttps://napititkos.hu/archive/titkosiras/${it.shownDate}`} />
                                               <TodayButton href="/titkosiras" label="Mai Titkosírás" />
+                                            </div>
+                                          ) : (
+                                            <div className="result-actions game-result-actions">
+                                              {/* a rejtvény saját linkje: beillesztve előnézeti kép készül a rejtvény szövegével */}
+                                              <CopyResultButton round label="Rejtvény másolása" done="Rejtvény vágólapra másolva!" text={`🔐 Titkosírás (${formatDay(it.shownDate)})\n${stripEnum(it.clue)} ${enumerationFor(it.answer)}\nhttps://napititkos.hu/archive/titkosiras/${it.shownDate}`} />
                                             </div>
                                           )}
                                           {/* Kinagyítva látszanak a reakciók; reagálni megfejtés után lehet. */}
@@ -370,7 +376,7 @@ function monthOpenOf(openMonths, key) {
 // "2026-10-12" -> "2026. október 12."
 function formatDay(iso) {
   try {
-    return new Date(`${iso}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(`${iso}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit' });
   } catch {
     return iso;
   }

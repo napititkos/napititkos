@@ -28,6 +28,9 @@ export default function Hub({ today: initial = {} }) {
   // kezdődjön. A címet csak addig toljuk jobbra, amíg nem ér a pipa dobozához (legalább 8 pont hely
   // marad); ha nem fér el, annyira, amennyire lehet.
   const hubRef = useRef(null);
+  // Mobilon a címek csak az igazítás után (a betűtípus betöltése után) jelennek meg, hogy ne
+  // ugráljanak (betöltéskor előbb a helyükön, aztán jobbra tolva látszottak).
+  const [aligned, setAligned] = useState(false);
   useLayoutEffect(() => {
     const hub = hubRef.current;
     if (!hub) return;
@@ -72,8 +75,16 @@ export default function Hub({ today: initial = {} }) {
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(hub);
-    document.fonts?.ready.then(apply).catch(() => {});
-    return () => ro.disconnect();
+    let on = true;
+    const reveal = () => on && setAligned(true);
+    // legfeljebb 1,5 mp-et vár a betűtípusra, utána mindenképp megjelenik
+    const t = setTimeout(() => { apply(); reveal(); }, 1500);
+    (document.fonts?.ready || Promise.resolve()).then(() => { apply(); reveal(); }).catch(reveal);
+    return () => {
+      on = false;
+      clearTimeout(t);
+      ro.disconnect();
+    };
   }, [clue]);
   const [done, setDone] = useState({});
   const communityNew = useCommunityNew();
@@ -100,8 +111,8 @@ export default function Hub({ today: initial = {} }) {
       <p className="hub-date" suppressHydrationWarning>
         {today ? today.replace(/-/g, '.') : '\u00a0'}
       </p>
-      <h1 className="sr-only">Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény</h1>
-      <div className="hub" ref={hubRef}>
+      <h1 className="sr-only">Napititkos.hu - Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini: minden nap új rejtvények</h1>
+      <div className={`hub${aligned ? ' hub-aligned' : ''}`} ref={hubRef}>
         {/* A titkosírás csempéjén a mai rejtvény szövege keretben, alatta „Mai kriptikus rejtvényünk”. */}
         <GameTile
           game="titkos"

@@ -5,7 +5,7 @@ import Icon from './Icon';
 // „Eredmény másolása”: az eredmény szövege a vágólapra kerül (a megosztás helyett, hogy bárhová be
 // lehessen illeszteni).
 // round: a titkosírás eredményéhez hasonló kerek gomb, alatta felirattal (a .result-actions sorban).
-export default function CopyResultButton({ text, label = 'Eredmény másolása', round = false }) {
+export default function CopyResultButton({ text, label = 'Eredmény másolása', round = false, done = 'Eredmény vágólapra másolva!' }) {
   const [msg, setMsg] = useState('');
   async function copy() {
     let ok = false;
@@ -26,7 +26,7 @@ export default function CopyResultButton({ text, label = 'Eredmény másolása',
       } catch {}
     }
     // A titkosíráséval azonos felugró üzenet (alul középen, magától eltűnik).
-    setMsg(ok ? 'Eredmény vágólapra másolva!' : 'Nem sikerült másolni.');
+    setMsg(ok ? done : 'Nem sikerült másolni.');
     clearTimeout(window.__copyToastT);
     window.__copyToastT = setTimeout(() => setMsg(''), 2600);
   }

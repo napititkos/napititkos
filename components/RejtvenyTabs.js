@@ -32,7 +32,7 @@ export function useRejtvenyTab() {
     setTab(t);
     try {
       const u = new URL(window.location.href);
-      if (t === 'mini' || t === 'szo' || t === 'sudoku') u.searchParams.set('tab', t);
+      if (t === 'mini' || t === 'szo' || t === 'sudoku' || t === 'szolanc') u.searchParams.set('tab', t);
       else u.searchParams.delete('tab');
       window.history.replaceState(null, '', u.toString());
     } catch {}

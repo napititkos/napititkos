@@ -4,7 +4,7 @@ import { isAdminRequest } from '../../../../lib/adminAuth';
 import { getSiteUrl } from '../../../../lib/siteUrl';
 import { todayStr } from '../../../../lib/date';
 import { readJson } from '../../../../lib/validate';
-import { disconnect, redirectUri, tiktokStatus } from '../../../../lib/tiktok';
+import { disconnect, freshAccessToken, redirectUri, tiktokStatus } from '../../../../lib/tiktok';
 import { ytDisconnect, ytRedirectUri, youtubeStatus } from '../../../../lib/youtube';
 import { addDays, reelCaptions, reelWeekFor } from '../../../../lib/reelData';
 import { releasePost, reelKey, videoStatus } from '../../../../lib/reel';
@@ -79,6 +79,36 @@ export async function POST(req) {
     const today = todayStr();
     const key = body.kind === 'week' ? reelKey(body.platform, reelWeekFor(today).from) : (lastDailyReelDate(today) && dailyReelKey(body.platform, lastDailyReelDate(today)));
     if (!key) return Response.json({ error: 'bad-action' }, { status: 400 });
+    await releasePost(key);
+    return Response.json({ ok: true });
+  }
+  // TikTok: a feltöltött piszkozat állapota a TikToktól (megjött-e a postafiókba, vagy miért nem)
+  if (body?.action === 'tt-status') {
+    const id = String(body.id || '');
+    if (!/^[\w.~-]{3,120}$/.test(id)) return Response.json({ error: 'bad-id' }, { status: 400 });
+    try {
+      const st = await freshAccessToken();
+      const base = (process.env.TIKTOK_API_BASE || 'https://open.tiktokapis.com').replace(/\/+$/, '');
+      const r = await fetch(`${base}/v2/post/publish/status/fetch/`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${st.accessToken}`, 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({ publish_id: id }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || (j.error?.code && j.error.code !== 'ok')) return Response.json({ ok: false, error: j.error?.code || `HTTP ${r.status}`, message: j.error?.message || '' });
+      return Response.json({ ok: true, status: j.data?.status || '', failReason: j.data?.fail_reason || '' });
+    } catch (err) {
+      return Response.json({ ok: false, error: err.code || 'error', message: err.message || '' });
+    }
+  }
+  // TikTok: a kész-jelzés törlése, hogy a következő futás újra feltöltse (ha a piszkozat nem jött meg)
+  if (body?.action === 'tt-retry') {
+    if (!['week', 'daily'].includes(body?.kind)) return Response.json({ error: 'bad-action' }, { status: 400 });
+    const today = todayStr();
+    const key = body.kind === 'week' ? reelKey('tt', reelWeekFor(today).from) : (lastDailyReelDate(today) && dailyReelKey('tt', lastDailyReelDate(today)));
+    if (!key) return Response.json({ error: 'bad-action' }, { status: 400 });
+    await kv.del(key);
     await releasePost(key);
     return Response.json({ ok: true });
   }

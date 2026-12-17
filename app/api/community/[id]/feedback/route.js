@@ -30,7 +30,7 @@ export async function POST(req, { params }) {
   if (await isLimited('community:feedback1', `${session.user.id}:${id}`, 3, 24 * 3600)) return tooMany(24 * 3600);
   const ok = await pushUserNotification(ownerEmail, {
     text: `${senderName(session.user)} visszajelzést küldött a Titkosírásodhoz („${shortClue(sub.clue)}”): ${text}`,
-    href: `/kozossegi?r=${encodeURIComponent(id)}`,
+    href: `/kozossegi/${encodeURIComponent(id)}`,
     ref: { type: 'community', id },
     from: { email: session.user.email, name: senderName(session.user) },
   });

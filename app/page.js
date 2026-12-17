@@ -13,11 +13,11 @@ export const dynamic = 'force-dynamic';
 
 // A főoldal címsora (böngészőfül): napititkos.hu
 export const metadata = {
-  title: { absolute: 'Napititkos.hu - Minden nap új rejtvények!' },
-  description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény',
+  title: { absolute: 'Napititkos.hu - Titkosírás és napi rejtvények ingyen' },
+  description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.',
   alternates: { canonical: '/' },
-  openGraph: { title: 'Napititkos.hu - Minden nap új rejtvények!', description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény', url: 'https://napititkos.hu', siteName: 'napititkos.hu', locale: 'hu_HU', type: 'website' },
-  twitter: { card: 'summary_large_image', title: 'Napititkos.hu - Minden nap új rejtvények!', description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény' },
+  openGraph: { title: 'Napititkos.hu - Titkosírás és napi rejtvények ingyen', description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.', url: 'https://napititkos.hu', siteName: 'napititkos.hu', locale: 'hu_HU', type: 'website' },
+  twitter: { card: 'summary_large_image', title: 'Napititkos.hu - Titkosírás és napi rejtvények ingyen', description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.' },
 };
 
 // A főoldali csempék mai előnézete: a mai titkosírás szövege és betűszáma (megfejtés nélkül), a

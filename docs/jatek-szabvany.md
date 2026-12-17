@@ -101,10 +101,10 @@ léteznek, újra kell használni őket, nem újat írni.
 
 ## Közösségi posztok (Facebook, Instagram)
 - **Világos / sötét ritmus platformonként:** minden poszt az előzőhöz képest a másik témát kapja, a
-  poszt fajtájától függetlenül (titkosírás, szókereső + szólánc, heti mini). Új poszttípusnál a téma
+  poszt fajtájától függetlenül (titkosírás, szókereső + szólánc). Új poszttípusnál a téma
   mindig `themeFor(platform, jelzőkulcs)` (`lib/social.js`), és a kép címe kapja meg (`&t=`).
 - **Facebook:** naponta két poszt (titkosírás; szókereső + szólánc egymás mellett), a sorrendjük
-  naponta cserélődik; hetente a heti mini. **Instagram:** naponta a titkosírás, hetente a heti mini.
+  naponta cserélődik. **Instagram:** naponta a titkosírás. A Heti Mininek nincs közösségi posztja.
 - **Kijelölés:** a játék felülete (betűk, csempék, gombok, csillagok) nem jelölhető ki; szöveget csak a
   rejtvény tényleges szövegében lehet kijelölni (`.clue-text`, `.community-clue`, `.mini-cluebar-text`).
 - **Billentyűzet:** felugró ablak vagy a Kisokos blokkoló lépése alatt a beviteli mezők nem kapnak

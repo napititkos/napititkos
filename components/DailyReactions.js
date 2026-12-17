@@ -69,11 +69,10 @@ export default function DailyReactions({ date, interactive = true, initial = nul
   }
 
   if (!data) return null;
-  const any = Object.values(data.counts || {}).some((n) => n > 0);
   return (
     <div className="daily-reactions">
       <ReactionBar presets={data.presets} counts={data.counts || {}} mine={data.mine} interactive={interactive} onReact={react} />
-      {!interactive && <p className="community-rate-note">{any ? 'Megfejtés után te is reagálhatsz.' : 'Még nincs reakció. Megfejtés után te is reagálhatsz.'}</p>}
+      {!interactive && <p className="community-rate-note">Megfejtés után te is reagálhatsz.</p>}
       {error && (
         <p className="community-rate-note" role="alert">
           {error}
