@@ -10,7 +10,9 @@ import ReactionBar, { applyReaction } from './ReactionBar';
 
 // Egy közösségi titkosírás megnyitva: megoldó felület (tippekkel), értékelés, reakciók, és
 // adminnak a beemelés / törlés.
-export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote = '' }) {
+// standalone: a rejtvény saját oldalán (/kozossegi/<azonosító>): a dátum és a beküldő a kártya
+// fejlécében van (a listához a felső vissza gomb visz).
+export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote = '', standalone = false, onLoaded, number = 0 }) {
   const [rateHint, setRateHint] = useState(false);
   const { data: session } = useSession();
   const [data, setData] = useState(null);
@@ -35,7 +37,10 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
   function load() {
     fetch(`/api/community/${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        onLoaded && onLoaded(d);
+      })
       .catch(() => setError('Nem sikerült betölteni a rejtvényt.'));
   }
   useEffect(load, [id]);
@@ -133,7 +138,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
     const avg = data?.avg;
     const stars = avg != null ? `${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))} (${avg.toLocaleString('hu-HU')})` : 'Még nincs értékelése - legyél az első!';
     const enumeration = data?.puzzle?.enumeration || enumerationFor(data?.puzzle?.answer || '');
-    const text = `Fejtsd meg ezt a közösségi Titkosírást:\n„${data?.puzzle?.clue || ''}” ${enumeration}\n${stars}\n${url}`;
+    const text = `Fejtsd meg ezt a közösségi Titkosírást${number ? ` (#${number})` : ''}:\n„${data?.puzzle?.clue || ''}” ${enumeration}\n${stars}\n${url}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -266,10 +271,12 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
     const pv = data.puzzle;
     return (
       <div className="community-detail">
-        <div className="topbar-sub player-sub">
-          <span>{formatHuDay(pv.createdAt)}</span>
-          {pv.submittedBy && <span className="submitted-by">Beküldte: {pv.submittedBy}</span>}
-        </div>
+        {!standalone && (
+          <div className="topbar-sub player-sub">
+            <span>{formatHuDay(pv.createdAt)}</span>
+            {pv.submittedBy && <span className="submitted-by">Beküldte: {pv.submittedBy}</span>}
+          </div>
+        )}
         <div className="clue-box" style={{ marginBottom: 10 }}>
           <div className="clue-text">
             {pv.clue} <span className="clue-enum">{pv.enumeration}</span>
@@ -303,7 +310,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
 
   return (
     <div className="community-detail">
-      <PuzzlePlayer puzzle={puzzle} initiallySolved={mine.solved} onSolved={handleSolved} dateLabel={formatHuDay(puzzle.createdAt)} note={promotedNote} />
+      <PuzzlePlayer puzzle={puzzle} initiallySolved={mine.solved} onSolved={handleSolved} dateLabel={formatHuDay(puzzle.createdAt)} note={promotedNote} hideMeta={standalone} />
 
       {/* Megfejtés előtt csak az átlagértékelés látszik a megoldó felület alatt, megfejtés után
           az értékelő rész a reakciókkal. */}
@@ -329,9 +336,9 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
       )}
       {mine.solved && (
         <div className="community-rate">
-          {/* Egy sorban (mobilon tördelődhet): "Értékeld: ★★★★★ (4,5 átlag, 2 értékelés)" */}
+          {/* Egy sorban (mobilon tördelődhet): "Értékeld! ★★★★★ (4,5 átlag, 2 értékelés)", a csillagok középen */}
           <div className="rate-line">
-          <span className="community-rate-title">Értékeld:</span>
+          <span className="community-rate-title">Értékeld!</span>
           <div className="star-input" role="group" aria-label="Értékelés csillagokkal">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -385,7 +392,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
 
 function formatHuDay(iso) {
   try {
-    return new Date(iso).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(iso).toLocaleDateString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit' });
   } catch {
     return '';
   }

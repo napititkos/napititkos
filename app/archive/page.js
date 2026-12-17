@@ -376,7 +376,7 @@ function monthOpenOf(openMonths, key) {
 // "2026-10-12" -> "2026. október 12."
 function formatDay(iso) {
   try {
-    return new Date(`${iso}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(`${iso}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit' });
   } catch {
     return iso;
   }

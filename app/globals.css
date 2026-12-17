@@ -1129,6 +1129,13 @@ b.hint-name .field-help-pop{ left: 0; top: calc(100% + 6px); width: min(260px, 6
   .rate-line > :nth-child(2){ justify-self: center; }
   .rate-line > :nth-child(3){ justify-self: start; text-align: left; }
 }
+/* Mobilon is a csillagok vannak középen (ha a cím elfér mellettük balra); az összesítés alattuk. */
+@media (max-width: 599px){
+  .rate-line{ display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
+  .rate-line > :first-child{ justify-self: end; }
+  .rate-line > :nth-child(2){ justify-self: center; }
+  .rate-line > :nth-child(3){ grid-column: 1 / -1; justify-self: center; text-align: center; }
+}
 
 /* Reakciók: a saját reakció más színű (kattintva újraválasztható), a többiek csak kijelzők. */
 button.reaction-btn.mine{ border-color: var(--btn-primary); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--btn-primary) inset; }
@@ -1529,7 +1536,7 @@ a.notif-btn{
 .mini-thumb-ch{ font-size: 10px; font-weight: 800; }
 .mini-list{ display: flex; flex-direction: column; gap: 10px; }
 .card.mini-list-item{ margin: 0; padding: 0; overflow: hidden; }
-button.mini-list-head{ display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: none; border-radius: 0; background: transparent; text-align: left; white-space: normal; }
+:is(button, a).mini-list-head{ display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: none; border-radius: 0; background: transparent; text-align: left; white-space: normal; }
 .mini-list-meta{ display: flex; flex-direction: column; gap: 2px; flex: 1; font-size: 13.5px; color: var(--ink-soft); }
 .mini-list-meta b{ color: var(--ink); font-size: 15px; }
 .mini-list-chev{ color: var(--ink-soft); }
@@ -2598,3 +2605,21 @@ body:has(.community-loading, .loading-dots) .site-footer{ visibility: hidden; }
 .archive-single .archive-single-stats{ margin: 10px 0 2px; }
 .archive-single .result-actions{ margin-top: 14px; }
 a.community-head{ text-decoration: none; box-sizing: border-box; }
+/* A többi játék korábbi rejtvényeinek listájában az elem egy link a rejtvény saját oldalára. */
+a.mini-list-head{ text-decoration: none; color: inherit; box-sizing: border-box; }
+.archive-single .szo-game, .archive-single .szolanc, .archive-single .sudoku-game, .archive-single .mini-player{ margin-top: 10px; }
+.archive-single-loading{ text-align: center; color: var(--ink-soft); }
+/* A közösségi Titkosírás saját oldalán a kártya már keretez: a belső rész nem kap külön oldalsó
+   margót (mint a korábbi Titkosírás oldalán), így mobilon is elfér a cím a középre igazított
+   csillagok mellett. */
+.community-single .community-detail{ padding: 0 0 4px; border-top: none; }
+@media (max-width: 599px){
+  .community-single .rate-line{ column-gap: 6px; }
+  .community-single .rate-line button.star-btn{ padding: 2px 2px; }
+}
+/* Az értékelés sora: ha elfér, a csillagok pontosan középen vannak, a cím balra mellettük (két
+   egyenlő szélső oszlop); ha nem fér el, a cím kiszorítja a csillagokat kissé jobbra. */
+.community-rate{ container-type: inline-size; }
+@container (min-width: 336px){
+  .rate-line{ grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+}

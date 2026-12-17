@@ -1008,7 +1008,7 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   const media2 = posts().slice(before3).find((g) => g.path === '/178/media');
   check('módosítás után: a szövegben az új rejtvény és a beküldő', r.status === 200 && photo2?.body.caption.includes('„Javított szöveg posztolás előtt.”') && /\nBeküldte: Beküldő Béla\n/.test(photo2.body.caption) && /Beküldte: Beküldő Béla/.test(media2?.body.caption || ''), photo2?.body.caption);
   check('módosítás után: új képcím (más lenyomat)', photo2 && photo2.body.url !== oldUrl);
-  check('a poszt "Mai rejtvényünk" sorral, dátummal kezdődik, és benne a nehézség', /^Mai rejtvényünk - \d{4}\. [a-zé]+ \d{1,2}\.\n/.test(photo2?.body.caption || '') && /\nNehézség: 4\/5\n/.test(photo2.body.caption) && /\nNehézség: 4\/5\n/.test(media2?.body.caption || ''), photo2?.body.caption);
+  check('a poszt "Mai rejtvényünk" sorral, dátummal kezdődik, és benne a nehézség', /^Mai rejtvényünk - \d{4}\. \d{2}\. \d{2}\.\n/.test(photo2?.body.caption || '') && /\nNehézség: 4\/5\n/.test(photo2.body.caption) && /\nNehézség: 4\/5\n/.test(media2?.body.caption || ''), photo2?.body.caption);
   const live = await getPuzzle();
   check('a napi rejtvény API-ja a nehézséget is adja', live.puzzle.difficulty === 4, String(live.puzzle.difficulty));
   const newPng = Buffer.from(await (await fetch(photo2.body.url)).arrayBuffer());
@@ -1547,31 +1547,9 @@ section('Mini keresztrejtvény: élesítés utáni felhasználói rész (oldal, 
   r = await post('/api/reactions', { scope: 'mini', date: wk, reaction: '🤯', device: dA }); j = await r.json();
   check('mini reakció mentve, külön a napi reakcióktól', r.status === 200 && j.counts['🤯'] === 1 && j.mine === '🤯' && (await redis.hget('daily:reactions:' + wk, 'd:' + dA)) !== '🤯' && (await redis.hget('mini:reactions:' + wk, 'd:' + dA)) === '🤯', JSON.stringify({ s: r.status, j }));
   r = await post('/api/reactions', { scope: 'mini', date: '2020-01-06', reaction: '🤯', device: dA }); check('meg nem jelent hétre: 404', r.status === 404);
-  // Heti közösségi poszt (hamis Graph API)
-  const http = await import('node:http');
-  const log = [];
-  const srv = http.createServer((req, res) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { const u = new URL(req.url, 'http://x'); log.push({ m: req.method, p: u.pathname, body: Object.fromEntries(new URLSearchParams(b)) }); const send = (o) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); }; if (u.pathname === '/111/photos') return send({ id: 'p', post_id: '111_m' + log.length }); if (u.pathname.endsWith('/comments')) return send({ id: 'c' }); if (u.pathname === '/178/media') return send({ id: 'ctm' }); if (u.pathname === '/ctm') return send({ status_code: 'FINISHED' }); if (u.pathname === '/178/media_publish') return send({ id: 'mm' }); send({ id: 'x' }); }); });
-  await new Promise((ok) => srv.listen(3199, '127.0.0.1', ok));
-  await redis.del('social:minifb:' + wk, 'social:miniig:' + wk);
-  r = await fetch(BASE + '/api/cron/social', { headers: { authorization: 'Bearer helyi-cron-titok' } }); j = await r.json();
-  const mp = log.filter((g) => g.m === 'POST' && g.p === '/111/photos').find((g) => /mini-card/.test(g.body.url));
-  const mc = log.filter((g) => g.m === 'POST' && g.p.endsWith('/comments')).find((g) => /\/mini$/.test(g.body.message));
-  const mi = log.filter((g) => g.m === 'POST' && g.p === '/178/media').find((g) => /mini-card/.test(g.body.image_url));
-  check('heti mini poszt: Facebook (kép, „Heti Mini keresztrejtvény”, link az első kommentben)', j.mini?.fb?.status === 'ok' && mp && /Heti Mini keresztrejtvény/.test(mp.body.caption) && mc, JSON.stringify(j.mini));
-  check('heti mini poszt: Instagram (JPEG kép, link a profilban)', j.mini?.ig?.status === 'ok' && mi && /f=ig/.test(mi.body.image_url) && /profilban/.test(mi.body.caption));
-  {
-    // a heti mini is a közös világos/sötét ritmusban: a facebookos sorozat következő eleme
-    const seqFb = Number(await redis.get('social:seq:fb'));
-    const seqIg = Number(await redis.get('social:seq:ig'));
-    const tm = (u) => (String(u).match(/[?&]t=(light|dark)/) || [])[1];
-    check(`heti mini: a közös ritmus következő témája (Facebook ${tm(mp.body.url)}, Instagram ${tm(mi.body.image_url)})`, tm(mp.body.url) === (seqFb % 2 === 1 ? 'light' : 'dark') && tm(mi.body.image_url) === (seqIg % 2 === 1 ? 'light' : 'dark'), JSON.stringify({ seqFb, seqIg }));
-  }
-  const n1 = log.length;
-  r = await fetch(BASE + '/api/cron/social', { headers: { authorization: 'Bearer helyi-cron-titok' } }); j = await r.json();
-  check('a heti mini poszt hetente csak egyszer megy ki', !log.slice(n1).some((g) => g.m === 'POST' && (/mini-card/.test(g.body.url || '') || /mini-card/.test(g.body.image_url || ''))));
-  r = await fetch(BASE + '/api/social/mini-card?f=fb&t=light'); const png = Buffer.from(await r.arrayBuffer());
-  check('a mini poszt képe: PNG 1200×630', r.status === 200 && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630);
-  srv.close();
+  // A heti mini közösségi posztja megszűnt: a napi futás nem posztolja, a képe sincs már.
+  r = await fetch(BASE + '/api/social/mini-card?f=fb&t=light');
+  check('a heti mini poszt képe megszűnt (404)', r.status === 404);
 }
 
 section('Mini: Korábbi rejtvények (minik), a megszűnt közösségi minik, profil, adatok');
@@ -2054,7 +2032,7 @@ section('Egyedi linkek: közösségi és korábbi Titkosírások saját oldala, 
     let rr = await fetch(BASE + `/kozossegi/${it.id}`);
     const h = await rr.text();
     const titleTag = (h.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-    check('közösségi Titkosírás saját oldala: 200, a címben a rejtvény szövege, előnézeti kép hivatkozva', rr.status === 200 && titleTag.includes('Közösségi Titkosírás:') && /kozossegi\/[^"/]+\/opengraph-image/.test(h), titleTag);
+    check('közösségi Titkosírás saját oldala: 200, a címben a rejtvény szövege, előnézeti kép hivatkozva', rr.status === 200 && /Közösségi Titkosírás #\d+:/.test(titleTag) && /kozossegi\/[^"/]+\/opengraph-image/.test(h), titleTag);
     rr = await fetch(BASE + `/kozossegi/${it.id}/opengraph-image`);
     const buf = Buffer.from(await rr.arrayBuffer());
     check('közösségi Titkosírás előnézeti képe: PNG', rr.status === 200 && buf.slice(1, 4).toString() === 'PNG' && buf.length > 5000, `(${rr.status})`);
@@ -2062,6 +2040,59 @@ section('Egyedi linkek: közösségi és korábbi Titkosírások saját oldala, 
     const smx3 = await (await fetch(BASE + '/sitemap.xml')).text();
     check('az oldaltérképen a közösségi Titkosírások saját oldalai is szerepelnek', smx3.includes(`/kozossegi/${it.id}<`), '');
   } else check('közösségi Titkosírás a teszthez', false, 'nincs');
+  {
+    // Sorszám: a beküldés időrendjében, egyedi, és a lista elemei is megkapják.
+    const nums = items.map((x) => x.number);
+    const chron = [...items].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    check('közösségi Titkosírások sorszáma: mindegyiknek van, egyedi, időrendben növekvő', nums.every((n) => n > 0) && new Set(nums).size === nums.length && chron.every((x, i) => i === 0 || x.number > chron[i - 1].number), JSON.stringify(chron.map((x) => [x.createdAt, x.number])));
+    const again = (await (await fetch(BASE + '/api/community')).json()).items || [];
+    check('a sorszám nem változik újratöltéskor', again.every((x) => items.find((y) => y.id === x.id)?.number === x.number), '');
+  }
+  // A közösségi Titkosírás saját oldala: csak ez a rejtvény, a lista (rendezés, beküldés gomb) nélkül.
+  if (it) {
+    const h = await (await fetch(BASE + `/kozossegi/${it.id}`)).text();
+    check('közösségi Titkosírás oldala: külön oldal a listán kívül (vissza gomb, „Közösségi Titkosírás” fejléc), rendezés és beküldés gomb nélkül', h.includes('Vissza a Közösségi Titkosírásokhoz') && h.includes('puzzle-title') && h.includes('community-single') && !h.includes('Írj te is Titkosírást') && !h.includes('Rendezés'), '');
+    const rr = await fetch(BASE + `/kozossegi?r=${it.id}`);
+    check('a régi megosztott link (/kozossegi?r=…) továbbra is megnyílik', rr.status === 200, `(${rr.status})`);
+  }
+  // A többi játék korábbi rejtvényeinek saját oldalai (tegnapi nap; a rejtvények előtte elkészülnek).
+  const y = (() => { const d = new Date(budapestToday + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
+  await fetch(BASE + `/api/szo?date=${y}`);
+  await fetch(BASE + `/api/sudoku?date=${y}&size=6`);
+  const smx4 = await (await fetch(BASE + '/sitemap.xml')).text();
+  const pages = [
+    ['Szókereső', `/archive/szokereso/${y}`, 'Vissza a Korábbi Szókeresőkhöz', 'Szókereső #'],
+    ['Szólánc', `/archive/szolanc/${y}`, 'Vissza a Korábbi Szóláncokhoz', 'Szólánc #'],
+    ['Sudoku 6×6', `/archive/sudoku/${y}`, 'Vissza a Korábbi Sudokukhoz', 'Sudoku 6×6 #'],
+    ['Sudoku 9×9', `/archive/sudoku9/${y}`, 'Vissza a Korábbi Sudokukhoz', 'Sudoku 9×9 #'],
+  ];
+  const pubs = JSON.parse((await redis.get('mini:published')) || '[]');
+  const thisWk = (() => { const d = new Date(budapestToday + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+  const pastMini = pubs.filter((x) => x.week && x.week < thisWk).pop();
+  if (pastMini) pages.push(['Heti Mini', `/archive/mini/${pastMini.week}`, 'Vissza a Korábbi Heti Minikhez', 'Heti Mini #']);
+  else check('korábbi Heti Mini a teszthez', false, 'nincs');
+  for (const [name, path, back, head] of pages) {
+    let rr = await fetch(BASE + path);
+    const h = await rr.text();
+    const titleTag = (h.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+    check(`korábbi ${name} saját oldala: 200, cím, vissza gomb, napi fejléc, előnézeti kép, a lista szűrői nélkül`, rr.status === 200 && titleTag.includes(head) && h.includes(back) && h.includes('puzzle-title') && h.includes(`${path}/opengraph-image`) && !h.includes('archive-month-head'), `${rr.status} ${titleTag}`);
+    rr = await fetch(BASE + `${path}/opengraph-image`);
+    const buf = Buffer.from(await rr.arrayBuffer());
+    check(`korábbi ${name} előnézeti képe: PNG 1200×630`, rr.status === 200 && buf.slice(1, 4).toString() === 'PNG' && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630, `(${rr.status} ${buf.length})`);
+    check(`az oldaltérképen a korábbi ${name} saját oldala`, smx4.includes(`${path}<`), '');
+  }
+  for (const path of [`/archive/szokereso/${budapestToday}`, `/archive/szolanc/${budapestToday}`, `/archive/sudoku/${budapestToday}`, `/archive/mini/${thisWk}`, '/archive/szolanc/2001-01-01', '/archive/sudoku9/nem-datum']) {
+    const rr = await fetch(BASE + path);
+    check(`a mai, jövőbeli vagy nem létező rejtvénynek nincs saját oldala: ${path} 404`, rr.status === 404, `(${rr.status})`);
+  }
+  {
+    // a Heti Mini oldala és képe a megfejtés betűit nem tartalmazza
+    if (pastMini) {
+      const h = (await (await fetch(BASE + `/archive/mini/${pastMini.week}`)).text()).replace(/<script[\s\S]*?<\/script>/g, '');
+      const words = (pastMini.entries || []).map((e) => String(e.word || '').toUpperCase()).filter((w) => w.length >= 3);
+      check('korábbi Heti Mini oldala: a megfejtés szavai nincsenek benne', words.every((w) => !h.includes(w)), '');
+    }
+  }
 }
 
 section('Szólánc: a félkész lánc a szerveren is mentődik (máshol vagy később onnan folytatódik)');
@@ -2448,7 +2479,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
   rr = await dget(); let j = await rr.json();
   check('napi videó: a mai rejtvény, esedékesség a 2 napos ritmus szerint (2026.12.08-tól)', rr.status === 200 && j.kind === 'daily' && j.date === budapestToday && j.due === dueExp(budapestToday), JSON.stringify({ date: j.date, due: j.due }));
   check('napi videó: a nehézségskálához a rejtvény nehézsége (1-5) is megjön', j.puzzle && j.puzzle.difficulty === 4, JSON.stringify(j.puzzle));
-  check('napi videó: a rejtvényben nincs megfejtés és tipp-jelölés, van sorszám és hosszú dátum', j.puzzle && j.puzzle.enumeration === '(5)' && !('answer' in j.puzzle) && !JSON.stringify(j).includes('TITOK') && j.puzzle.tokens.every((t) => !t.m) && j.puzzle.dayNumber > 0 && /^\d{4}\. [a-zá-ű]+ \d{1,2}\.$/.test(j.puzzle.longDate), JSON.stringify(j.puzzle));
+  check('napi videó: a rejtvényben nincs megfejtés és tipp-jelölés, van sorszám és dátum (számozott hónappal)', j.puzzle && j.puzzle.enumeration === '(5)' && !('answer' in j.puzzle) && !JSON.stringify(j).includes('TITOK') && j.puzzle.tokens.every((t) => !t.m) && j.puzzle.dayNumber > 0 && /^\d{4}\. \d{2}\. \d{2}\.$/.test(j.puzzle.longDate), JSON.stringify(j.puzzle));
   const tags = j.captions.tt.match(/#[^\s#]+/g) || []; // a sorszám (#123) is hashtagnek számít
   check('napi videó feliratai: link csak hozzászólásban (FB, IG), TikTokon legfeljebb 5 hashtag', /\/titkosiras$/.test(j.captions.fbComment) && /\/titkosiras$/.test(j.captions.igComment) && !/https?:\/\//.test(j.captions.fb) && !/https?:\/\//.test(j.captions.ig) && tags.length <= 5, j.captions.tt);
   check('napi videó: karácsonyi időszak a dátum szerint', j.xmas === (budapestToday.slice(5, 7) === '12' && Number(budapestToday.slice(8)) <= 25));

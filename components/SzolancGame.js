@@ -1,4 +1,5 @@
 'use client';
+import { MoreButton } from './ArchiveSingle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GameHead from './GameHead';
 import CopyResultButton from './CopyResultButton';
@@ -38,7 +39,7 @@ const loadAll = () => {
 };
 
 // compact: korábbi Szólánc az archívumban (nincs fejléc, a haladás nem mentődik, csak a teljesítés).
-export default function SzolancGame({ data, preview = false, compact = false, onSolved }) {
+export default function SzolancGame({ data, preview = false, compact = false, onSolved, moreHref = '', shareUrl = '' }) {
   const { date, start, end, par, paths, level, number } = data;
   // A szavak hossza (3, 4 vagy 5 betű) a feladványtól függ.
   const N = [...start].length;
@@ -264,7 +265,7 @@ export default function SzolancGame({ data, preview = false, compact = false, on
   }
   const steps = data.mine && !serverChain && chain.length === 2 ? data.mine.steps : chain.length - 1;
   const rows = [...chain, ...(solved ? [] : [end])];
-  const dayLabel = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const dayLabel = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00Z`).toLocaleDateString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '';
 
   return (
     <div className="szolanc" style={{ '--szl-n': N }}>
@@ -355,7 +356,7 @@ export default function SzolancGame({ data, preview = false, compact = false, on
             <div className="result-actions game-result-actions szl-actions">
               <CopyResultButton
                 round
-                text={[`${compact ? 'Szólánc' : 'Napi Szólánc'} #${number}`, dayLabel, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, 'napititkos.hu/szolanc'].filter(Boolean).join('\n')}
+                text={[`${compact ? 'Szólánc' : 'Napi Szólánc'} #${number}`, dayLabel, `Nehézség: ${level}/5`, `${start.toUpperCase()} → ${end.toUpperCase()}: ${steps} lépés (legrövidebb: ${par})`, `Idő: ${fmt(elapsed)}`, shareUrl || 'napititkos.hu/szolanc'].filter(Boolean).join('\n')}
               />
               {/* Újrapróbálás (gyakorlásként) és - ha nem a legrövidebb úton jutott célba - egy legrövidebb út. */}
               <div className="result-action">
@@ -377,7 +378,7 @@ export default function SzolancGame({ data, preview = false, compact = false, on
                 </div>
               )}
               {!compact && <NextGameButton current="szolanc" />}
-              {compact && <TodayButton href="/szolanc" />}
+              {compact && (moreHref ? <MoreButton href={moreHref} /> : <TodayButton href="/szolanc" />)}
             </div>
           )}
         </>

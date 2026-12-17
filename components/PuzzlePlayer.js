@@ -12,7 +12,7 @@ import { enumerationFor, stripEnum } from '../lib/format';
 import FieldHelp from './FieldHelp';
 
 // note: a dátum alatti külön sor (pl. „… bekerült a napi titkosírások közé”).
-export default function PuzzlePlayer({ puzzle, onSolved, onGaveUp, initiallySolved = false, dateLabel = '', hideShuffle = false, note = '' }) {
+export default function PuzzlePlayer({ puzzle, onSolved, onGaveUp, initiallySolved = false, dateLabel = '', hideShuffle = false, note = '', hideMeta = false }) {
   const [guess, setGuess] = useState(() =>
     initiallySolved
       ? Array.from(puzzle.answer).map((ch) => (ch === ' ' ? ' ' : ch.toUpperCase()))
@@ -124,7 +124,8 @@ export default function PuzzlePlayer({ puzzle, onSolved, onGaveUp, initiallySolv
   return (
     <div className="puzzle-player" style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--line)' }}>
       {/* dateLabel (opcionális): mint a főoldalon, balra a dátum, jobbra a beküldő. */}
-      {dateLabel ? (
+      {/* hideMeta: a dátum és a beküldő a kártya fejlécében van (külön rejtvényoldalak). */}
+      {hideMeta ? null : dateLabel ? (
         <div className="topbar-sub player-sub">
           <span>{dateLabel}</span>
           {puzzle.submittedBy && <span className="submitted-by">Beküldte: {puzzle.submittedBy}</span>}

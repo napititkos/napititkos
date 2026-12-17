@@ -14,5 +14,5 @@ export default async function Image({ params }) {
   const { id } = await params;
   const p = await communityTitkos(id);
   if (!p) return renderWordmark({ ...OG.napi, xmas: isXmasDate() });
-  return renderSocialCard({ entry: { clue: p.clue, answer: p.answer, shownDate: String(p.createdAt || '').slice(0, 10), submittedBy: p.submittedBy }, format: 'fb', theme: 'light', xmas: isXmasDate() });
+  return renderSocialCard({ entry: { clue: p.clue, answer: p.answer, shownDate: String(p.createdAt || '').slice(0, 10), submittedBy: p.submittedBy }, format: 'fb', dayNumber: p.number, theme: 'light', xmas: isXmasDate() });
 }

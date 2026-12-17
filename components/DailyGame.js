@@ -56,15 +56,12 @@ function feedbackText(isCorrect, hintCount, answer) {
   }
   return `A válasz: ${answer}`;
 }
-const HU_MONTHS = [
-  'január', 'február', 'március', 'április', 'május', 'június',
-  'július', 'augusztus', 'szeptember', 'október', 'november', 'december',
-];
 function formatHuDate(isoDate) {
   if (!isoDate) return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return '';
-  return `${y}. ${HU_MONTHS[m - 1]} ${d}.`;
+  // számozott hónappal (kevésbé zsúfolt): 2026. 12. 05.
+  return `${y}. ${String(m).padStart(2, '0')}. ${String(d).padStart(2, '0')}.`;
 }
 
 function difficultyText(totalHints, parHints, correct) {

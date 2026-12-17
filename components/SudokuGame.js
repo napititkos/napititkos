@@ -1,4 +1,5 @@
 'use client';
+import { MoreButton } from './ArchiveSingle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { conflicts } from '../lib/sudokuGen';
 import { deviceId } from '../lib/device';
@@ -52,7 +53,7 @@ function geom(n) {
   return { n, br, rowOf, colOf, boxOf, digits: Array.from({ length: n }, (_, k) => k + 1) };
 }
 
-export default function SudokuGame({ data, onSolved, preview = false, compact = false, solvedTime = null, onSize = null }) {
+export default function SudokuGame({ data, onSolved, preview = false, compact = false, solvedTime = null, onSize = null, moreHref = '', shareUrl = '' }) {
   const { date, givens, level, number } = data;
   const N = givens.length === 81 ? 9 : 6;
   const NN = N * N;
@@ -312,8 +313,8 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
   const dayLabel = /^\d{4}-\d{2}-\d{2}$/.test(date)
     ? new Date(`${date}T12:00:00Z`).toLocaleDateString('hu-HU', {
         year: 'numeric',
-        month: 'long',
-        day: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
       })
     : 'Gyakorlás';
   const selVal = sel >= 0 ? grid[sel] : 0;
@@ -452,13 +453,13 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
               dayLabel,
               `Nehézség: ${level}/5`,
               `Megoldva ${new Date(saved.completedAt || completedAt || Date.now()).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Budapest' })}-kor, ${fmt(elapsed)} alatt`,
-              N === 9 ? 'napititkos.hu/sudoku?m=9' : 'napititkos.hu/sudoku',
+              shareUrl || (N === 9 ? 'napititkos.hu/sudoku?m=9' : 'napititkos.hu/sudoku'),
             ].join('\n')}
           />
           {/* A napi sudokunál: a következő még nem teljesített napi játék (a másik méret is ide tartozik). */}
           {!compact && <NextGameButton current={N === 9 ? 'sudoku9' : 'sudoku6'} />}
           {/* Korábbi sudokunál: a mai sudoku. */}
-          {compact && <TodayButton href={N === 9 ? '/sudoku?m=9' : '/sudoku'} />}
+          {compact && (moreHref ? <MoreButton href={moreHref} /> : <TodayButton href={N === 9 ? '/sudoku?m=9' : '/sudoku'} />)}
         </div>
       )}
     </div>
