@@ -29,7 +29,8 @@ function formatDate(iso) {
 
 // Közösségi titkosírások: a játékosok által beküldött rejtvények listája. A lista csak a
 // rejtvény szövegét, az értékelést és a beküldőt mutatja; rányomva nyílik meg a megoldó felület.
-export default function CommunityPage() {
+// openId: egy közösségi Titkosírás saját linkjéről (/kozossegi/<azonosító>) érkezve ez nyílik meg.
+export default function CommunityPage({ openId: linkId = null } = {}) {
   const { status } = useSession();
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
@@ -51,12 +52,12 @@ export default function CommunityPage() {
       })
       .catch(() => setError('Nem sikerült betölteni a közösségi Titkosírásokat.'));
   }
-  // Megosztott link (/kozossegi?r=<azonosító>): betöltés után az a rejtvény nyílik meg.
+  // Megosztott link (/kozossegi/<azonosító>, a régi /kozossegi?r=<azonosító> is): betöltés után az a rejtvény nyílik meg.
   const [sharedId, setSharedId] = useState(null);
   const [sharedLink, setSharedLink] = useState(null); // megmarad a bejelentkezés linkjéhez
   useEffect(() => {
     try {
-      const r = new URLSearchParams(window.location.search).get('r');
+      const r = linkId || new URLSearchParams(window.location.search).get('r');
       if (r && /^[A-Za-z0-9_-]{1,80}$/.test(r)) {
         setSharedId(r);
         setSharedLink(r);

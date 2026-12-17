@@ -124,10 +124,11 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
   }
 
   // Megosztás vágólapra másolással (mint a főoldalon az eredményé): egy rövid szöveg és a link.
-  // A link nem külön oldal: a közösségi oldal címe a rejtvény meglévő azonosítójával (?r=),
-  // így semmi nem tárolódik hozzá, és megnyitva az oldal ezt a rejtvényt nyitja le.
+  // A link a rejtvény saját oldala (/kozossegi/<azonosító>): megnyitva a közösségi lista ezzel a
+  // rejtvénnyel lenyitva, beillesztve pedig előnézeti kép jelenik meg a rejtvény szövegével.
   async function share() {
-    const url = `${window.location.origin}/kozossegi?r=${encodeURIComponent(id)}`;
+    // a rejtvény saját linkje: beillesztve előnézeti kép készül a rejtvény szövegével
+    const url = `${window.location.origin}/kozossegi/${encodeURIComponent(id)}`;
     // Négy sor: a felhívás, a rejtvény a betűszámmal, az átlagértékelés csillagokkal, a link.
     const avg = data?.avg;
     const stars = avg != null ? `${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))} (${avg.toLocaleString('hu-HU')})` : 'Még nincs értékelése - legyél az első!';
@@ -283,7 +284,7 @@ export default function CommunityDetail({ id, onChanged, onDeleted, promotedNote
               {data.avg != null ? `(${data.avg.toLocaleString('hu-HU')} átlag, ${data.ratingCount} értékelés)` : '(még nincs értékelése)'}
             </span>
           </div>
-          <AuthPrompt callbackUrl={`/kozossegi?r=${id}`}>
+          <AuthPrompt callbackUrl={`/kozossegi/${id}`}>
             <p className="auth-prompt-text">A megfejtéshez jelentkezz be vagy regisztrálj!</p>
           </AuthPrompt>
         </div>

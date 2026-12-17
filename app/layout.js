@@ -39,10 +39,10 @@ export const metadata = {
   // Alapértelmezés (ha egy oldalnak nincs saját címe): a webhely egésze, nem a titkosírás - így a
   // kereső egyetlen oldalt sem mutat „Titkosírás” címmel, ha az nem a titkosírás.
   title: 'Napititkos.hu - Minden nap új rejtvények!',
-  description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény',
+  description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.',
   openGraph: {
     title: 'Napititkos.hu - Minden nap új rejtvények!',
-    description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény',
+    description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.',
     url: 'https://napititkos.hu',
     siteName: 'napititkos.hu',
     locale: 'hu_HU',
@@ -51,7 +51,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Napititkos.hu - Minden nap új rejtvények!',
-    description: 'Napititkos.hu - Minden nap új rejtvények! Kriptikus rejtvény, Szókereső, Sudoku, Mini keresztrejtvény',
+    description: 'Napititkos.hu - Minden nap új rejtvények: Titkosírás (kriptikus rejtvény), Szókereső, Szólánc, Sudoku és Heti Mini keresztrejtvény. Ingyen, regisztráció nélkül is.',
   },
 };
 

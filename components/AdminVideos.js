@@ -44,7 +44,46 @@ function CopyBox({ text, label }) {
   );
 }
 
-function PlatformList({ status, onUnlock, busy }) {
+// A TikTok által visszaadott állapot magyarul (a piszkozat a fiók postafiókjába kerül-e).
+const TT_STATUS = {
+  PROCESSING_UPLOAD: 'a TikTok még feldolgozza a feltöltést (ha órák óta ez áll, a feltöltés elakadt: engedélyezd az újrapróbálást)',
+  PROCESSING_DOWNLOAD: 'a TikTok még letölti a videót',
+  SEND_TO_USER_INBOX: 'megérkezett a fiók postafiókjába: a TikTok alkalmazásban a Beérkezett üzenetek / Rendszerértesítések között, vagy a profilodon a piszkozatok között keresd',
+  PUBLISH_COMPLETE: 'közzé van téve',
+  FAILED: 'nem sikerült',
+};
+
+// TikTok: állapot lekérdezése és újrapróbálás (ha a piszkozat nem jött meg)
+function TikTokCheck({ id, kind, onRetry, busy }) {
+  const [res, setRes] = useState(null);
+  const [checking, setChecking] = useState(false);
+  async function check() {
+    setChecking(true);
+    const r = await fetch('/api/admin/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'tt-status', id }) }).catch(() => null);
+    setRes(r ? await r.json().catch(() => ({ ok: false })) : { ok: false });
+    setChecking(false);
+  }
+  return (
+    <>
+      {' '}
+      <button type="button" className="ghost small" disabled={checking || busy} onClick={check}>
+        {checking ? 'Lekérdezés…' : 'Állapot a TikTokon'}
+      </button>{' '}
+      <button type="button" className="ghost small" disabled={busy} onClick={() => onRetry(kind)}>
+        Újra feltölti
+      </button>
+      {res && (
+        <div className="mini-muted" style={{ fontSize: 13 }} role="status">
+          {res.ok
+            ? `TikTok: ${TT_STATUS[res.status] || res.status || 'ismeretlen állapot'}${res.failReason ? ` (ok: ${res.failReason})` : ''}.`
+            : `A TikTok nem adott állapotot: ${res.error || 'hiba'}${res.message ? ` (${res.message})` : ''}.`}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PlatformList({ status, onUnlock, busy, kind, onTtRetry }) {
   return (
     <ul style={{ margin: '6px 0 10px', paddingLeft: 20, fontSize: 14, lineHeight: 1.7 }}>
       {Object.entries(NAMES).map(([p, name]) => {
@@ -55,6 +94,7 @@ function PlatformList({ status, onUnlock, busy }) {
             {s?.id ? (
               <>
                 {p === 'tt' ? 'piszkozat feltöltve' : 'kiment'} ({huDateTime(s.postedAt)})
+                {p === 'tt' && <TikTokCheck id={s.id} kind={kind} busy={busy} onRetry={onTtRetry} />}
                 {s.url && (
                   <>
                     {' · '}
@@ -159,6 +199,16 @@ export default function AdminVideos() {
     load();
   }
 
+  // TikTok: a kész-jelzés törlése, hogy a következő futás újra feltöltse
+  async function ttRetry(kind) {
+    if (!confirm('TikTok: a következő futás újra feltölti a videót piszkozatként. Csak akkor kérd, ha a piszkozat nem jött meg (különben kétszer lesz meg). Mehet?')) return;
+    setBusy(true);
+    const r = await fetch('/api/admin/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'tt-retry', kind }) });
+    setBusy(false);
+    setMsg(r.ok ? { ok: true, text: 'TikTok: a következő futás újra feltölti. Indítsd el kézzel a GitHub Actions fülön (dry_run nélkül).' } : { ok: false, text: 'Nem sikerült.' });
+    load();
+  }
+
   if (!state) return <div className="card">Betöltés…</div>;
   const { week } = state;
   return (
@@ -188,7 +238,7 @@ export default function AdminVideos() {
           <b>Napi Titkosírás videó ({dot(state.daily.date)})</b>
           <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Naponta reggel 8 és 9 óra között készül.{state.daily.music ? ` Zene: ${state.daily.music}` : ''}</p>
           <Late late={state.daily.late} dueAt={state.daily.dueAt} workflow="Napi Titkosírás videó" />
-          <PlatformList status={state.daily.status} busy={busy} onUnlock={(p) => unlock('daily', p)} />
+          <PlatformList status={state.daily.status} busy={busy} onUnlock={(p) => unlock('daily', p)} kind="daily" onTtRetry={ttRetry} />
           {state.daily.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
           {state.daily.caption && <CopyBox text={state.daily.caption} label="A napi TikTok-poszt szövege" />}
         </div>
@@ -198,7 +248,7 @@ export default function AdminVideos() {
         <b>Heti összefoglaló ({dot(week.from)}-{dot(week.to)})</b>
         <p className="mini-muted" style={{ fontSize: 13, margin: '4px 0 0' }}>Minden hétfőn délután készül.{week.music ? ` Zene: ${week.music}` : ''}</p>
         <Late late={week.late} dueAt={week.dueAt} workflow="Heti videó" />
-        <PlatformList status={week.status} busy={busy} onUnlock={(p) => unlock('week', p)} />
+        <PlatformList status={week.status} busy={busy} onUnlock={(p) => unlock('week', p)} kind="week" onTtRetry={ttRetry} />
         {week.status?.tt?.id && <p style={{ fontSize: 14, margin: '0 0 6px' }}>TikTok: nyisd meg az alkalmazásban az értesítést, másold be a szöveget, és tedd közzé.</p>}
         <CopyBox text={week.caption} label="A heti TikTok-poszt szövege" />
       </div>
