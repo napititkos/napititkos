@@ -1,4 +1,4 @@
-import { isXmasDate } from '../../lib/xmas';
+import { seasonFor } from '../../lib/season';
 import { OG, OG_SIZE, renderWordmark } from '../../lib/ogWordmark';
 
 export const runtime = 'nodejs';
@@ -10,5 +10,5 @@ export const contentType = 'image/png';
 
 // A játék saját megosztási képe (a fejléc feliratával).
 export default async function Image() {
-  return renderWordmark({ ...OG.mini, xmas: isXmasDate() });
+  return renderWordmark({ ...OG.mini, xmas: seasonFor() });
 }

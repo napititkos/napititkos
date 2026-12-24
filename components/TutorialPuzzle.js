@@ -40,7 +40,7 @@ export default function TutorialPuzzle({ task, solved, onSolved, hideShuffle = f
             setManual(true);
             setCoach('intro');
           }}>
-          <img src="/logo-96.png" alt="" aria-hidden="true" width={34} height={34} />
+          <img src="/logo-96.webp" alt="" aria-hidden="true" width={34} height={34} />
         </button>
       </div>
       {/* A mentett állapot betöltésekor (megoldva) újraépül, hogy a megfejtés és a tippek látsszanak. */}

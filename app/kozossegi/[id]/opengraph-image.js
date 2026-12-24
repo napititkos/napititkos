@@ -1,6 +1,6 @@
 import { renderSocialCard } from '../../../lib/socialCard';
 import { communityTitkos } from '../../../lib/sharedPuzzle';
-import { isXmasDate } from '../../../lib/xmas';
+import { seasonFor } from '../../../lib/season';
 import { OG, OG_SIZE, renderWordmark } from '../../../lib/ogWordmark';
 
 export const runtime = 'nodejs';
@@ -13,6 +13,6 @@ export const contentType = 'image/png';
 export default async function Image({ params }) {
   const { id } = await params;
   const p = await communityTitkos(id);
-  if (!p) return renderWordmark({ ...OG.napi, xmas: isXmasDate() });
-  return renderSocialCard({ entry: { clue: p.clue, answer: p.answer, shownDate: String(p.createdAt || '').slice(0, 10), submittedBy: p.submittedBy }, format: 'fb', dayNumber: p.number, theme: 'light', xmas: isXmasDate() });
+  if (!p) return renderWordmark({ ...OG.napi, xmas: seasonFor() });
+  return renderSocialCard({ entry: { clue: p.clue, answer: p.answer, shownDate: String(p.createdAt || '').slice(0, 10), submittedBy: p.submittedBy }, format: 'fb', dayNumber: p.number, theme: 'light', xmas: seasonFor() });
 }

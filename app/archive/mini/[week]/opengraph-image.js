@@ -1,6 +1,6 @@
 import { renderArchiveCard } from '../../../../lib/socialCard';
 import { archiveMini } from '../../../../lib/sharedPuzzle';
-import { isXmasDate } from '../../../../lib/xmas';
+import { seasonFor } from '../../../../lib/season';
 import { OG, OG_SIZE, renderWordmark } from '../../../../lib/ogWordmark';
 import { weekLabel } from '../../../../lib/isoWeek';
 
@@ -14,6 +14,6 @@ export const contentType = 'image/png';
 export default async function Image({ params }) {
   const { week } = await params;
   const p = await archiveMini(week);
-  if (!p) return renderWordmark({ ...OG.mini, xmas: isXmasDate() });
-  return renderArchiveCard({ kind: 'mini', title: `Heti Mini #${p.number}`, sub: weekLabel(week), by: p.author, shape: p.shape, xmas: isXmasDate(week) });
+  if (!p) return renderWordmark({ ...OG.mini, xmas: seasonFor() });
+  return renderArchiveCard({ kind: 'mini', title: `Heti Mini #${p.number}`, sub: weekLabel(week), by: p.author, shape: p.shape, xmas: seasonFor(week) });
 }

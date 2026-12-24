@@ -185,7 +185,7 @@ export default function RamCoach({ target, place = 'below', children, okLabel = 
         />
       )}
       <div className="coach-wrap" ref={wrapRef} style={{ ...style, visibility: settled ? 'visible' : 'hidden' }} role="dialog" aria-live="polite" aria-label="A kos üzenete">
-        <img className="coach-ram" src="/logo-96.png" alt="" aria-hidden="true" width={44} height={44} />
+        <img className="coach-ram" src="/logo-96.webp" alt="" aria-hidden="true" width={44} height={44} />
         <div className="coach-bubble">
           <CoachTail />
           <div className="coach-text">{children}</div>

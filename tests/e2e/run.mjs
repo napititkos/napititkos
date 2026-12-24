@@ -99,6 +99,8 @@ try {
       GITHUB_API_BASE: 'http://127.0.0.1:3196',
       SOCIAL_POLL_MS: '10',
       MINI_START: '2020-01-06',
+      // a főoldal előnézete gyorsítótár nélkül (a teszt menet közben cseréli a mai rejtvényt)
+      HOME_CACHE_SECONDS: '0',
       NEXT_TELEMETRY_DISABLED: '1',
     }
   );

@@ -1,4 +1,5 @@
 import './globals.css';
+import { SEASON_INLINE_JS } from '../lib/season';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
 import AchievementsModal from '../components/AchievementsModal';
@@ -19,9 +20,12 @@ import localFont from 'next/font/local';
 // A betűtípus-fájlok a repóban vannak (app/fonts, SIL Open Font License), így a build
 // semmilyen külső szervert nem hív (a CI nem bukhat el a Google Fonts elérhetőségén), és
 // a látogatók IP-címe sem kerül a Google-hoz (GDPR). Latin + latin-ext karakterkészlet
-// (a magyar ő és ű betűkhöz), változtatható vastagságú (variable) fájlok.
-const fredoka = localFont({ src: './fonts/fredoka.woff2', weight: '300 700', display: 'swap', variable: '--font-fredoka' });
-const baloo = localFont({ src: './fonts/baloo2.woff2', weight: '400 800', display: 'swap', variable: '--font-baloo' });
+// (a magyar ő és ű betűkhöz), változtatható vastagságú (variable) fájlok. A gyorsabb betöltésért a
+// fájlok a latin és latin-ext betűkre és néhány jelre szűkítve (fonttools), a Fredoka a használt
+// 600-700 vastagságra és normál szélességre.
+const fredoka = localFont({ src: './fonts/fredoka.woff2', weight: '600 700', display: 'swap', variable: '--font-fredoka' });
+// A Baloo csak címekhez és számokhoz kell (a főoldalon nem): nem töltődik előre, ha nem kell.
+const baloo = localFont({ src: './fonts/baloo2.woff2', weight: '400 800', display: 'swap', variable: '--font-baloo', preload: false });
 const nunito = localFont({ src: './fonts/nunito.woff2', weight: '200 1000', display: 'swap', variable: '--font-nunito' });
 
 // A böngésző (és a telepített alkalmazás) mindkét színsémát ismerje: így a háttér, a görgetősáv és
@@ -66,14 +70,10 @@ export default function RootLayout({ children }) {
             __html: 'html{background:#F0F0FC;color-scheme:light dark}@media (prefers-color-scheme:dark){html{background:#16121E}}',
           }}
         />
-        {/* Karácsonyi kinézet december 1. és 25. között (budapesti idő szerint; a ?xmas=1 / ?xmas=0
-            paraméterrel kipróbálható). Még a festés előtt dől el, így nem villan. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var q=new URLSearchParams(location.search).get('xmas');var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',month:'2-digit',day:'2-digit'}).format(new Date()).split('-');var on=q==='1'||(q!=='0'&&p[0]==='12'&&+p[1]<=25);if(on)document.documentElement.classList.add('xmas')}catch(e){}",
-          }}
-        />
+        {/* Alkalmi kinézet (karácsony, szilveszter és születésnap, halloween, húsvét, Pride hónap; lásd
+            lib/season.js). Még a festés előtt dől el (egyetlen dátumlekérdezés), így nem villan és
+            nem lassít; ?season=<név> vagy ?season=none paraméterrel kipróbálható. */}
+        <script dangerouslySetInnerHTML={{ __html: SEASON_INLINE_JS }} />
         {/* Az admin gomb az első megjelenéstől a helyén legyen (ne villanjon fel oldalváltáskor). */}
         <script
           dangerouslySetInnerHTML={{

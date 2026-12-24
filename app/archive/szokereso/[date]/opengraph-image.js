@@ -1,6 +1,6 @@
 import { renderArchiveCard } from '../../../../lib/socialCard';
 import { archiveSzo } from '../../../../lib/sharedPuzzle';
-import { isXmasDate } from '../../../../lib/xmas';
+import { seasonFor } from '../../../../lib/season';
 import { OG, OG_SIZE, renderWordmark } from '../../../../lib/ogWordmark';
 import { huDate } from '../../../../lib/format';
 
@@ -14,6 +14,6 @@ export const contentType = 'image/png';
 export default async function Image({ params }) {
   const { date } = await params;
   const p = await archiveSzo(date);
-  if (!p) return renderWordmark({ ...OG.szo, xmas: isXmasDate() });
-  return renderArchiveCard({ kind: 'szo', title: `Szókereső #${p.number}`, sub: huDate(date), level: p.level, grid: p.grid, xmas: isXmasDate(date) });
+  if (!p) return renderWordmark({ ...OG.szo, xmas: seasonFor() });
+  return renderArchiveCard({ kind: 'szo', title: `Szókereső #${p.number}`, sub: huDate(date), level: p.level, grid: p.grid, xmas: seasonFor(date) });
 }

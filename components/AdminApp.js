@@ -1,4 +1,5 @@
 'use client';
+import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { enumerationFor, splitAnswerWords } from '../lib/format';
 import { HL_TYPES, clueTokens } from '../lib/clue';
@@ -18,19 +19,25 @@ const HINT_TYPES = [
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
-function capitalizeFirst(str) {
-  if (!str) return str;
-  return str.charAt(0).toUpperCase() + str.slice(1);
+// Nagy kezdőbetű, megengedően: csak akkor, amikor az üres mezőbe az első betű bekerül. Utána a
+// kezdőbetű szabadon átírható (kisbetűre is), és a kurzor sem ugrik el (a gépelés közbeni
+// átalakítás a mező végére dobta a kurzort, ha az elejét javította valaki).
+function capitalizeFirst(next, prev = '') {
+  if (!next || String(prev || '').trim()) return next;
+  const i = next.search(/\S/);
+  return i < 0 ? next : next.slice(0, i) + next.charAt(i).toUpperCase() + next.slice(i + 1);
 }
 
-function emptyEntry() {
+function emptyEntry(by = null) {
   return {
     id: generateId(),
     clue: '',
     answer: '',
     answerWords: [''],
     parHints: 3,
-    submittedBy: '',
+    // a beküldő neve alapból a bejelentkezett admin neve (átírható vagy törölhető); e-mail nem kerül
+    // mellé, mert az a közösségi beküldésekhez tartozik
+    submittedBy: by?.name || '',
     submittedByEmail: '',
     scheduledDate: '',
     hints: {
@@ -381,6 +388,7 @@ export default function AdminApp({ section = 'home' }) {
 
   // Belépés lépései: 1) bejelentkezett fiók, 2) admin jog a fiókon, 3) admin jelszó
   // (ez indítja a 8 órás admin munkamenetet, a fiókhoz kötve).
+  const { data: session } = useSession();
   const [access, setAccess] = useState('loading'); // loading | login | forbidden | password | ok
   async function checkAccess() {
     try {
@@ -446,7 +454,7 @@ export default function AdminApp({ section = 'home' }) {
 
   function addEntry() {
     setDirty(true);
-    const fresh = emptyEntry();
+    const fresh = emptyEntry(session?.user ? { name: session.user.name || String(session.user.email || '').split('@')[0] } : null);
     setEntries((prev) => [...prev, fresh]);
     setExpandedId(fresh.id);
     setJustAddedId(fresh.id);
@@ -614,7 +622,7 @@ export default function AdminApp({ section = 'home' }) {
                   <label className="field-label">A Titkosírás szövege</label>
                   <textarea
                     value={e.clue}
-                    onChange={(ev) => updateEntry(ei, (en) => ({ ...en, clue: capitalizeFirst(ev.target.value) }))}
+                    onChange={(ev) => updateEntry(ei, (en) => ({ ...en, clue: capitalizeFirst(ev.target.value, en.clue) }))}
                     placeholder="A rejtvény szövege (a karakterszámot ne írd bele, azt automatikusan hozzáadjuk)…"
                   />
 
@@ -740,7 +748,7 @@ export default function AdminApp({ section = 'home' }) {
                               ...en,
                               hints: {
                                 ...en.hints,
-                                [h.key]: { ...en.hints[h.key], text: capitalizeFirst(ev.target.value) },
+                                [h.key]: { ...en.hints[h.key], text: capitalizeFirst(ev.target.value, en.hints[h.key]?.text) },
                               },
                             }))
                           }
@@ -798,7 +806,7 @@ export default function AdminApp({ section = 'home' }) {
                       value={e.lookup?.text || ''}
                       placeholder="Pl. egy rövid ismeretterjesztő mondat, ami segít elindulni…"
                       onChange={(ev) =>
-                        updateEntry(ei, (en) => ({ ...en, lookup: { ...(en.lookup || {}), text: capitalizeFirst(ev.target.value) } }))
+                        updateEntry(ei, (en) => ({ ...en, lookup: { ...(en.lookup || {}), text: capitalizeFirst(ev.target.value, en.lookup?.text) } }))
                       }
                     />
                     <input

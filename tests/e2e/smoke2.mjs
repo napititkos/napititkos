@@ -1,5 +1,6 @@
 // Helyi végpontok közötti próba II.: rejtvény-kiadás, rotáció, ranglista, statisztika, validáció,
 // fiókkezelés, korlátok. (futtatás: npm run test:e2e)
+import { seasonFor } from '../../lib/season.js';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -2200,7 +2201,7 @@ section('Heti összesítő videó (Reels): adat-végpont a renderelőnek');
   check('a szavak a tipptípusokkal (kikapcsolt tipp nélkül), az enumeráció a szövegből lekerül', p0.tokens[0].m?.[0] === 'definicio' && p0.tokens.find((t) => t.w === 1)?.m?.[0] === 'indikator' && !p0.tokens.find((t) => t.w === 2)?.m && !p0.tokens.some((t) => t.t.includes('(4)')) && p0.enumeration === '(4)', JSON.stringify(p0.tokens.slice(0, 5)));
   check('az élő listában javított rejtvény a javított szöveggel és megfejtéssel', j.puzzles[2].answer === 'JAVÍTOTT' && j.puzzles[2].tokens[0].t === 'Szerdai');
   check('feliratok: dátumtartomány, a mai titkosírás linkje hozzászólásban, az Instagramon link nélkül', j.captions.fb.includes(`${from.replace(/-/g, '.')}.`) && /\/titkosiras$/.test(j.captions.fbComment) && !/https?:\/\//.test(j.captions.ig));
-  check('karácsonyi időszak a mai nap szerint', j.xmas === (budapestToday.slice(5, 7) === '12' && Number(budapestToday.slice(8)) <= 25));
+  check('alkalmi kinézet (pl. karácsony) a mai nap szerint', j.xmas === seasonFor(budapestToday), String(j.xmas));
   // a mai rejtvény a videó végére: megfejtés és tipp-kiemelés nélkül
   {
     const h2 = JSON.parse((await redis.get('rotation:history')) || '[]');
@@ -2482,7 +2483,7 @@ section('Napi titkosírás videó (naponta; a tesztben 2 naponta): adatok a rend
   check('napi videó: a rejtvényben nincs megfejtés és tipp-jelölés, van sorszám és dátum (számozott hónappal)', j.puzzle && j.puzzle.enumeration === '(5)' && !('answer' in j.puzzle) && !JSON.stringify(j).includes('TITOK') && j.puzzle.tokens.every((t) => !t.m) && j.puzzle.dayNumber > 0 && /^\d{4}\. \d{2}\. \d{2}\.$/.test(j.puzzle.longDate), JSON.stringify(j.puzzle));
   const tags = j.captions.tt.match(/#[^\s#]+/g) || []; // a sorszám (#123) is hashtagnek számít
   check('napi videó feliratai: link csak hozzászólásban (FB, IG), TikTokon legfeljebb 5 hashtag', /\/titkosiras$/.test(j.captions.fbComment) && /\/titkosiras$/.test(j.captions.igComment) && !/https?:\/\//.test(j.captions.fb) && !/https?:\/\//.test(j.captions.ig) && tags.length <= 5, j.captions.tt);
-  check('napi videó: karácsonyi időszak a dátum szerint', j.xmas === (budapestToday.slice(5, 7) === '12' && Number(budapestToday.slice(8)) <= 25));
+  check('napi videó: alkalmi kinézet (pl. karácsony) a dátum szerint', j.xmas === seasonFor(budapestToday), String(j.xmas));
   rr = await dget(`?date=${addDays(budapestToday, 1)}`); check('napi videó: jövőbeli nap nem kérhető: 400', rr.status === 400);
   rr = await dget('?date=nem-datum'); check('napi videó: hibás dátum: 400', rr.status === 400);
   rr = await dget(`?date=${addDays(budapestToday, -1)}`); j = await rr.json();
@@ -2593,6 +2594,26 @@ section('Főoldal: a mai titkosírás szövege a csempén (megfejtés nélkül),
   await redis.hdel('szolanc:sched', budapestToday);
   if (savedH == null) await redis.del('rotation:history'); else await redis.set('rotation:history', savedH);
   if (savedL == null) await redis.del('puzzles:list'); else await redis.set('puzzles:list', savedL);
+}
+
+section('Alkalmi kinézetek (karácsony, szilveszter és születésnap, halloween, húsvét, Pride)');
+{
+  const html = await (await fetch(BASE + '/')).text();
+  check('a fejléc szkriptje a festés előtt dönti el az alkalmat (egy dátumlekérdezés, minden alkalom benne)', /season-'\+s/.test(html) && /xmas\|party\|halloween\|easter\|pride/.test(html) && (html.split('</head>')[0].match(/Intl\.DateTimeFormat/g) || []).length === 1, '');
+  check('a kos helyén egyetlen alkalmi elem (háttérképként, csak az aznapi töltődik le), nincs több kép', html.includes('site-logo-season') && !html.includes('logo-xmas-96'), '');
+  for (const f of ['logo-xmas-192.webp', 'logo-halloween-384.webp', 'logo-easter-192.webp', 'logo-party-384.webp', 'logo-96.webp']) {
+    const r = await fetch(BASE + '/' + f);
+    check(`alkalmi és szokásos kos képe elérhető (WebP): ${f}`, r.status === 200 && (r.headers.get('content-type') || '').includes('webp'), `(${r.status})`);
+  }
+  const hist = JSON.parse((await redis.get('rotation:history')) || '[]');
+  const d = hist.length ? hist[hist.length - 1].shownDate : '';
+  if (d) {
+    for (const s of ['halloween', 'easter', 'party', 'pride']) {
+      const r = await fetch(BASE + `/api/social/card?d=${d}&f=fb&t=light&season=${s}`);
+      const buf = Buffer.from(await r.arrayBuffer());
+      check(`a poszt képe az alkalom szerint is elkészül: ${s}`, r.status === 200 && buf.slice(1, 4).toString() === 'PNG', `(${r.status})`);
+    }
+  }
 }
 
 section('Adatvédelem és feltételek: a YouTube API Szolgáltatások kötelező tájékoztatása');

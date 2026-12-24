@@ -404,38 +404,41 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
       )}
       {!solved && (
         <div className={`sudoku-pad p${N}`} aria-label="Számbillentyűzet">
-          {/* 6x6: 1 2 3 Törlés / 4 5 6 Vissza / Jegyzet. 9x9: 1-5 Törlés / 6-9 Vissza / Jegyzet
-              (hat oszlop, hogy mobilon a rács alatt kiférjen). */}
+          {/* 6x6: 1 2 3 Jegyzet / 4 5 6 Kijelölés / Törlés, Vissza. 9x9: 1-5 Jegyzet / 6-9 Kijelölés /
+              Törlés, Vissza (hat oszlop, hogy mobilon a rács alatt kiférjen). A gombok színe a
+              funkciójukhoz tartozik: a Jegyzet és a Kijelölés kapcsoló (bekapcsolva kiemelve), a Törlés és
+              a Vissza a halvány kiemelésű. */}
           {(N === 9 ? [1, 2, 3, 4, 5] : [1, 2, 3]).map((d) => (
             <button key={d} type="button" className={`sudoku-key${complete.has(d) ? ' complete' : ''}`} onClick={() => put(d)} aria-label={complete.has(d) ? `${d} (mind beírva)` : undefined}>
               {d}
             </button>
           ))}
-          <button type="button" className="sudoku-key alt" onClick={() => put(0)} aria-label="Törlés">
-            <span aria-hidden="true">✕</span>
-            <small>Törlés</small>
+          <button type="button" className={`sudoku-key note cellbtn${noteMode ? ' on' : ''}`} aria-pressed={noteMode} onClick={() => setNoteMode((m) => !m)}>
+            <span aria-hidden="true">✎</span>
+            <small>Jegyzet</small>
           </button>
           {(N === 9 ? [6, 7, 8, 9] : [4, 5, 6]).map((d) => (
             <button key={d} type="button" className={`sudoku-key${complete.has(d) ? ' complete' : ''}`} onClick={() => put(d)} aria-label={complete.has(d) ? `${d} (mind beírva)` : undefined}>
               {d}
             </button>
           ))}
-          <button type="button" className="sudoku-key alt undo" onClick={undo} aria-label="Vissza" disabled={!history.length}>
-            <span aria-hidden="true">↶</span>
-            <small>Vissza</small>
-          </button>
-          {/* Fél-fél szélességben: Jegyzet és Kijelölés (több cella egyszerre); bekapcsolva kiemelve. */}
-          <button type="button" className={`sudoku-key note half${noteMode ? ' on' : ''}`} aria-pressed={noteMode} onClick={() => setNoteMode((m) => !m)}>
-            <span aria-hidden="true">✎</span> Jegyzet
-          </button>
-          <button type="button" className={`sudoku-key note half multi${multiMode ? ' on' : ''}`} aria-pressed={multiMode} onClick={toggleMulti}>
+          <button type="button" className={`sudoku-key note cellbtn multi${multiMode ? ' on' : ''}`} aria-pressed={multiMode} onClick={toggleMulti}>
             <svg className="sudoku-multi-ico" viewBox="0 0 16 16" aria-hidden="true">
               <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2" fill="currentColor" />
               <rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
               <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
               <rect x="9" y="9" width="5.5" height="5.5" rx="1.2" fill="currentColor" />
-            </svg>{' '}
-            Kijelölés
+            </svg>
+            <small>Kijelölés</small>
+          </button>
+          {/* Fél-fél szélességben: Törlés és Vissza. */}
+          <button type="button" className="sudoku-key alt half" onClick={() => put(0)} aria-label="Törlés">
+            <span aria-hidden="true">✕</span>
+            <small>Törlés</small>
+          </button>
+          <button type="button" className="sudoku-key alt undo half" onClick={undo} aria-label="Vissza" disabled={!history.length}>
+            <span aria-hidden="true">↶</span>
+            <small>Vissza</small>
           </button>
           {/* A tábla törlése: minden beírt szám és jegyzet törlődik (a Vissza gombbal visszahozható).
               Megfejtés után a billentyűzettel együtt eltűnik. */}

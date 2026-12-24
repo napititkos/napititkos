@@ -2,14 +2,15 @@
 // az idő tiszta függvénye (window.seek(t)), így a renderelés determinisztikus.
 // Felépítés: nyitókép (napititkos.hu, a játék neve, KISOKOS, a rész címe) → a tábla és alatta a kos
 // buboréka, lépésenként ("beat") új felirattal és mozgással → zárókép (Próbáld ki te is!).
-import { PALETTES, PALETTES_XMAS, HL, LABELS, W, H } from './template.mjs';
+import { HL, LABELS, W, H, seasonPalette } from './template.mjs';
 import { HOW } from '../../lib/tutorialReel.js';
 
 export function buildTutorialHtml({ data, theme, xmas, fonts, logo, grid = null }) {
-  const C = (xmas ? PALETTES_XMAS : PALETTES)[theme] || PALETTES.dark;
+  const C = seasonPalette(theme, xmas);
   const hl = HL[theme] || HL.dark;
   // A KISOKOS címke a honlap elsődleges gombszínével (fehér betűvel mindkét témában jól olvasható).
-  const pillBg = xmas ? (theme === 'dark' ? '#B5404C' : '#A8323F') : '#8E4C80';
+  const sn = xmas === true ? 'xmas' : xmas || '';
+  const pillBg = sn === 'xmas' ? (theme === 'dark' ? '#B5404C' : '#A8323F') : { halloween: '#B04A10', party: '#2B55B5', easter: '#BC3C74' }[sn] || '#8E4C80';
   const payload = JSON.stringify({ data, theme, xmas, C, hl, LABELS, grid, how: HOW }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="hu"><head><meta charset="utf-8">
@@ -626,7 +627,7 @@ const snow = document.getElementById('snow'); const sctx = snow.getContext('2d')
 { let s = 11; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 70; i++) flakes.push({ x: rnd() * 1080, y: rnd() * 1920, z: 10 + rnd() * 22, v: 40 + rnd() * 70, a: rnd() * 6.28, w: 20 + rnd() * 40 }); }
 function drawSnow(t) {
-  sctx.clearRect(0, 0, 1080, 1920); if (!xmas) return;
+  sctx.clearRect(0, 0, 1080, 1920); if (xmas !== true && xmas !== 'xmas') return;
   sctx.strokeStyle = C.soft; sctx.globalAlpha = 0.35; sctx.lineCap = 'round';
   for (const f of flakes) { const y = (f.y + t * f.v) % 2000 - 40; const x = f.x + Math.sin(t * 0.8 + f.a) * f.w; const r = f.z / 2; sctx.lineWidth = Math.max(1.4, f.z / 12);
     sctx.save(); sctx.translate(x, y); sctx.rotate(t * 0.3 + f.a); for (let k = 0; k < 3; k++) { sctx.rotate(Math.PI / 3); sctx.beginPath(); sctx.moveTo(-r, 0); sctx.lineTo(r, 0); sctx.stroke(); } sctx.restore(); }
