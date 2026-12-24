@@ -52,7 +52,7 @@ const res = await fetch(`${api}?${q}`, { headers: auth, signal: AbortSignal.time
 const data = await res.json().catch(() => ({}));
 if (!res.ok) fail(`Az adatok lekérése nem sikerült: HTTP ${res.status} ${JSON.stringify(data)}`);
 if (daily) {
-  log(`Nap: ${data.date}, esedékes: ${data.due ? 'igen' : 'nem'}, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
+  log(`Nap: ${data.date}, esedékes: ${data.due ? 'igen' : 'nem'}, alkalmi kinézet: ${data.xmas || 'nincs'}`);
   if (!data.due && !force && !dry) {
     log('Ma nincs napi videó (3 naponta megy).');
     process.exit(0);
@@ -62,7 +62,7 @@ if (daily) {
     process.exit(0);
   }
 } else {
-  log(`Hét: ${data.from} - ${data.to}, ${data.puzzles.length} rejtvény, karácsonyi: ${data.xmas ? 'igen' : 'nem'}`);
+  log(`Hét: ${data.from} - ${data.to}, ${data.puzzles.length} rejtvény, alkalmi kinézet: ${data.xmas || 'nincs'}`);
   if (data.puzzles.length < MIN_PUZZLES) {
     log(`Túl kevés rejtvény (${data.puzzles.length}), ezen a héten nincs videó.`);
     process.exit(0);
@@ -137,11 +137,11 @@ for (const p of platforms) {
   // a napi videó kinézete a témától független (cirkuszi, világos)
   const theme = daily ? 'light' : data.themes?.[p] === 'light' ? 'light' : 'dark';
   const silent = p === 'tt' && process.env.REEL_TIKTOK_NEMA === '1';
-  const file = path.join(outDir, `${baseName}-${theme}${data.xmas ? '-karacsony' : ''}${silent ? '-nema' : ''}.mp4`);
+  const file = path.join(outDir, `${baseName}-${theme}${data.xmas ? `-${data.xmas === true ? 'karacsony' : data.xmas}` : ''}${silent ? '-nema' : ''}.mp4`);
   const coverFile = file.replace(/\.mp4$/, '-borito.png');
   if (!fs.existsSync(file)) {
     log(`Renderelés (${theme}${silent ? ', zene nélkül' : ''})...`);
-    const r = await renderReel({ data: daily ? data.puzzle : data, kind: daily ? 'daily' : 'week', out: file, coverOut: coverFile, theme, xmas: !!data.xmas, music: silent ? { file: null } : music, log });
+    const r = await renderReel({ data: daily ? data.puzzle : data, kind: daily ? 'daily' : 'week', out: file, coverOut: coverFile, theme, xmas: data.xmas === true ? 'xmas' : data.xmas || '', music: silent ? { file: null } : music, log });
     fs.writeFileSync(`${file}.borito`, String(r.cover));
   }
   files[p] = file;

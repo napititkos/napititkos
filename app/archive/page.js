@@ -309,9 +309,9 @@ export default function ArchivePage() {
                                       ) : (
                                         /* A rejtvényre kattintva a saját oldala nyílik meg (a listán kívül). */
                                         <a className="community-head archive-head-compact" href={`/archive/titkosiras/${it.shownDate}`}>
-                                          {/* Kicsinyítve csak a kérdés látszik; ha megfejtette, jobbra egy pipa. */}
+                                          {/* Kicsinyítve csak a kérdés látszik; jobbra a megfejtve-doboz (pipával, vagy üresen). */}
                                           <ClueLine text={`${stripEnum(it.clue)} ${enumerationFor(it.answer)}`} className="community-clue" lines={8} />
-                                          {solved && <SolvedMark />}
+                                          <SolvedMark done={solved} />
                                         </a>
                                       )}
                                       {isPlaying && (

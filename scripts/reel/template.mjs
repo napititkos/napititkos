@@ -18,6 +18,13 @@ export const PALETTES_XMAS = {
   light: { paper: '#F3F6F2', card: '#FFFFFF', line: '#CFE2D3', tile: '#B9D6C0', ink: '#1F1A2B', soft: '#4D5E52', accent: '#9E2A37', iras: '#C24A57', dot: '#CFE2D3' },
   dark: { paper: '#131A16', card: '#1B2520', line: '#2E4A38', tile: '#3E5E4A', ink: '#F0F4F0', soft: '#B9CDBF', accent: '#F3A3AB', iras: '#E58C95', dot: '#1F2D25' },
 };
+import { SEASON_THEMES } from '../../lib/seasonPalettes.js';
+// Az alkalom (lib/season.js) színei a videóhoz; a régi true a karácsonyi.
+export function seasonPalette(theme, xmas) {
+  const s = xmas === true ? 'xmas' : typeof xmas === 'string' ? xmas : '';
+  const set = s === 'xmas' ? PALETTES_XMAS : SEASON_THEMES[s] || PALETTES;
+  return set[theme] || set.dark;
+}
 export const HL = {
   light: { definicio: ['#DCEFF6', '#2F6F84'], indikator: ['#FBE6D8', '#965935'], fodder: ['#E6E4FA', '#5B56A0'] },
   dark: { definicio: ['#26434E', '#A9DDEC'], indikator: ['#4B3729', '#F2C9A8'], fodder: ['#36345B', '#CFCBF5'] },
@@ -29,7 +36,7 @@ export const ORDER = ['fodder', 'indikator', 'definicio'];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function buildHtml({ data, theme, xmas, fonts, logo, grid = null }) {
-  const C = (xmas ? PALETTES_XMAS : PALETTES)[theme] || PALETTES.dark;
+  const C = seasonPalette(theme, xmas);
   const hl = HL[theme] || HL.dark;
   const payload = JSON.stringify({ data, theme, xmas, C, hl, LABELS, ORDER, grid }).replace(/</g, '\\u003c');
   return `<!doctype html>
@@ -455,7 +462,7 @@ const flakes = [];
   for (let i = 0; i < 70; i++) flakes.push({ x: rnd() * 1080, y: rnd() * 1920, z: 10 + rnd() * 22, v: 40 + rnd() * 70, a: rnd() * 6.28, w: 20 + rnd() * 40 }); }
 function drawSnow(t) {
   sctx.clearRect(0, 0, 1080, 1920);
-  if (!xmas) return;
+  if (xmas !== true && xmas !== 'xmas') return; // csak karácsonykor havazik
   sctx.strokeStyle = C.soft; sctx.globalAlpha = 0.35; sctx.lineCap = 'round';
   for (const f of flakes) {
     const y = (f.y + t * f.v) % 2000 - 40;

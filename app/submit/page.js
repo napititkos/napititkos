@@ -137,7 +137,7 @@ export default function SubmitPage() {
     return (
       <div className="wrap">
         <h1 className="page-title">Közösségi rejtvény beküldése</h1>
-        <div className="card">Betöltés…</div>
+        <div className="card page-loading">Betöltés…</div>
       </div>
     );
   }

@@ -9,6 +9,7 @@
 // szól, a végén elhalkul (REEL_FADE_OUT másodperc, alapból 3); REEL_MUSIC=none esetén néma.
 // Az adat a /api/social/reel válasza (vagy annak puzzles/from/to része).
 // Függőségek: puppeteer-core (REEL_DEPS mappából vagy a projektből), Chrome (CHROME_PATH), ffmpeg.
+import { SEASON_LOGO } from '../../lib/seasonPalettes.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -69,13 +70,17 @@ export function audioArgs({ file, start, fade }, duration, sfxFile = null) {
 const dot = (d) => `${String(d).replace(/-/g, '.')}.`;
 
 // A videó HTML-je: kind = 'week' (heti összefoglaló) vagy 'tutorial' (Kisokos-epizód).
+const seasonName = (x) => (x === true ? 'xmas' : typeof x === 'string' ? x : '');
 function pageHtml({ data, theme, xmas, kind = 'week', grid = null }) {
+  // a teljes betűkészletek (a honlapé szűkített, lásd app/layout.js)
   const fonts = {
-    fredoka: fs.readFileSync(path.join(root, 'app/fonts/fredoka.woff2')).toString('base64'),
-    nunito: fs.readFileSync(path.join(root, 'app/fonts/nunito.woff2')).toString('base64'),
+    fredoka: fs.readFileSync(path.join(root, 'scripts/reel/fonts/fredoka.woff2')).toString('base64'),
+    nunito: fs.readFileSync(path.join(root, 'scripts/reel/fonts/nunito.woff2')).toString('base64'),
   };
-  const logoFile = xmas ? 'public/logo-xmas-384.png' : 'public/logo-384.png';
-  const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: xmas ? 424 / 384 : 1 };
+  // az alkalmi kos (lib/season.js): karácsonykor sapkás, halloweenkor szellemes stb.
+  const L = SEASON_LOGO[seasonName(xmas)];
+  const logoFile = L ? `public/${L.file}` : 'public/logo-384.png';
+  const logo = { src: `data:image/png;base64,${fs.readFileSync(path.join(root, logoFile)).toString('base64')}`, ratio: L ? L.ratio : 1 };
   // a napi videó nehézségskálájának emojija (képként, hogy ne függjön a gép emoji betűtípusától)
   const lvl = kind === 'daily' ? Number(data?.difficulty) : 0;
   const emoji = lvl >= 1 && lvl <= 5 ? `data:image/png;base64,${fs.readFileSync(path.join(root, `scripts/reel/emoji/nehezseg-${lvl}.png`)).toString('base64')}` : null;
@@ -218,10 +223,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else data = JSON.parse(fs.readFileSync(args.shift(), 'utf8'));
   if (args[0] === '--still') {
     const [, t, out, theme, x] = args;
-    await renderStill({ data, t: String(t).includes(',') ? String(t).split(',').map(Number) : Number(t), out, theme, xmas: x === '1', kind });
+    await renderStill({ data, t: String(t).includes(',') ? String(t).split(',').map(Number) : Number(t), out, theme, xmas: x === '1' ? 'xmas' : x && x !== '0' ? x : '', kind });
   } else {
     const [out, theme, x] = args;
-    const r = await renderReel({ data, out, theme, xmas: x === '1', kind, log: console.log });
+    const r = await renderReel({ data, out, theme, xmas: x === '1' ? 'xmas' : x && x !== '0' ? x : '', kind, log: console.log });
     console.log(`Kész: ${out} (${r.duration.toFixed(1)} s)`);
   }
 }

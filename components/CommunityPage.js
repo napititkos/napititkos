@@ -97,7 +97,7 @@ export default function CommunityPage() {
       <>
 
       {error && <div className="card">{error}</div>}
-      {!error && items === null && <div className="card">Betöltés…</div>}
+      {!error && items === null && <div className="card page-loading">Betöltés…</div>}
       {items && items.length === 0 && (
         <div className="card">Még nincs közösségi Titkosírás. Legyél te az első!</div>
       )}
@@ -122,8 +122,8 @@ export default function CommunityPage() {
                 {it.number ? `#${it.number} · ` : ''}Beküldte: <b>{it.name || 'Névtelen'}</b> · {formatDate(it.createdAt)}
               </span>
             </span>
-            {/* Megfejtve: dobozos pipa jobbra (mint a korábbi rejtvényeknél). */}
-            {it.solved && <SolvedMark />}
+            {/* Jobbra a megfejtve-doboz: pipával, ha megfejtette, különben üresen (mint a korábbiaknál). */}
+            <SolvedMark done={!!it.solved} />
           </a>
         </div>
       ))}

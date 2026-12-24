@@ -2073,7 +2073,6 @@ select.pretty-select:focus-visible, .ach-filter select:focus-visible, .admin-szo
 .sudoku-pad.p9 button.sudoku-key{ height: 46px; font-size: 22px; border-radius: 10px; }
 .sudoku-pad.p9 button.sudoku-key.alt{ font-size: 17px; }
 .sudoku-pad.p9 button.sudoku-key.alt small{ font-size: 10.5px; }
-.sudoku-pad.p9 button.sudoku-key.undo{ grid-column: span 2; }
 .sudoku-pad.p9 button.sudoku-key.note{ height: 38px; font-size: 14.5px; }
 @media (max-width: 420px){
   .sudoku-pad.p9 button.sudoku-key{ height: 42px; font-size: 20px; }
@@ -2136,10 +2135,18 @@ button.sudoku-key.note.clear{ color: var(--ink-soft); }
   .fm-body .ach-group-title{ top: -6px; margin: 0 -6px 8px; }
   .fm-body .ach-group:first-child .ach-group-title{ margin-top: -6px; }
 }
-/* Sudoku: Jegyzet és Kijelölés fél-fél szélességben egy sorban. */
-.sudoku-pad button.sudoku-key.note.half{ grid-column: span 2; display: flex; flex-direction: row; gap: 6px; }
-.sudoku-pad.p9 button.sudoku-key.note.half{ grid-column: span 3; }
-.sudoku-multi-ico{ width: 15px; height: 15px; }
+/* Sudoku: a Jegyzet és a Kijelölés a számok mellett egy-egy cellában (ikon, alatta kis felirat), a
+   Törlés és a Vissza alattuk fél-fél szélességben egy sorban (ikon és felirat egymás mellett). */
+.sudoku-pad button.sudoku-key.note.cellbtn{ grid-column: auto; height: 52px; font-size: 20px; line-height: 1; flex-direction: column; gap: 2px; }
+.sudoku-pad button.sudoku-key.note.cellbtn small{ font-family: var(--font-nunito), Nunito, sans-serif; font-size: 11px; font-weight: 800; }
+.sudoku-pad.p9 button.sudoku-key.note.cellbtn{ height: 46px; font-size: 17px; }
+.sudoku-pad.p9 button.sudoku-key.note.cellbtn small{ font-size: 10.5px; }
+.sudoku-pad.p9 button.sudoku-key.note.cellbtn.multi{ grid-column: span 2; }
+.sudoku-pad button.sudoku-key.alt.half{ grid-column: span 2; height: 40px; flex-direction: row; gap: 6px; font-size: 17px; }
+.sudoku-pad button.sudoku-key.alt.half small{ font-size: 15px; }
+.sudoku-pad.p9 button.sudoku-key.alt.half{ grid-column: span 3; height: 38px; }
+.sudoku-pad.p9 button.sudoku-key.alt.half small{ font-size: 14.5px; }
+.sudoku-multi-ico{ width: 17px; height: 17px; }
 /* Korábbi rejtvények: a sudoku 6×6 / 9×9 választója a játékválasztó alatt. */
 .rejtveny-tabs.sudoku-arch-size{ margin: 0 0 12px; }
 /* Sudoku: ha egy számból már mind be van írva, a gombja kiszürkül (megnyomható marad). */
@@ -2436,12 +2443,17 @@ button.szl-key.wide{ flex: 0 0 54px; }
    A sötétlila helyett pirosas, a rózsaszín helyett zöldes árnyalatok; a háttér pöttyei helyett
    hópelyhek; a logó (és az ékezet nélküli O-k) helyén a sapkás kos. */
 .logo-placeholder{ position: relative; }
-img.site-logo-xmas{ display: none; }
-html.xmas img.site-logo-xmas{ display: block; position: absolute; left: 0; bottom: 0; width: 100%; height: auto; pointer-events: none; }
-html.xmas .logo-placeholder > img.site-logo{ visibility: hidden; }
-/* ahol a kos fölött ékezet van (Ó, Ö), ott marad a sapka nélküli kos */
-html.xmas .brand-o.has-acc img.site-logo-xmas{ display: none; }
-html.xmas .brand-o.has-acc .logo-placeholder > img.site-logo{ visibility: visible; }
+/* Az alkalmi kos (lib/season.js): háttérképként, a szokásos kos dobozához igazítva (a doboz alja és
+   szélessége közös; ami fölé nyúlik, pl. a sapka vagy a nyuszifül, az kilóg felfelé). */
+.site-logo-season{ display: none; position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; background: no-repeat center bottom / 100% auto; }
+html.season-xmas .site-logo-season{ display: block; aspect-ratio: 384 / 424; background-image: url(/logo-xmas-192.webp); background-image: image-set(url(/logo-xmas-192.webp) 1x, url(/logo-xmas-384.webp) 2x); }
+html.season-halloween .site-logo-season{ display: block; aspect-ratio: 1; background-image: url(/logo-halloween-192.webp); background-image: image-set(url(/logo-halloween-192.webp) 1x, url(/logo-halloween-384.webp) 2x); }
+html.season-party .site-logo-season{ display: block; aspect-ratio: 1; background-image: url(/logo-party-192.webp); background-image: image-set(url(/logo-party-192.webp) 1x, url(/logo-party-384.webp) 2x); }
+html.season-easter .site-logo-season{ display: block; aspect-ratio: 384 / 446; background-image: url(/logo-easter-192.webp); background-image: image-set(url(/logo-easter-192.webp) 1x, url(/logo-easter-384.webp) 2x); }
+html:is(.season-xmas, .season-halloween, .season-party, .season-easter) .logo-placeholder > img.site-logo{ visibility: hidden; }
+/* ahol a kos fölött ékezet van (Ó, Ö), ott marad a szokásos kos */
+html .brand-o.has-acc .site-logo-season{ display: none !important; }
+html .brand-o.has-acc .logo-placeholder > img.site-logo{ visibility: visible !important; }
 html.xmas{
   --accent: #B23A48; --accent-text: #9E2A37; --accent2: #C97A82; --accent2-text: #8E2433;
   --btn-primary: #A8323F; --brand-iras: #C97A82;
@@ -2593,10 +2605,9 @@ html.xmas{ --clue-fill: #E1ECE2; }
 @keyframes hub-late-reveal{ to{ visibility: visible; } }
 @keyframes hub-fade-in{ from{ opacity: 0; } to{ opacity: 1; } }
 /* A lábléc a betöltés alatt (rövid oldal, „Betöltés…”) nem látszik a képernyő alján, hogy ne
-   ugorjon le, amikor megjön a tartalom: kb. 1,6 mp után, illetve amíg tölt, rejtve marad. */
-.site-footer{ animation: footer-late 0s linear 1.6s both; }
-@keyframes footer-late{ from{ visibility: hidden; } to{ visibility: visible; } }
-body:has(.community-loading, .loading-dots) .site-footer{ visibility: hidden; }
+   ugorjon le, amikor megjön a tartalom. Csak amíg tölt: egy általános késleltetés a főoldalon is
+   elrejtené, és a legnagyobb tartalmi elem (LCP) mérését is késleltetné. */
+body:has(.community-loading, .loading-dots, .page-loading, .archive-single-loading) .site-footer{ visibility: hidden; }
 /* a két kerek gomb egyforma szélességű oszlopban, így az ikonok pontosan középre esnek
    (a feliratok eltérő hossza nem tolja el őket) */
 .result-actions.community-actions .result-action{ width: 128px; }
@@ -2623,3 +2634,100 @@ a.mini-list-head{ text-decoration: none; color: inherit; box-sizing: border-box;
 @container (min-width: 336px){
   .rate-line{ grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
 }
+
+/* ===== Alkalmi kinézetek (lib/season.js; a <html> season-<név> osztálya) =====
+   Mindegyik a karácsonyihoz hasonlóan a színváltozókat cseréli (világos és sötét módban), a háttér
+   pöttyeit átszínezi, és a kos helyén az alkalmi kos áll (a Pride hónapban a szokásos). */
+
+/* Halloween (október 24-31.): lila-narancs, narancs és lila pöttyök, szellemes kos */
+html.season-halloween{
+  --paper: #F4EFF8; --accent: #E2711D; --accent-text: #A3470A; --accent2: #7B4BA8; --accent2-text: #5B2F86;
+  --accent-strong: #B5560F; --btn-primary: #B04A10; --brand-iras: #E8862F;
+  --accent-soft: #FCE6D3; --accent2-soft: #ECE1F5; --line: #E1D4EB; --clue-fill: #ECE2F5;
+  --mini-sq: #F3EAF9; --mini-active: #F6C08F; --mini-border: #D9C2E8; --mini-word: #EADCF4; --mini-black: #4A2B66;
+  --wave-bg: #F6C08F; background: #F4EFF8;
+}
+@media (prefers-color-scheme: dark){
+  html.season-halloween{
+    --paper: #17111E; --card: #221A2C; --accent: #F09A4E; --accent-text: #F5AE6B; --accent2: #9C6BCB; --accent2-text: #C9A6EA;
+    --accent-strong: #F5AE6B; --btn-primary: #B9530F; --brand-iras: #F09A4E;
+    --accent-soft: #3A2416; --accent2-soft: #2E2140; --line: #3B2E4A; --clue-fill: var(--paper);
+    --mini-sq: #2B2036; --mini-active: #8A4A1C; --mini-border: #4A3860; --mini-word: #3A2B4C; --mini-black: #120C18;
+    --wave-bg: #F09A4E; background: #17111E;
+  }
+}
+html.season-halloween body{ background-image: radial-gradient(circle, #F2B27A 1.7px, transparent 1.8px), radial-gradient(circle, #C2A6DB 1.7px, transparent 1.8px) !important; background-size: 26px 26px !important; background-position: 0 0, 13px 13px !important; }
+@media (prefers-color-scheme: dark){ html.season-halloween body{ background-image: radial-gradient(circle, #6B3E1E 1.7px, transparent 1.8px), radial-gradient(circle, #45325C 1.7px, transparent 1.8px) !important; } }
+html.season-halloween a.pill.game-tile-check-label{ background: #5B2F86 !important; color: #FCE6D3 !important; }
+
+/* Szilveszter, újév, a Titkosírás születésnapja (szeptember 16.): arany-kék, konfetti, bulizós kos */
+html.season-party{
+  --paper: #F1F4FB; --accent: #C99A2E; --accent-text: #85600C; --accent2: #3B64C4; --accent2-text: #234A9E;
+  --accent-strong: #9E7414; --btn-primary: #2B55B5; --brand-iras: #D4A63A;
+  --accent-soft: #FBF1D8; --accent2-soft: #E1E9F8; --line: #D5DDEE; --clue-fill: #E2E9F7;
+  --mini-sq: #E9EFFA; --mini-active: #F2D58A; --mini-border: #BFCDEB; --mini-word: #DCE5F7; --mini-black: #1E3770;
+  --wave-bg: #F2D58A; background: #F1F4FB;
+}
+@media (prefers-color-scheme: dark){
+  html.season-party{
+    --paper: #0F1424; --card: #18203A; --accent: #E6BF5C; --accent-text: #F0CF78; --accent2: #7FA0F0; --accent2-text: #A9C0F6;
+    --accent-strong: #F0CF78; --btn-primary: #3560C4; --brand-iras: #E6BF5C;
+    --accent-soft: #3A3014; --accent2-soft: #1E2A4D; --line: #2A3558; --clue-fill: var(--paper);
+    --mini-sq: #1D2747; --mini-active: #7A6220; --mini-border: #33426E; --mini-word: #26345C; --mini-black: #0A0F1E;
+    --wave-bg: #E6BF5C; background: #0F1424;
+  }
+}
+html.season-party body{ background-image: radial-gradient(circle, #E3C06A 2px, transparent 2.1px), radial-gradient(circle, #8EA8E4 1.6px, transparent 1.7px) !important; background-size: 34px 30px, 26px 22px !important; background-position: 0 0, 11px 14px !important; }
+@media (prefers-color-scheme: dark){ html.season-party body{ background-image: radial-gradient(circle, #6B5720 2px, transparent 2.1px), radial-gradient(circle, #2E427A 1.6px, transparent 1.7px) !important; } }
+html.season-party a.pill.game-tile-check-label{ background: #234A9E !important; color: #FBF1D8 !important; }
+
+/* Húsvét (virágvasárnaptól húsvéthétfőig): zöld-rózsaszín, nyuszifüles kos */
+html.season-easter{
+  --paper: #F2F8F1; --accent: #D9578E; --accent-text: #AD366B; --accent2: #5AAE6E; --accent2-text: #2F7A43;
+  --accent-strong: #B03A6F; --btn-primary: #BC3C74; --brand-iras: #E07FA8;
+  --accent-soft: #FBE3EE; --accent2-soft: #DDF0E1; --line: #CFE5D3; --clue-fill: #DFF0E2;
+  --mini-sq: #E8F5EA; --mini-active: #F6BCD4; --mini-border: #BADCC1; --mini-word: #D6EEDB; --mini-black: #2F6B40;
+  --wave-bg: #F6BCD4; background: #F2F8F1;
+}
+@media (prefers-color-scheme: dark){
+  html.season-easter{
+    --paper: #111A14; --card: #1A261D; --accent: #EE8DB5; --accent-text: #F4A8C7; --accent2: #6FC184; --accent2-text: #9AD8A9;
+    --accent-strong: #F4A8C7; --btn-primary: #B5386F; --brand-iras: #EE8DB5;
+    --accent-soft: #3A1F2B; --accent2-soft: #1F3A26; --line: #2B4733; --clue-fill: var(--paper);
+    --mini-sq: #1E3324; --mini-active: #7A3352; --mini-border: #2F5238; --mini-word: #28442F; --mini-black: #0B140E;
+    --wave-bg: #EE8DB5; background: #111A14;
+  }
+}
+html.season-easter body{ background-image: radial-gradient(ellipse 2px 2.6px, #EBA5C3 98%, transparent 100%), radial-gradient(ellipse 2px 2.6px, #9CCFA7 98%, transparent 100%) !important; background-size: 26px 26px !important; background-position: 0 0, 13px 13px !important; }
+@media (prefers-color-scheme: dark){ html.season-easter body{ background-image: radial-gradient(ellipse 2px 2.6px, #5E2B42 98%, transparent 100%), radial-gradient(ellipse 2px 2.6px, #2A5234 98%, transparent 100%) !important; } }
+html.season-easter a.pill.game-tile-check-label{ background: #2F7A43 !important; color: #FBE3EE !important; }
+
+/* Pride hónap (június): szivárvány. A pöttyök mögött szivárványos átmenet, a feliratok kiemelt része
+   szivárványos, a főoldal csempéinek kerete a szivárvány színeit követi; a színváltozók maradnak. */
+html.season-pride body{
+  background-image: radial-gradient(circle, transparent 1.7px, var(--paper) 1.9px), linear-gradient(135deg, #F28B8B, #F5B97A, #F2DC72, #8FD19E, #8DB3F0, #B9A0E8) !important;
+  background-size: 26px 26px, 100% 100% !important;
+}
+@media (prefers-color-scheme: dark){
+  html.season-pride body{ background-image: radial-gradient(circle, transparent 1.7px, var(--paper) 1.9px), linear-gradient(135deg, #8E2E2E, #8E5A22, #857A1E, #2E6B3C, #2D4F8E, #5A3A8A) !important; }
+}
+html.season-pride :is(.brand-flow .bf-accent, .brand-mid .bm-right > span){
+  background-image: linear-gradient(90deg, #E40303, #FF8C00, #E0C000, #008026, #004DFF, #750787);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html.season-pride .hub > a.card.game-tile{ border-width: 2px; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+1){ border-color: #E40303; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+2){ border-color: #FF8C00; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+3){ border-color: #E0C000; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+4){ border-color: #008026; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+5){ border-color: #004DFF; }
+html.season-pride .hub > a.card.game-tile:nth-of-type(6n+6){ border-color: #750787; }
+/* a kivágott ékezetek (Ő, Ű) külön elemek: nem kapják meg a felirat átmenetét, ezért saját színt kapnak */
+html.season-pride :is(.brand-flow .bf-accent, .brand-mid .bm-right > span) .acc-clip > span{ color: #3D3DCC; -webkit-text-fill-color: #3D3DCC; }
+@media (max-width: 420px){
+  .sudoku-pad.p9 button.sudoku-key.note.cellbtn{ height: 42px; }
+  .sudoku-pad.p9 button.sudoku-key.alt.half{ height: 36px; }
+}
+/* Értesítések: a szöveg körvonal nélküli, kitöltött buborékban (megtöri a teret a buborékon belül). */
+.notif-item .notif-text{ margin-top: 4px; padding: 7px 10px; border-radius: 10px; background: var(--accent2-soft); }
+.profile-notif .profile-notif-text{ margin-top: 5px; padding: 7px 10px; border-radius: 10px; background: var(--card); }

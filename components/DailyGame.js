@@ -665,7 +665,7 @@ export default function DailyGame() {
   if (loading) {
     return (
       <div className="wrap">
-        <div className="card">Betöltés…</div>
+        <div className="card page-loading">Betöltés…</div>
       </div>
     );
   }

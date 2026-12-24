@@ -1,4 +1,5 @@
 'use client';
+import { agoHu } from '../lib/relTime';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const SEEN_KEY = 'titkositas_notifications_seen_v1';
@@ -6,7 +7,12 @@ const SEEN_KEY = 'titkositas_notifications_seen_v1';
 // lenyílik (egyszer), a mindenkinek szóló értesítéseknél csak a pötty jelez, mint eddig.
 const PERSONAL_SEEN_KEY = 'titkositas_personal_notifications_seen_v1';
 
+// Az értesítés ideje: mennyi ideje ment ki (x perce, x órája, x napja); a pontos idő a buborékban
+// az egér alatt (title) látszik.
 function formatTs(ts) {
+  return agoHu(ts);
+}
+function fullTs(ts) {
   try {
     return new Date(ts).toLocaleString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   } catch {
@@ -166,7 +172,7 @@ export default function NotificationsButton() {
           ) : (
             items.map((n) => (
               <div className={`notif-item${n.personal ? ' personal' : ''}`} key={n.id}>
-                <div className="notif-time">
+                <div className="notif-time" title={fullTs(n.ts)}>
                   {(n.ts || 0) > newSince && <span className="notif-new-dot" aria-label="új" role="img" />}
                   {formatTs(n.ts)}
                   {n.personal ? ' · neked szól' : ''}

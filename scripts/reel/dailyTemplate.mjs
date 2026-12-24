@@ -10,6 +10,7 @@
 // Determinisztikus: window.seek(t) rajzol ki egy időpontot (a render.mjs kockánként hívja).
 // A megfejtés nem kerül a videóba (az adatban sincs benne).
 import { W, H } from './template.mjs';
+import { SEASON_DAILY } from '../../lib/seasonPalettes.js';
 
 // A cirkuszi kinézet témától függetlenül világos: lila és rózsaszín; december 1-25. között (a
 // sapkás kossal) zöld és piros.
@@ -19,7 +20,8 @@ const PAL = {
 };
 
 export function buildDailyHtml({ data, fonts, logo, grid = null, xmas = false, emoji = null }) {
-  const C = xmas ? PAL.xmas : PAL.normal;
+  // alkalmi színek (lib/season.js; a régi true a karácsonyi)
+  const C = SEASON_DAILY[xmas === true ? 'xmas' : xmas] || PAL.normal;
   // a kos képe: a kör (a kép alsó négyzete) a cikkelyek középpontjában; a sapka fölötte lóg ki
   const RAM = 480, ratio = logo.ratio || 1;
   const payload = JSON.stringify({ data, C, grid, emoji }).replace(/</g, '\\u003c');
@@ -33,7 +35,7 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: ${C.pa
 body { font-family: 'Nunito', sans-serif; color: ${C.ink}; -webkit-font-smoothing: antialiased; }
 #stage { position: relative; width: ${W}px; height: ${H}px; overflow: hidden; }
 #wedges { position: absolute; left: ${W / 2 - 1500}px; top: ${H / 2 - 1500}px; width: 3000px; height: 3000px; border-radius: 50%;
-  background: repeating-conic-gradient(${C.wedgeA} 0deg 15deg, ${C.wedgeB} 15deg 30deg); }
+  background: ${C.wedges ? `repeating-conic-gradient(${C.wedges})` : `repeating-conic-gradient(${C.wedgeA} 0deg 15deg, ${C.wedgeB} 15deg 30deg)`}; }
 #glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.55) 0, rgba(255,255,255,0.12) 360px, rgba(255,255,255,0) 700px); }
 svg.shine { position: absolute; overflow: visible; }
 .page { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }

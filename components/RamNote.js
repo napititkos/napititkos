@@ -5,7 +5,7 @@
 export default function RamNote({ children }) {
   return (
     <div className="ram-note">
-      <img className="coach-ram" src="/logo-96.png" alt="" aria-hidden="true" width={36} height={36} />
+      <img className="coach-ram" src="/logo-96.webp" alt="" aria-hidden="true" width={36} height={36} />
       <div className="coach-bubble ram-note-bubble">
         <CoachTail />
         <div className="coach-text">{children}</div>

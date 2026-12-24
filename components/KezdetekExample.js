@@ -65,7 +65,7 @@ export default function KezdetekExample({ progress, onProgress }) {
             setStep(0);
           }}
         >
-          <img src="/logo-96.png" alt="" aria-hidden="true" width={34} height={34} />
+          <img src="/logo-96.webp" alt="" aria-hidden="true" width={34} height={34} />
         </button>
       </div>
       <PuzzlePlayer key={done ? 'kesz' : 'uj'} puzzle={PUZZLE} initiallySolved={done} onSolved={solved} hideShuffle />

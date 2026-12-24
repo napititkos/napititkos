@@ -1,4 +1,5 @@
 'use client';
+import { agoHu } from '../lib/relTime';
 import { useEffect, useState } from 'react';
 
 // A profil oldalon: a személyes értesítések (pl. visszajelzés a közösségi Titkosírásodhoz,
@@ -8,7 +9,12 @@ import { useEffect, useState } from 'react';
 // az értesítések maguktól eltűnnek.
 export const PROFILE_NOTIF_SEEN = 'profile_notifications_seen_v1';
 
+// Az értesítés ideje: mennyi ideje ment ki (x perce, x órája, x napja); a pontos idő a buborékban
+// az egér alatt (title) látszik.
 function formatTs(ts) {
+  return agoHu(ts);
+}
+function fullTs(ts) {
   try {
     return new Date(ts).toLocaleString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   } catch {
@@ -93,7 +99,7 @@ export default function ProfileNotifications() {
         <ul className="profile-notif-list">
           {items.map((n) => (
             <li key={n.id} className={`profile-notif${(n.ts || 0) > seenBefore ? ' is-new' : ''}`}>
-              <div className="profile-notif-time">
+              <div className="profile-notif-time" title={fullTs(n.ts)}>
                 {(n.ts || 0) > seenBefore && <span className="notif-new-dot" role="img" aria-label="új" />}
                 {formatTs(n.ts)}
               </div>
