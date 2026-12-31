@@ -244,6 +244,7 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
       window.removeEventListener('pointercancel', end);
     };
   }, []);
+  const [askClear, setAskClear] = useState(false);
   const clearBoard = useCallback(() => {
     if (solved) return;
     setMsg(null);
@@ -440,11 +441,34 @@ export default function SudokuGame({ data, onSolved, preview = false, compact = 
             <span aria-hidden="true">↶</span>
             <small>Vissza</small>
           </button>
-          {/* A tábla törlése: minden beírt szám és jegyzet törlődik (a Vissza gombbal visszahozható).
-              Megfejtés után a billentyűzettel együtt eltűnik. */}
-          <button type="button" className="sudoku-key note clear" onClick={clearBoard} disabled={!grid.some((v, i) => v && !givens[i]) && !notes.some((n) => n.length)}>
+          {/* A tábla törlése: minden beírt szám és jegyzet törlődik (a Vissza gombbal visszahozható),
+              előtte visszakérdez. Megfejtés után a billentyűzettel együtt eltűnik. */}
+          <button type="button" className="sudoku-key note clear" onClick={() => setAskClear(true)} disabled={!grid.some((v, i) => v && !givens[i]) && !notes.some((n) => n.length)}>
             Tábla törlése
           </button>
+        </div>
+      )}
+      {askClear && (
+        <div className="modal-overlay" onClick={() => setAskClear(false)}>
+          <div className="modal-card feedback-modal sudoku-clear-ask" role="alertdialog" aria-modal="true" aria-labelledby="sudoku-clear-title" onClick={(e) => e.stopPropagation()}>
+            <h2 id="sudoku-clear-title">Törlöd a táblát?</h2>
+            <p className="feedback-modal-note">Minden beírt szám és jegyzet törlődik (a megadott számok maradnak). A Vissza gombbal visszahozhatod.</p>
+            <div className="feedback-modal-btns">
+              <button type="button" className="ghost" onClick={() => setAskClear(false)} autoFocus>
+                Mégse
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  setAskClear(false);
+                  clearBoard();
+                }}
+              >
+                Törlés
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {solved && !preview && (

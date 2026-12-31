@@ -570,7 +570,7 @@ function SzoReport({ date, onClose }) {
     const r = await fetch('/api/szo/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, type, text }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
-      setMsg({ ok: true, text: 'Köszönjük, továbbítottuk a jelzésedet!' });
+      setMsg({ ok: true, text: 'Köszönjük, továbbítottuk a jelzésedet! Ha be vagy jelentkezve, értesítésben válaszolhatunk.' });
       setText('');
       setType('');
       setOpen(false);

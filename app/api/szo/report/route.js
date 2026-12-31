@@ -9,7 +9,9 @@ import { szoPuzzleKey } from '../../../../lib/szo';
 
 // „Problémád van?” - hibajelzés a szókeresőhöz: { date, type, text }. Típusok: hiányzó szó (nem
 // fogadja el), hibás/sértő szó a listában, egyéb. Az admin felületen jelennek meg (szo:reports),
-// a jelzett nap rácsával együtt (amire a játékos a jelzést küldte).
+// a jelzett nap rácsával együtt (amire a játékos a jelzést küldte). Bejelentkezett játékosnak az admin
+// válaszolhat (személyes értesítésként); ehhez az e-mail-címe a jelzéssel együtt tárolódik, de az
+// admin felületre sem megy ki, csak az, hogy lehet-e válaszolni.
 const REPORT_TYPES = { missing: 'Egy szót nem fogad el', wrong: 'Hibás vagy sértő szó a listában', other: 'Egyéb' };
 
 export async function POST(req) {
@@ -41,6 +43,7 @@ export async function POST(req) {
     text,
     at: new Date().toISOString(),
     name: user?.name || null,
+    email: user?.email ? String(user.email).toLowerCase().trim() : null,
   };
   await kv.withLock('szo-reports', async () => {
     const list = (await kv.get('szo:reports')) || [];

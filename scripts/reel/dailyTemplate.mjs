@@ -1,12 +1,15 @@
-// A napi titkosírás rövid videója (Reels / Shorts / TikTok, 1080×1920): három lap, balra lapozva.
-//  1. Cirkuszi háttér: halvány lila és rózsaszín cikkelyek forognak (óramutató szerint) a középen
-//     beugró kos körül; fölötte két sorban, enyhe ívben, ugrálva: KRIPTIKUS / REJTVÉNY; a kos
-//     alatt a sorszám és a dátum, alatta napititkos.hu.
-//  2. A mai rejtvény begépelődik; a zárójeles szám a végén megugrik és színt vált, majd egyesével
-//     felugranak az üres betűdobozok. Fent a nehézségskála („Nehézség”,
-//     5 egyre nagyobb kör, mint egy fordított hőmérő): gyorsan feltöltődik a rejtvény nehézségéig,
-//     ott felpattan a szinthez tartozó emoji; amint visszaesett, alul felugrik a „Sikerült? Írd meg kommentben!”.
-//  3. „Megoldásért és további napi rejtvényekért:” napititkos.hu
+// A napi titkosírás rövid videója (Reels / Shorts / TikTok, 1080×1920): két lap, balra lapozva.
+//  1. Cirkuszi háttér: halvány lila és rózsaszín cikkelyek forognak (óramutató szerint). Rögtön az
+//     elején középen a rejtvény doboza (fehér kártya), fölötte két sorban, enyhe ívben, beugorva:
+//     KRIPTIKUS / REJTVÉNY; alatta a sorszám és a dátum, alatta napititkos.hu. A rejtvény azonnal
+//     begépelődik; a zárójeles szám a végén megugrik és színt vált, majd egyesével felugranak az
+//     üres betűdobozok. Ezután a felső felirat balra kicsúszik, a helyére jobbról becsúszik a
+//     nehézségskála („Nehézség”, 5 egyre nagyobb kör, mint egy fordított hőmérő): feltöltődik a
+//     rejtvény nehézségéig, ott felpattan a szinthez tartozó emoji. Amint visszaesett, az alsó sor
+//     (dátum, napititkos.hu) is balra kicsúszik, a helyére becsúszik a „Sikerült megoldani? Írd meg
+//     kommentben!”.
+//  2. „Megoldásért és további napi rejtvényekért:”, középen (a rejtvény helyén) a kos, alatta
+//     napititkos.hu, amire a kurzor rákattint.
 // Determinisztikus: window.seek(t) rajzol ki egy időpontot (a render.mjs kockánként hívja).
 // A megfejtés nem kerül a videóba (az adatban sincs benne).
 import { W, H } from './template.mjs';
@@ -41,9 +44,8 @@ svg.shine { position: absolute; overflow: visible; }
 .page { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }
 .fredoka { font-family: 'Fredoka', sans-serif; font-weight: 700; }
 /* 1. lap */
-#ram, #p3 .ram3 { position: absolute; width: ${RAM}px; height: ${RAM * ratio}px; left: ${W / 2 - RAM / 2}px; top: ${H / 2 - RAM / 2 - RAM * (ratio - 1)}px;
+#p3 .ram3 { position: absolute; width: ${RAM}px; height: ${RAM * ratio}px; left: ${W / 2 - RAM / 2}px; top: ${H / 2 - RAM / 2 - RAM * (ratio - 1)}px;
   transform-origin: 50% ${RAM * (ratio - 1) + RAM / 2}px; }
-#ram img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 18px 30px rgba(90, 60, 110, 0.25)); }
 .lt { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 
 /* 2. lap */
@@ -63,8 +65,9 @@ svg.shine { position: absolute; overflow: visible; }
 .lvl-dot { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px ${C.tile}, 0 10px 24px rgba(90, 60, 110, 0.14); }
 .lvl-dot i { position: absolute; inset: 0; border-radius: 50%; background: ${C.title}; transform: scale(0); }
 #lvlEmoji { position: absolute; left: 0; top: 0; width: 109px; height: 109px; /* = EMO_S */ filter: drop-shadow(0 14px 22px rgba(60, 40, 80, 0.3)); }
-#ask { position: absolute; left: 0; width: 100%; text-align: center; font-size: 100px; line-height: 1.05; color: ${C.accent}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; }
-#ask small { display: block; font-size: 70px; -webkit-text-stroke: 12px #fff; }
+#ask { position: absolute; left: 0; width: 100%; text-align: center; font-size: 92px; line-height: 1.08; color: ${C.accent}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; white-space: nowrap; }
+#ask small { display: block; font-size: 68px; -webkit-text-stroke: 12px #fff; }
+.grp { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }
 /* a sorszám és a dátum a főlapon: ugyanaz a stílus, mint a „Sikerült? Írd meg kommentben!” */
 #p1date { position: absolute; left: 0; width: 100%; text-align: center; white-space: nowrap; color: ${C.date}; -webkit-text-stroke: 14px #fff; paint-order: stroke fill; transform-origin: 50% 60%; }
 /* 3. lap */
@@ -103,13 +106,15 @@ const atBeat = (t) => { if (!G) return t; const k = Math.ceil((t - G.offset) / G
 
 // ---------------------------------------------------------------- 1. lap
 const p1 = el('div', 'page'); p1.id = 'p1'; stage.appendChild(p1);
-const ram = el('div'); ram.id = 'ram'; const ramImg = new Image(); ramImg.src = LOGO.src; ram.appendChild(ramImg); p1.appendChild(ram);
-const RCX = W / 2, RCY = H / 2; // a kos a forgó cikkelyek középpontjában
+const RCX = W / 2, RCY = H / 2; // a forgó cikkelyek középpontja
+// a felső felirat (KRIPTIKUS / REJTVÉNY) és az alsó sor (dátum, napititkos.hu) egy-egy csoportban,
+// hogy egyben csúszhassanak ki balra
+const topGrp = el('div', 'grp'), botGrp = el('div', 'grp'); p1.appendChild(topGrp); p1.appendChild(botGrp);
 // Ív: a középpontja jóval a kos alatt van, így a felirat csak enyhén hajlik (mintha ölelné a kost).
 const ARC = { cx: RCX, cy: RCY + 560 };
 const lines = [
-  { text: 'KRIPTIKUS', size: 170, baseY: 470, t0: 0.08 },
-  { text: 'REJTVÉNY', size: 120, baseY: 625, t0: 0.28 },
+  { text: 'KRIPTIKUS', size: 178, baseY: 318, t0: 0.08 },
+  { text: 'REJTVÉNY', size: 126, baseY: 468, t0: 0.28 },
 ];
 const letters = [];
 const meas = document.createElement('canvas').getContext('2d');
@@ -137,7 +142,7 @@ function shine(text, size, fill) {
   return { svg, out, w: SW, h: SH, base, pad, tw: w };
 }
 // a betűk helye a betűtípus betöltése után számolható (a szélességük kell hozzá)
-const outLayer = el('div'); const faceLayer = el('div'); p1.appendChild(outLayer); p1.appendChild(faceLayer);
+const outLayer = el('div'); const faceLayer = el('div'); topGrp.appendChild(outLayer); topGrp.appendChild(faceLayer);
 function buildLetters() {
 for (const L of lines) {
   // soronként egy-egy réteg (körvonal és betű), hogy a sor egyben, a közepéről ugorjon be (mint a kos)
@@ -171,8 +176,10 @@ for (const L of lines) {
 }
 // a kos alatt a sorszám és a dátum (más színnel), alatta napititkos.hu (a cím színével)
 const dateEl = el('div', 'fredoka', escT((D.dayNumber ? '#' + D.dayNumber + ' · ' : '') + (D.longDate || D.huDate || ''))); dateEl.id = 'p1date';
-dateEl.style.top = (RCY + 240 + 30) + 'px'; p1.appendChild(dateEl);
-const siteEl = el('div', 'holder'); siteEl.style.top = (RCY + 240 + 225) + 'px'; p1.appendChild(siteEl);
+// az alsó sáv (a kártya alatt): a dátum és a napititkos.hu, később a „Sikerült megoldani?”
+const BOT_Y = 1395;
+dateEl.style.top = BOT_Y + 'px'; botGrp.appendChild(dateEl);
+const siteEl = el('div', 'holder'); siteEl.style.top = (BOT_Y + 190) + 'px'; botGrp.appendChild(siteEl);
 const p1Words = [];
 
 // ---------------------------------------------------------------- 2. lap
@@ -207,24 +214,26 @@ for (const n of nums) {
   tilesEl.appendChild(w);
 }
 p2.appendChild(card);
-const ask = el('div', 'fredoka'); ask.id = 'ask'; ask.innerHTML = 'Sikerült?<small>Írd meg kommentben!</small>'; p2.appendChild(ask);
+const askGrp = el('div', 'grp'); p2.appendChild(askGrp);
+const ask = el('div', 'fredoka'); ask.id = 'ask'; ask.innerHTML = 'Sikerült megoldani?<small>Írd meg kommentben!</small>'; ask.style.top = (BOT_Y + 8) + 'px'; askGrp.appendChild(ask);
+const lvlGrp = el('div', 'grp'); p2.appendChild(lvlGrp);
 // nehézségskála: „Nehézség”, alatta 5 kör egy csövön, a végén a legnagyobb (fordított hőmérő)
 const LVL = P.emoji && D.difficulty >= 1 && D.difficulty <= 5 ? D.difficulty : 0;
-const LVL_Y = 385, LVL_R = [32, 35, 38, 42, 46], LVL_X = [0, 1, 2, 3, 4].map((i) => W / 2 - 330 + i * 165 + 18);
+const LVL_Y = 400, LVL_R = [32, 35, 38, 42, 46], LVL_X = [0, 1, 2, 3, 4].map((i) => W / 2 - 330 + i * 165 + 18);
 const lvlDots = [];
 let lvlLabel = null, lvlTrack = null, lvlFill = null, lvlEmoji = null;
 if (LVL) {
-  lvlLabel = el('div', 'fredoka', 'Nehézség'); lvlLabel.id = 'lvlLabel'; lvlLabel.style.top = '190px'; p2.appendChild(lvlLabel);
+  lvlLabel = el('div', 'fredoka', 'Nehézség'); lvlLabel.id = 'lvlLabel'; lvlLabel.style.top = '205px'; lvlGrp.appendChild(lvlLabel);
   // az emoji egy, a skála közepénél alul levágott dobozban van, a skála mögött: így a skála mögül
   // bukkan elő, és mögé esik vissza
   const emoBox = el('div'); emoBox.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + LVL_Y + 'px;overflow:hidden;';
-  lvlEmoji = new Image(); lvlEmoji.id = 'lvlEmoji'; lvlEmoji.src = P.emoji; emoBox.appendChild(lvlEmoji); p2.appendChild(emoBox);
+  lvlEmoji = new Image(); lvlEmoji.id = 'lvlEmoji'; lvlEmoji.src = P.emoji; emoBox.appendChild(lvlEmoji); lvlGrp.appendChild(emoBox);
   lvlTrack = el('div', 'lvl-track'); lvlFill = el('div', 'lvl-fill');
-  for (const e of [lvlTrack, lvlFill]) { e.style.left = LVL_X[0] + 'px'; e.style.width = (LVL_X[4] - LVL_X[0]) + 'px'; e.style.top = (LVL_Y - 15) + 'px'; p2.appendChild(e); }
+  for (const e of [lvlTrack, lvlFill]) { e.style.left = LVL_X[0] + 'px'; e.style.width = (LVL_X[4] - LVL_X[0]) + 'px'; e.style.top = (LVL_Y - 15) + 'px'; lvlGrp.appendChild(e); }
   LVL_X.forEach((x, i) => {
     const d = el('div', 'lvl-dot'); const r = LVL_R[i];
     d.style.left = (x - r) + 'px'; d.style.top = (LVL_Y - r) + 'px'; d.style.width = d.style.height = (2 * r) + 'px';
-    const f = document.createElement('i'); d.appendChild(f); p2.appendChild(d);
+    const f = document.createElement('i'); d.appendChild(f); lvlGrp.appendChild(d);
     lvlDots.push({ d, f });
   });
 }
@@ -234,10 +243,19 @@ const p3 = el('div', 'page'); p3.id = 'p3'; stage.appendChild(p3);
 const ram3 = el('div', 'ram3'); const ram3Img = new Image(); ram3Img.src = LOGO.src; ram3.appendChild(ram3Img); p3.appendChild(ram3);
 // felül két sorban „Megoldásért és további napi rejtvényekért:”, alul napititkos.hu (a címlap
 // betűstílusában); a kurzor a napititkos.hu-ra kattint
-const RAM_TOP = RCY - 240 - 480 * ((LOGO.ratio || 1) - 1);
-const lead = el('div', 'holder'); lead.style.top = (RAM_TOP - 150) + 'px'; p3.appendChild(lead);
-const lead2 = el('div', 'holder'); lead2.style.top = (RAM_TOP - 40) + 'px'; p3.appendChild(lead2);
-const url = el('div', 'holder'); url.style.top = (RCY + 240 + 170) + 'px'; p3.appendChild(url);
+// a kos a rejtvény helyén (a kártya közepén); a helyek a kártya elrendezése után (layout) dőlnek el
+let RAM_CY = RCY;
+const lead = el('div', 'holder'); p3.appendChild(lead);
+const lead2 = el('div', 'holder'); p3.appendChild(lead2);
+const url = el('div', 'holder'); p3.appendChild(url);
+function placeP3() {
+  const ramTop = RAM_CY - 240 - 480 * ((LOGO.ratio || 1) - 1);
+  ram3.style.top = ramTop + 'px';
+  ram3.style.transformOrigin = '50% ' + (480 * ((LOGO.ratio || 1) - 1) + 240) + 'px';
+  lead.style.top = (ramTop - 150) + 'px';
+  lead2.style.top = (ramTop - 40) + 'px';
+  url.style.top = (RAM_CY + 240 + 170) + 'px';
+}
 const cursor = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); cursor.id = 'cursor';
 cursor.setAttribute('viewBox', '0 0 24 30');
 cursor.innerHTML = '<path d="M2 1 L2 23 L7.5 17.8 L11.3 26.6 L15.2 25 L11.5 16.3 L19 16.3 Z" fill="#fff" stroke="#16121E" stroke-width="1.6" stroke-linejoin="round"/>';
@@ -272,25 +290,28 @@ function buildP3() {
 }
 
 // ---------------------------------------------------------------- elrendezés és idővonal
-// a kártya függőlegesen középen (a kérdéssel együtt), a szöveg mérete a hosszhoz igazítva
+// a kártya a felső felirat és az alsó sor között, függőlegesen középen; a szöveg mérete a hosszhoz
+// igazítva (legfeljebb a sáv magasságáig)
+const BAND_TOP = 545, BAND_BOT = BOT_Y - 30;
 function layout() {
   typedSpan.textContent = clueText; // teljes szöveggel mérünk, hogy gépelés közben ne ugráljon
-  let fs = clueText.length <= 50 ? 72 : clueText.length <= 90 ? 64 : 56;
-  for (; fs >= 40; fs -= 2) { clue.style.fontSize = fs + 'px'; if (card.offsetHeight <= 980) break; }
-  const total = card.offsetHeight + 60 + 190; // a kérdés két sora
-  const top = Math.max(LVL ? 510 : 380, Math.round((H - total) / 2) - (LVL ? 0 : 40));
+  let fs = clueText.length <= 50 ? 84 : clueText.length <= 90 ? 72 : 60;
+  for (; fs >= 36; fs -= 2) { clue.style.fontSize = fs + 'px'; if (card.offsetHeight <= BAND_BOT - BAND_TOP) break; }
+  const h = card.offsetHeight;
+  const top = Math.max(BAND_TOP, Math.round((BAND_TOP + BAND_BOT) / 2 - h / 2));
   card.style.top = top + 'px';
-  ask.style.top = (top + card.offsetHeight + 60) + 'px';
+  card.style.transformOrigin = '50% 50%';
+  RAM_CY = top + h / 2;
+  placeP3();
 }
 
 const TYPE_CPS = 50;
 const SWIPE = q(0.7);
 // ütemre kerekítés a legközelebbi ütemhez (a lapozásnál ne csússzon sokat későbbre)
 const nearBeat = (t) => { if (!G) return t; const k = Math.round((t - G.offset) / G.period); return Math.max(0, k * G.period + G.offset); };
-// 1 mp-re minden címsor kint van, a címlap még fél mp-ig áll, 3,5 mp-re a 2. lap a helyén
-const T1 = Math.max(1.9, nearBeat(3.5 - SWIPE)); // lapozás a 2. lapra (a címlap 3,5 mp-ig áll)
-// a gépelés azonnal indul, amint a fehér kártya megáll
-const typeAt = T1 + SWIPE * 0.9;
+// a kártya rögtön az elején beugrik, a gépelés egyből indul
+const CARD_AT = 0.04, CARD_D = 0.55;
+const typeAt = 0.45;
 const typeEnd = typeAt + Array.from(clueText).length / TYPE_CPS;
 const enAt = typeEnd + 0.05;                 // a zárójeles szám megjelenik és megugrik
 const EN_JUMP = 0.5;                         // a szám ugrása (utána leérkezik)
@@ -299,22 +320,24 @@ const TILE_D = 0.22;
 const tilesAt = enAt;
 const tileStep = nTiles > 1 ? Math.min(0.06, (0.6 - TILE_D) / (nTiles - 1)) : 0;
 const tilesEnd = tilesAt + Math.max(0, nTiles - 1) * tileStep + TILE_D;
-// olvasási idő a gépelés kezdetétől (kb. 18 karakter/mp + 0,3 mp); a várakozás a „Meg tudod
-// oldani?” előtt van, utána a skála már egyből jön
+// olvasási idő a gépelés kezdetétől (kb. 18 karakter/mp + 0,3 mp)
 const readEnd = typeAt + 0.3 + (clueText.length + enText.length + 18) / 18;
-// nehézségskála fél másodperccel a rejtvény kiírása (a dobozok) után: a felirat és a körök beugranak,
-// a töltés körönként halad a szintig, ott a skála mögül kipattan az emoji (felfelé lassul, lefelé
-// gyorsulva esik vissza mögé); eltűnése után fél mp-cel felugrik a „Sikerült? Írd meg kommentben!”
-const LV_IN = 0.45, LV_STEP = 0.17, EMO_UP = 0.45, EMO_S = 109, EMO_H = 280; // EMO_S: az emoji mérete (a CSS-ben is)
-const lvAt = LVL ? tilesEnd + 0.5 : 0;
-const fillAt = lvAt + LV_IN;                       // az 1. kör ekkor telik meg
+// fél másodperccel a rejtvény kiírása (a dobozok) után a felső felirat balra kicsúszik, a helyére
+// becsúszik a nehézségskála; megállása után a töltés körönként halad a szintig, ott a skála mögül
+// kipattan az emoji (felfelé lassul, lefelé gyorsulva esik vissza mögé)
+const LV_STEP = 0.17, EMO_UP = 0.45, EMO_S = 109, EMO_H = 280; // EMO_S: az emoji mérete (a CSS-ben is)
+const SLIDE = 0.6;                                 // a felirat/sor cseréjének ideje
+const topAt = tilesEnd + 0.5;
+const lvAt = LVL ? topAt : 0;
+const fillAt = lvAt + SLIDE + 0.12;                // az 1. kör ekkor telik meg
 const dotAt = (i) => fillAt + i * LV_STEP;
 const emoAt = LVL ? dotAt(LVL - 1) + 0.12 : 0;     // az emoji felpattan
-const askAt = LVL ? emoAt + 2 * EMO_UP + 0.5 : tilesEnd + 0.5; // az emoji eltűnése után fél mp-cel
-// a rejtvény annyi ideig van a képernyőn, mint eddig (olvasási idő + a skála), de a kérdés
-// után legalább 1,5 mp
-const T2 = atBeat(Math.max(askAt + 1.5, Math.max(tilesEnd, readEnd) + 0.3 + (askAt - lvAt))); // lapozás a 3. lapra
-// 3. lap: a kurzor odamegy a napititkos.hu-hoz és rákattint, az megugrik
+// az emoji eltűnése után az alsó sor is kicsúszik, a helyére a „Sikerült megoldani?”
+const botAt = LVL ? emoAt + 2 * EMO_UP + 0.25 : tilesEnd + 0.5;
+const askAt = botAt;
+// a rejtvény legalább az olvasási ideig és a kérdés után még 1,5 mp-ig a képernyőn van
+const T2 = atBeat(Math.max(botAt + SLIDE + 1.5, readEnd + 0.3 + (botAt - topAt))); // lapozás a záró lapra
+// záró lap: a kurzor odamegy a napititkos.hu-hoz és rákattint, az megugrik
 const P3 = T2 + SWIPE;
 const curFrom = P3 + q(0.6), curTo = curFrom + 0.9, clickAt = curTo + 0.25;
 const END = atBeat(clickAt + 1.6);
@@ -331,17 +354,24 @@ window.seek = function (t) {
   // forgó cirkuszi háttér (óramutató szerint), finom lüktetéssel
   wedges.style.transform = 'rotate(' + (t * 14).toFixed(3) + 'deg)';
   // lapozás balra
-  const s1 = easeInOut(prog(t, T1, SWIPE)), s2 = easeInOut(prog(t, T2, SWIPE));
-  p1.style.transform = 'translateX(' + (-W * s1).toFixed(1) + 'px)';
-  p2.style.transform = 'translateX(' + (W * (1 - s1) - W * s2).toFixed(1) + 'px)';
+  // az 1. lap (a feliratok és a rejtvény) egyben lapoz el balra, jön a záró lap
+  const s2 = easeInOut(prog(t, T2, SWIPE));
+  p1.style.transform = p2.style.transform = 'translateX(' + (-W * s2).toFixed(1) + 'px)';
   p3.style.transform = 'translateX(' + (W * (1 - s2)).toFixed(1) + 'px)';
-  p1.style.visibility = s1 >= 1 ? 'hidden' : 'visible';
-  p2.style.visibility = s1 <= 0 || s2 >= 1 ? 'hidden' : 'visible';
+  p1.style.visibility = p2.style.visibility = s2 >= 1 ? 'hidden' : 'visible';
   p3.style.visibility = s2 <= 0 ? 'hidden' : 'visible';
-
-  // 1. lap: a kos beugrik, utána nem mozog
-  const rp = prog(t, 0.02, 0.8);
-  ram.style.transform = rp >= 1 ? 'none' : 'scale(' + elastic(rp).toFixed(4) + ')';
+  // a felső felirat balra ki, a nehézségskála jobbról be; később az alsó sor ki, a kérdés be
+  const sT = LVL ? easeInOut(prog(t, topAt, SLIDE)) : 0, sB = easeInOut(prog(t, botAt, SLIDE));
+  topGrp.style.transform = 'translateX(' + (-W * sT).toFixed(1) + 'px)';
+  lvlGrp.style.transform = 'translateX(' + (W * (1 - sT)).toFixed(1) + 'px)';
+  lvlGrp.style.visibility = sT <= 0 ? 'hidden' : 'visible';
+  botGrp.style.transform = 'translateX(' + (-W * sB).toFixed(1) + 'px)';
+  askGrp.style.transform = 'translateX(' + (W * (1 - sB)).toFixed(1) + 'px)';
+  askGrp.style.visibility = sB <= 0 ? 'hidden' : 'visible';
+  // a rejtvény kártyája rögtön az elején beugrik
+  const cp = prog(t, CARD_AT, CARD_D);
+  card.style.opacity = clamp(cp * 4);
+  card.style.transform = cp >= 1 ? 'none' : 'scale(' + (0.3 + 0.7 * elastic(cp)).toFixed(4) + ')';
   // a két címsor egyben, a közepéről ugrik be, mint a kos: kicsiből nagyon nagyra, majd vissza
   // a rendes méretre (rugalmasan), utána mozdulatlan
   for (const L of lines) {
@@ -369,20 +399,10 @@ window.seek = function (t) {
     tl.style.opacity = clamp(p * 3);
     tl.style.transform = 'translateY(' + ((1 - easeBack(p)) * 70).toFixed(1) + 'px) scale(' + (0.5 + 0.5 * easeBack(p)).toFixed(4) + ')';
   });
-  const ap = prog(t, askAt, 0.7);
-  ask.style.opacity = clamp(ap * 3);
-  ask.style.transform = 'scale(' + elastic(ap).toFixed(4) + ')';
   if (LVL) {
-    const lp = prog(t, lvAt, 0.55);
-    lvlLabel.style.opacity = clamp(lp * 4);
-    lvlLabel.style.transform = lp >= 1 ? 'none' : 'scale(' + elastic(lp).toFixed(4) + ')';
-    const tp = easeOut(prog(t, lvAt + 0.1, 0.3));
-    lvlTrack.style.opacity = tp; lvlTrack.style.transform = 'scaleX(' + tp.toFixed(4) + ')';
-    lvlTrack.style.transformOrigin = '50% 50%';
+    // a skála egyben csúszik be (a felirat, a cső és a körök készen), utána töltődik
     lvlDots.forEach(({ d, f }, i) => {
-      const dp = prog(t, lvAt + 0.1 + i * 0.05, 0.4);
-      d.style.opacity = clamp(dp * 4);
-      d.style.transform = dp >= 1 ? 'none' : 'scale(' + elastic(dp).toFixed(4) + ')';
+      d.style.transform = 'none';
       // a töltés elérte a kört: kitelik, egy kicsit megugrik
       const fp = i < LVL ? prog(t, dotAt(i), 0.3) : 0;
       f.style.transform = 'scale(' + (fp > 0 ? Math.min(1, easeBack(fp)).toFixed(4) : 0) + ')';
@@ -425,7 +445,7 @@ window.seek = function (t) {
   }
   // kurzor: jobbról lentről a napititkos.hu közepe felé, ott kattint
   const cm = easeInOut(prog(t, curFrom, curTo - curFrom));
-  const x0 = 980, y0 = 1840, x1 = W / 2 + 110, y1 = RCY + 240 + 140;
+  const x0 = 980, y0 = 1840, x1 = W / 2 + 110, y1 = RAM_CY + 240 + 140;
   const press = t >= clickAt && t < clickAt + 0.09 ? 0.84 : 1; // lenyomás - felengedés (a hanggal együtt)
   cursor.style.opacity = t < curFrom ? '0' : '1';
   cursor.style.transform = 'translate(' + (x0 + (x1 - x0) * cm).toFixed(1) + 'px,' + (y0 + (y1 - y0) * cm).toFixed(1) + 'px) scale(' + press + ')';
@@ -433,13 +453,13 @@ window.seek = function (t) {
 
 window.READY = (async () => {
   await document.fonts.ready;
-  await Promise.all([ramImg, ram3Img, ...(lvlEmoji ? [lvlEmoji] : [])].map((im) => (im.complete ? null : new Promise((r) => { im.onload = r; im.onerror = r; }))));
+  await Promise.all([ram3Img, ...(lvlEmoji ? [lvlEmoji] : [])].map((im) => (im.complete ? null : new Promise((r) => { im.onload = r; im.onerror = r; }))));
   buildLetters();
   buildP1Words();
   buildP3();
   layout();
-  // a borítókép az 1. lap (renderReel: TIMELINE.main - 1,2 mp, de legalább 3 mp)
-  window.TIMELINE = { main: T1, swipe2: T2, end: END, cover: Math.max(1.3, T1 - 0.05) };
+  // a borítókép: a kiírt rejtvény a feliratokkal (a dobozok után, a felirat cseréje előtt)
+  window.TIMELINE = { main: CARD_AT, swipe2: T2, end: END, cover: Math.min(topAt - 0.1, tilesEnd + 0.3) };
   // hanghatások (render.mjs keveri a zenéhez), mind pattanás, csak más mélységben:
   // - 1. lap: soronként egy mély pattanás (KRIPTIKUS, REJTVÉNY, dátum, napititkos.hu), soronként
   //   kicsit eltérő mélységgel;
@@ -450,6 +470,7 @@ window.READY = (async () => {
   const sfx = [];
   const LINE_F = [190, 213, 179, 201];
   [lines[0].t0, lines[1].t0, 0.48, 0.66].forEach((t0, k) => sfx.push({ t: t0 + 0.03, kind: 'pop', f: LINE_F[k] }));
+  sfx.push({ t: CARD_AT + 0.02, kind: 'pop', f: 250 }); // a rejtvény kártyája
   {
     const chars = Array.from(clueText);
     const WORD_F = [290, 305, 280, 298, 285, 310];
@@ -462,10 +483,10 @@ window.READY = (async () => {
   // a többi szöveges sor is pattan, soronként kicsit eltérő mélységgel: a betűszám ugrása, a
   // „Sikerült? Írd meg kommentben!”, a záró lap két sora és a napititkos.hu
   sfx.push({ t: enAt + 0.03, kind: 'pop', f: 240 });
-  sfx.push({ t: askAt + 0.03, kind: 'pop', f: 205 });
+  sfx.push({ t: askAt + SLIDE * 0.8, kind: 'pop', f: 205 });
   if (LVL) {
     // nehézségskála: a felirat pattan, majd körönként egyre magasabb buborékpattanás, végül az emoji
-    sfx.push({ t: lvAt + 0.03, kind: 'pop', f: 225 });
+    sfx.push({ t: lvAt + SLIDE * 0.8, kind: 'pop', f: 225 });
     for (let i = 0; i < LVL; i++) sfx.push({ t: dotAt(i) + 0.02, kind: 'pop', f: 300 + i * 70 });
     sfx.push({ t: emoAt + 0.02, kind: 'pop', f: 260 });
   }

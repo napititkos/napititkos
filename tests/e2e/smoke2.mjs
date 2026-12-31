@@ -1,6 +1,7 @@
 // Helyi végpontok közötti próba II.: rejtvény-kiadás, rotáció, ranglista, statisztika, validáció,
 // fiókkezelés, korlátok. (futtatás: npm run test:e2e)
 import { seasonFor } from '../../lib/season.js';
+import { SEASON_THEMES } from '../../lib/seasonPalettes.js';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -1022,9 +1023,11 @@ section('Közösségi posztolás (Facebook, Instagram) hamis Graph API-val');
   const dayNo = hist.map((h) => h.shownDate).lastIndexOf(budapestToday) + 1;
   const px = (await sharp(newPng).removeAlpha().extract({ left: 2, top: 2, width: 1, height: 1 }).raw().toBuffer()).toString('hex');
   const t2 = tOf(photo2.body.url);
-  // December 1–25. között a posztkép karácsonyi színekkel készül (lib/xmas.js).
-  const xmasDay = (d) => d.slice(5, 7) === '12' && Number(d.slice(8)) <= 25;
-  const paperOf = (light, d) => (xmasDay(d) ? (light ? 'f3f6f2' : '131a16') : light ? 'f0f0fc' : '16121e');
+  // Alkalmi időszakban (karácsony, szilveszter stb., lib/season.js) a posztkép az alkalom színeivel készül.
+  const paperOf = (light, d) => {
+    const sp = SEASON_THEMES[seasonFor(d)]?.[light ? 'light' : 'dark']?.paper;
+    return sp ? sp.slice(1).toLowerCase() : light ? 'f0f0fc' : '16121e';
+  };
   check(`téma: a kép háttere a poszt témája (${t2})`, px === paperOf(t2 === 'light', budapestToday), px);
   const shiftedDate = (() => { const d = new Date(budapestToday + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
   if (!hist.some((h) => h.shownDate === shiftedDate)) {
@@ -1118,6 +1121,15 @@ section('Napi titkosírás: emoji-reakciók (bárki reagálhat)');
   check('visszavonás (null)', !j.counts['😂'] && j.mine === null);
   r = await post('/api/reactions', { date: budapestToday, reaction: '🦄', device: devB }); j = await r.json();
   check('a teljes készletből is lehet reagálni (🦄)', r.status === 200 && j.counts['🦄'] === 1 && j.mine === '🦄');
+  for (const e of ['🦔', '🧞', '🛶', '🥼']) {
+    r = await post('/api/reactions', { date: budapestToday, reaction: e, device: devB }); j = await r.json();
+    check(`a bővített készletből is választható (nem csak a népszerűek): ${e}`, r.status === 200 && j.mine === e);
+  }
+  for (const e of ['🇭🇺', '♻️', '🔣', '👍🏽']) {
+    r = await post('/api/reactions', { date: budapestToday, reaction: e, device: devB });
+    check(`zászló, szimbólum (ikon) és bőrszín-változat nem választható: ${e} 400`, r.status === 400);
+  }
+  r = await post('/api/reactions', { date: budapestToday, reaction: '🦄', device: devB }); j = await r.json();
   r = await post('/api/reactions', { date: budapestToday, reaction: 99, device: devA }); check('érvénytelen sorszám: 400', r.status === 400);
   r = await post('/api/reactions', { date: budapestToday, reaction: 'abc', device: devA }); check('nem emoji szöveg: 400', r.status === 400);
   r = await post('/api/reactions', { date: budapestToday, reaction: '🫥', device: devA }); check('a listában nem szereplő újabb emoji nem fogadható el: 400', r.status === 400);
@@ -1680,6 +1692,25 @@ section('Élesítés után: főoldal (játékok), /titkosiras, szókereső arch�
     check('a jelzések száma csak adminnak: 401', r.status === 401);
     await post('/api/admin/szo', { action: 'dismissReport', id: 'regi1' }, adm);
   }
+  check('vendég jelzésére nem lehet válaszolni (és e-mail-cím sosem megy ki az adminnak)', rep.canReply === false && !('email' in rep) && !j.reports.some((x) => 'email' in x));
+  r = await post('/api/admin/szo', { action: 'replyReport', id: rep.id, text: 'Köszi!' }, adm);
+  check('vendég jelzésére válasz: 400', r.status === 400);
+  // Bejelentkezett játékos jelzése: az admin válaszolhat, a játékos értesítést kap, és visszaírhat.
+  r = await post('/api/szo/report', { date: sz.date, type: 'missing', text: 'kosbéka2' }, { cookie: cA.header() });
+  j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
+  const rep2 = j.reports.find((x) => x.text === 'kosbéka2');
+  check('bejelentkezett játékos jelzésére lehet válaszolni (e-mail-cím nélkül)', rep2 && rep2.canReply === true && !('email' in rep2), JSON.stringify(rep2));
+  r = await post('/api/admin/szo', { action: 'replyReport', id: rep2.id, text: '' }, adm); check('üres válasz: 400', r.status === 400);
+  r = await post('/api/admin/szo', { action: 'replyReport', id: rep2.id, text: 'Köszi, felvettük a listába!' });
+  check('válasz adminság nélkül: 401', r.status === 401);
+  r = await post('/api/admin/szo', { action: 'replyReport', id: rep2.id, text: 'Köszi, felvettük a listába!' }, adm);
+  check('válasz a jelzésre: 200', r.status === 200);
+  j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
+  check('a jelzés megválaszoltként látszik', j.reports.find((x) => x.id === rep2.id)?.repliedAt && j.reports.find((x) => x.id === rep2.id)?.reply === 'Köszi, felvettük a listába!');
+  const mineN = await (await fetch(BASE + '/api/notifications/mine', { headers: { cookie: cA.header() } })).json();
+  const nItem = (mineN.notifications || []).find((x) => /Szókereső-jelzésedre/.test(x.text));
+  check('a játékos személyes értesítést kap a válaszról, és visszaírhat rá', nItem && /kosbéka2/.test(nItem.text) && /felvettük a listába/.test(nItem.text) && nItem.canReply === true, JSON.stringify(mineN.notifications?.[0]));
+  await post('/api/admin/szo', { action: 'dismissReport', id: rep2.id }, adm);
   r = await post('/api/admin/szo', { action: 'dismissReport', id: rep.id }, adm);
   j = await (await fetch(BASE + '/api/admin/szo', { headers: adm })).json();
   check('a jelzés lezárható', !j.reports.some((x) => x.id === rep.id));

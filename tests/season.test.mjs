@@ -70,3 +70,22 @@ test('értesítés ideje: mindig a legnagyobb egység', () => {
   assert.equal(agoHu(now - 2 * 86400 * 1000 - 5 * 3600 * 1000, now), '2 napja');
   assert.equal(agoHu(0, now), '');
 });
+
+test('csempe díszítés: procedurális, csempénként egyedi, de újratöltéskor ugyanaz', async () => {
+  const { snowDeco, grassDeco, rng, hashStr } = await import('../lib/seasonDeco.js');
+  for (const fn of [snowDeco, grassDeco]) {
+    const a = fn(360, rng(hashStr('a')));
+    const a2 = fn(360, rng(hashStr('a')));
+    const b = fn(360, rng(hashStr('b')));
+    assert.equal(a.svg, a2.svg, 'ugyanaz a mag: ugyanaz a rajz');
+    assert.notEqual(a.svg, b.svg, 'más csempe: más rajz');
+    assert.match(a.svg, /^<svg [^>]*viewBox="0 0 \d+ \d+"/);
+    assert.ok(a.box.w > 300 && a.box.w <= 360, 'a csempe szélességére készül (nem ismétlődő minta)');
+    assert.ok(a.svg.length < 60000, 'kicsi marad (gyors)');
+    const w = fn(180, rng(1));
+    assert.ok(w.box.w < 180);
+  }
+  const t0 = performance.now();
+  for (let i = 0; i < 20; i++) snowDeco(400, rng(i)), grassDeco(400, rng(i));
+  assert.ok(performance.now() - t0 < 400, 'gyorsan elkészül');
+});
