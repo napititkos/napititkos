@@ -1,4 +1,5 @@
 import './globals.css';
+import SeasonDeco from '../components/SeasonDeco';
 import { SEASON_INLINE_JS } from '../lib/season';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
@@ -87,6 +88,7 @@ export default function RootLayout({ children }) {
           <Nav />
           {children}
           <Footer />
+          <SeasonDeco />
           <AchievementsModal />
           <LeaderboardModal />
           <TutorialModal />

@@ -23,6 +23,9 @@ function dayLabel(d) {
 
 export default function AdminSzo() {
   const [data, setData] = useState(null);
+  const [replying, setReplying] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [sending, setSending] = useState(false);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [len, setLen] = useState(0);
@@ -75,6 +78,18 @@ export default function AdminSzo() {
     setRegen(null);
     setMsg(r.ok ? { ok: true, text: `„${d.banned.toUpperCase()}” tiltva; ${date}: új rács, a napi szó: ${d.word.toUpperCase()}.` } : { ok: false, text: d.message || 'Nem sikerült.' });
     load();
+  }
+  async function sendReply(id) {
+    setSending(true);
+    const r = await fetch('/api/admin/szo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'replyReport', id, text: replyText }) });
+    const d = await r.json().catch(() => ({}));
+    setSending(false);
+    setMsg(r.ok ? { ok: true, text: 'A választ elküldtük a játékosnak (értesítésként).' } : { ok: false, text: d.message || 'Nem sikerült elküldeni.' });
+    if (r.ok) {
+      setReplying(null);
+      setReplyText('');
+      load();
+    }
   }
   async function dismiss(id) {
     await fetch('/api/admin/szo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'dismissReport', id }) });
@@ -316,10 +331,29 @@ export default function AdminSzo() {
                       Tiltás
                     </button>
                   )}
+                  {r.canReply && !r.repliedAt && (
+                    <button className="ghost small" onClick={() => setReplying(replying === r.id ? null : r.id)} aria-expanded={replying === r.id}>
+                      Válasz
+                    </button>
+                  )}
                   <button className="ghost small" onClick={() => dismiss(r.id)}>
                     Kész
                   </button>
                 </span>
+                {/* Válasz a játékosnak: személyes értesítésként kapja meg (vendég jelzésre nem lehet). */}
+                {r.repliedAt && (
+                  <span className="admin-szo-reply-done">
+                    Megválaszolva: <i>{r.reply}</i>
+                  </span>
+                )}
+                {replying === r.id && (
+                  <span className="admin-szo-reply">
+                    <textarea rows={3} maxLength={600} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Válasz a játékosnak (értesítésként kapja meg)…" aria-label="Válasz a jelzésre" />
+                    <button className="primary small" disabled={!replyText.trim() || sending} onClick={() => sendReply(r.id)}>
+                      {sending ? 'Küldés…' : 'Küldés'}
+                    </button>
+                  </span>
+                )}
               </li>
             );
           })}

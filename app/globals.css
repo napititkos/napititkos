@@ -2731,3 +2731,18 @@ html.season-pride :is(.brand-flow .bf-accent, .brand-mid .bm-right > span) .acc-
 /* Értesítések: a szöveg körvonal nélküli, kitöltött buborékban (megtöri a teret a buborékon belül). */
 .notif-item .notif-text{ margin-top: 4px; padding: 7px 10px; border-radius: 10px; background: var(--accent2-soft); }
 .profile-notif .profile-notif-text{ margin-top: 5px; padding: 7px 10px; border-radius: 10px; background: var(--card); }
+/* Admin: válasz a Szókereső-jelzésre (a sor alatt, teljes szélességben) */
+.admin-szo-reply{ flex-basis: 100%; display: flex; gap: 8px; align-items: flex-end; margin: 4px 0 6px; }
+.admin-szo-reply textarea{ flex: 1; min-height: 64px; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); }
+.admin-szo-reply-done{ flex-basis: 100%; font-size: 13px; color: var(--ink-soft); }
+
+/* Csempék alkalmi díszítése (components/SeasonDeco.js rajzolja, csempénként egyedi, nem ismétlődő
+   rajzzal): karácsonykor hó a tetejükön, húsvétkor fű nő rajtuk.
+   Térhatás: a rajz árnyalása és a vetett árnyék. Csak díszítés: nem fogad kattintást, nem tol el semmit. */
+a.card.game-tile{ position: relative; }
+a.card.game-tile.dz::before{ content: ''; position: absolute; left: var(--dz-l); top: var(--dz-t); width: var(--dz-w); height: var(--dz-h); background: var(--dz-bg) no-repeat 0 0 / 100% 100%; pointer-events: none; z-index: 3; }
+a.card.game-tile.dz-snow::before{ filter: drop-shadow(0 3px 2px rgba(70, 100, 140, 0.32)); }
+a.card.game-tile.dz-grass::before{ filter: drop-shadow(0 2px 1.5px rgba(30, 70, 35, 0.32)); }
+@media (prefers-color-scheme: dark){
+  a.card.game-tile.dz-snow::before{ filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+}

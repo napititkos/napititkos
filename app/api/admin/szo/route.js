@@ -2,7 +2,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 import { kv } from '../../../../lib/kv';
-import { isAdminRequest } from '../../../../lib/adminAuth';
+import { adminUser, isAdminRequest } from '../../../../lib/adminAuth';
+import { pushUserNotification } from '../../../../lib/userNotifications';
 import { readJson } from '../../../../lib/validate';
 import { todayStr, isValidDateStr } from '../../../../lib/date';
 
@@ -45,7 +46,8 @@ function matcher(q) {
 async function reportsWithGrid(list) {
   const dates = [...new Set(list.filter((r) => !r.grid && r.date).map((r) => r.date))];
   const grids = Object.fromEntries(await Promise.all(dates.map(async (d) => [d, (await kv.get(szoPuzzleKey(d)))?.grid || null])));
-  return list.map((r) => (r.grid || !r.date || !grids[r.date] ? r : { ...r, grid: grids[r.date] }));
+  // az e-mail-cím nem megy ki, csak az, hogy lehet-e válaszolni a jelzőnek
+  return list.map(({ email, ...r }) => ({ ...(r.grid || !r.date || !grids[r.date] ? r : { ...r, grid: grids[r.date] }), canReply: !!email }));
 }
 
 export async function GET(req) {
@@ -129,6 +131,33 @@ export async function POST(req) {
     const np = await regenerateSzo(d);
     if (!np) return Response.json({ error: 'busy', message: `A(z) „${p.word.toUpperCase()}” tiltva, de most nem sikerült új rácsot generálni: kérj újat.` }, { status: 503 });
     return Response.json({ ok: true, date: d, banned: p.word, word: np.word });
+  }
+  // Válasz egy játékos jelzésére: személyes értesítésként kapja meg (a profilján és a csengőnél); a
+  // küldő az admin fiókja, így a játékos onnan vissza is írhat. A jelzés megválaszoltként marad.
+  if (body.action === 'replyReport') {
+    const text = String(body.text || '').replace(/\r/g, '').trim().slice(0, 600);
+    if (!text) return Response.json({ error: 'missing-text', message: 'Írd meg a választ.' }, { status: 400 });
+    const me = await adminUser();
+    const res = await kv.withLock('szo-reports', async () => {
+      const list = (await kv.get('szo:reports')) || [];
+      const r = list.find((x) => x.id === body.id);
+      if (!r) return 'missing';
+      if (!r.email) return 'no-email';
+      const quote = r.text.length > 60 ? `${r.text.slice(0, 57)}…` : r.text;
+      const ok = await pushUserNotification(r.email, {
+        text: `Válasz a Szókereső-jelzésedre („${quote}”):\n${text}`,
+        href: '/szokereso',
+        from: me?.email ? { email: me.email, name: 'napititkos.hu' } : null,
+      });
+      if (!ok) return 'failed';
+      await kv.set('szo:reports', list.map((x) => (x.id === r.id ? { ...x, reply: text, repliedAt: new Date().toISOString() } : x)));
+      return 'ok';
+    });
+    const v = res?.value ?? res;
+    if (v === 'missing') return Response.json({ error: 'not-found', message: 'A jelzés már nincs meg.' }, { status: 404 });
+    if (v === 'no-email') return Response.json({ error: 'no-email', message: 'Vendég jelzés: nincs kinek válaszolni.' }, { status: 400 });
+    if (v !== 'ok') return Response.json({ error: 'busy', message: 'Most nem sikerült elküldeni, próbáld újra.' }, { status: 503 });
+    return Response.json({ ok: true });
   }
   if (body.action === 'dismissReport') {
     await kv.withLock('szo-reports', async () => {
